@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "annotated-image",
+  "type": "registry:component",
+  "title": "Annotated Image",
+  "description": "A screenshot with numbered callout discs that are a spatial index into a real ordered list of annotations below the image. The list is the published content (a real <ol> in reading order — never tooltips or aria-labels); the discs are fragment links into it, so scroll, focus, and :target highlight all work with zero JavaScript. Markers are named 'Annotation N' via visually hidden text and described by their note through aria-describedby (name by value, description by reference), which frees note bodies to carry <code>, <em>, and links — pass rich notes through named slots (note-1, note-2, …). The @blocks-md/core runtime adds the reverse coupling (hover/focus/tap a note lights its marker and vice versa; tap toggles on touch) and history-preserving marker clicks. Positions are percentage knobs (--blocks-annotated-x/-y), validated 0-100 at build time along with alt (no decorative escape), intrinsic dimensions, marker-note pairing, and unique ids — all as corrective build errors. Two-channel highlight states (accent fill + ring weight; rail + ink step), forced-colors and print support, markers withdrawn below 34rem while the list steps up to body size.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/annotated-image/AnnotatedImage.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/annotated-image/AnnotatedImage.astro"
+    },
+    {
+      "path": "registry/src/astro/annotated-image/AnnotatedImageRuntime.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/annotated-image/AnnotatedImageRuntime.astro"
+    },
+    {
+      "path": "registry/src/astro/annotated-image/annotated-image.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/annotated-image/annotated-image.css"
+    },
+    {
+      "path": "registry/src/astro/annotated-image/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/annotated-image/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order annotated-image.css relies on and ships the .blocks-visually-hidden utility the marker names use. Import AnnotatedImage.astro explicitly in each MDX file that uses it (deliberately not a global component). Each note needs a plain-text body OR a <Fragment slot=\"note-N\"> for rich content — one or the other. For plain-markdown pages, call assertAnnotatedSource(entry.body, filePath, \"md\") in the page template — it enforces the accessibility build guards and returns whether to render <AnnotatedImageRuntime />; on .mdx pages call it with \"mdx\" to catch duplicate id stems across instances. Full doc: docs/components/annotated-image.md."
+}

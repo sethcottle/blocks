@@ -1,0 +1,159 @@
+---
+/*
+  Before/After demo — exercises:
+
+  - the default horizontal comparison, with per-state captions and a group
+    caption, at the default 50/50 start
+  - custom state names ("2019" / "2025") flowing into the badges, the
+    captions, AND the spoken aria-valuetext from one prop each
+  - the vertical variant (orientation="vertical"): the divider travels
+    top/bottom, the range is a real vertical slider via writing-mode (the
+    platform maps pointer and arrow keys — nothing in the kit handles keys),
+    and touch-action flips to pan-x
+  - a strings override, proving the valuetext grammar is a template a
+    translator reorders, not concatenation
+  - the served state: with JavaScript disabled this page is pairs of stacked
+    pictures, each under its state's name — the range and label row are
+    served [hidden] and never appear
+
+  Keyboard tour: Tab to a comparison (the focus ring wraps the whole
+  picture), then arrows / Home / End / PageUp / PageDown — all native range
+  behaviour. Drag or press anywhere on the picture: the transparent thumb is
+  the grab target, and the drawn handle sits at the divider's true position
+  so the ends are reachable.
+*/
+
+import Demo from "../layouts/Demo.astro";
+import BeforeAfter from "../../../../registry/src/astro/before-after/BeforeAfter.astro";
+---
+
+<Demo
+  title="Before / After"
+  lede="Two states of one image under a reader-driven divider — a real range input stretched invisibly over the picture, so keyboard, touch, and screen-reader support come from the platform. With the script blocked, the two figures simply stack."
+>
+  <section class="demo-section" aria-labelledby="horizontal-heading">
+    <h2 id="horizontal-heading">The default comparison</h2>
+    <p class="demo-note">
+      Press or drag anywhere on the picture; the divider tracks in the same frame (an eased
+      divider would lag the finger, so nothing here animates at any motion setting). With a
+      screen reader, the slider speaks the split as named shares — <em>“62% After, 38%
+      Before”</em>, and <em>“Before only”</em> at the end — never a bare number, including the
+      very first announcement, which is rendered server-side.
+    </p>
+
+    <BeforeAfter
+      label="Reveal the redesigned dashboard"
+      before={{
+        src: "/before-demo.svg",
+        alt: "The old dashboard: nine overlapping cards crammed edge to edge, each outlined in a different loud colour — orange, purple, green, red, yellow, blue.",
+        width: 1200,
+        height: 800,
+        caption: "Nine cards, five accents, no grid.",
+      }}
+      after={{
+        src: "/after-demo.svg",
+        alt: "The redesigned dashboard: three headline metric cards over one wide chart and a top-pages list, aligned to a three-column grid with a single indigo accent.",
+        width: 1200,
+        height: 800,
+        caption: "Five cards on one grid, one accent.",
+      }}
+      caption="The same account on the same day, rendered by both designs."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="named-heading">
+    <h2 id="named-heading">Named states, off-center start</h2>
+    <p class="demo-note">
+      The state names are document text: each <code>label</code> prop renders the badge, the
+      caption prefix, and — read back off the badge by the runtime — the spoken value
+      (<em>“70% 2025, 30% 2019”</em>). One string per state, no second place to drift. The
+      divider starts at 70.
+    </p>
+
+    <BeforeAfter
+      label="Reveal the 2025 dashboard"
+      start={70}
+      before={{
+        src: "/before-demo.svg",
+        alt: "The 2019 dashboard: overlapping cards in clashing colours with no aligned grid.",
+        width: 1200,
+        height: 800,
+        label: "2019",
+      }}
+      after={{
+        src: "/after-demo.svg",
+        alt: "The 2025 dashboard: aligned cards, one calm accent, generous spacing.",
+        width: 1200,
+        height: 800,
+        label: "2025",
+      }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="vertical-heading">
+    <h2 id="vertical-heading">The vertical variant</h2>
+    <p class="demo-note">
+      <code>orientation="vertical"</code>: the divider travels top/bottom and the range becomes
+      a real vertical slider (<code>writing-mode: vertical-lr</code>), so the platform itself
+      maps pointer drags and arrow keys to the vertical axis and reports
+      <code>aria-orientation="vertical"</code>. Note the trade the doc records: the control now
+      owns vertical drag over the picture, so page-swiping passes through horizontally instead.
+    </p>
+
+    <BeforeAfter
+      label="Reveal the 2024 rebuild"
+      orientation="vertical"
+      start={35}
+      before={{
+        src: "/before-after-site-2021.svg",
+        alt: "The 2021 site: one long undifferentiated column of text lines.",
+        width: 1200,
+        height: 1500,
+        label: "2021",
+        caption: "A single column, no landmarks.",
+      }}
+      after={{
+        src: "/before-after-site-2024.svg",
+        alt: "The 2024 site: three headed sections — Overview, Process, Outcome — each with its own card.",
+        width: 1200,
+        height: 1500,
+        label: "2024",
+        caption: "Sections with headings a rotor can land on.",
+      }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="strings-heading">
+    <h2 id="strings-heading">Localized grammar</h2>
+    <p class="demo-note">
+      The valuetext is a template, not concatenation: this instance overrides the strings
+      surface to German — <em>“Nur Vorher”</em> at the end, <em>“62&nbsp;% Nachher,
+      38&nbsp;% Vorher”</em> in between — with the share order and spacing under the
+      translator's control.
+    </p>
+
+    <BeforeAfter
+      label="Neuentwurf aufdecken"
+      before={{
+        src: "/before-demo.svg",
+        alt: "Das alte Dashboard: überlappende Kacheln in grellen, uneinheitlichen Farben.",
+        width: 1200,
+        height: 800,
+      }}
+      after={{
+        src: "/after-demo.svg",
+        alt: "Das neue Dashboard: ein ausgerichtetes Raster mit einer einzigen ruhigen Akzentfarbe.",
+        width: 1200,
+        height: 800,
+      }}
+      strings={{
+        before: "Vorher",
+        after: "Nachher",
+        onlyBefore: "Nur {before}",
+        onlyAfter: "Nur {after}",
+        split: "{afterShare} % {after}, {beforeShare} % {before}",
+        readout: "{value} %",
+      }}
+    />
+  </section>
+</Demo>

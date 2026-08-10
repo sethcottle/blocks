@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500">
+  <!-- Demo asset only (playground): tall "2021" page mock for the vertical
+       variant. Not kit CSS; literal colors are fine here. -->
+  <title>Mock 2021 site page: one long undifferentiated column of text lines</title>
+  <rect width="1200" height="1500" fill="#ded9d0"/>
+  <rect x="0" y="0" width="1200" height="120" fill="#b8b2a6"/>
+  <text x="48" y="76" font-family="system-ui, sans-serif" font-size="44" fill="#4a463f">2021 — the long single column</text>
+  <g fill="#cfc9be">
+    <rect x="120" y="180" width="960" height="70"/>
+    <rect x="120" y="280" width="960" height="70"/>
+    <rect x="120" y="380" width="960" height="70"/>
+    <rect x="120" y="480" width="960" height="70"/>
+    <rect x="120" y="580" width="700" height="70"/>
+    <rect x="120" y="700" width="960" height="70"/>
+    <rect x="120" y="800" width="960" height="70"/>
+    <rect x="120" y="900" width="960" height="70"/>
+    <rect x="120" y="1000" width="820" height="70"/>
+    <rect x="120" y="1120" width="960" height="70"/>
+    <rect x="120" y="1220" width="960" height="70"/>
+    <rect x="120" y="1320" width="500" height="70"/>
+  </g>
+</svg>

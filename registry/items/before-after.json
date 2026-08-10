@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "before-after",
+  "type": "registry:component",
+  "title": "Before / After",
+  "description": "An image-comparison slider whose divider is a REAL <input type=range> stretched invisibly over the picture: arrow keys, Home/End, touch press-and-drag anywhere on the image, label association, focus ring, and screen-reader value announcement all come from the platform — no pointer or key handling exists in the runtime. aria-valuetext speaks the split as named shares (\"62% After, 38% Before\"; \"Before only\" at the ends) with translator-overridable grammar templates, rendered server-side so the first announcement is never a bare number. Both images keep their alt text in both states (clipping is paint, not removal). Served HTML is the two figures stacked under their state names — complete without JavaScript; the control renders [hidden] and is revealed only after the @blocks-md/core custom element attaches. orientation=\"vertical\" turns the divider top/bottom via writing-mode on the range, so the platform maps keys and pointer to the vertical axis; RTL is handled natively by the range plus a :dir() clip flip. One unitless custom property drives clip, divider, and badge fade so they cannot drift. Print restores the stacked pair; forced-colors keeps the divider as CanvasText. Build guards refuse blank labels, missing alt (no decorative escape), missing dimensions, and aspect-ratio mismatches between the pair.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/before-after/BeforeAfter.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/before-after/BeforeAfter.astro"
+    },
+    {
+      "path": "registry/src/astro/before-after/before-after.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/before-after/before-after.css"
+    },
+    {
+      "path": "registry/src/astro/before-after/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/before-after/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order before-after.css relies on. Render <BeforeAfter label=\"…\" before={{ src, alt, width, height }} after={{ … }} /> where the comparison belongs; label says what moving the divider does (\"Reveal the redesigned view\"), both alts are required with no decorative escape, and the pair must share an aspect ratio (all build-guarded). Pages that hand-write <blocks-before-after> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/before-after\";</script>. Strings default to English; pass strings={{ … }} to localize the state-name fallbacks and the valuetext grammar templates (full surface in docs/components/before-after.md). Do not replace the range with pointer handlers, and do not add transitions to the divider — same-frame tracking is the feature."
+}

@@ -4,6 +4,73 @@
   "homepage": "https://blocks.md",
   "items": [
     {
+      "name": "annotated-image",
+      "type": "registry:component",
+      "title": "Annotated Image",
+      "description": "A screenshot with numbered callout discs that are a spatial index into a real ordered list of annotations below the image. The list is the published content (a real <ol> in reading order — never tooltips or aria-labels); the discs are fragment links into it, so scroll, focus, and :target highlight all work with zero JavaScript. Markers are named 'Annotation N' via visually hidden text and described by their note through aria-describedby (name by value, description by reference), which frees note bodies to carry <code>, <em>, and links — pass rich notes through named slots (note-1, note-2, …). The @blocks-md/core runtime adds the reverse coupling (hover/focus/tap a note lights its marker and vice versa; tap toggles on touch) and history-preserving marker clicks. Positions are percentage knobs (--blocks-annotated-x/-y), validated 0-100 at build time along with alt (no decorative escape), intrinsic dimensions, marker-note pairing, and unique ids — all as corrective build errors. Two-channel highlight states (accent fill + ring weight; rail + ink step), forced-colors and print support, markers withdrawn below 34rem while the list steps up to body size.",
+      "categories": [
+        "media",
+        "content"
+      ],
+      "dependencies": [
+        "@blocks-md/core"
+      ],
+      "files": [
+        {
+          "path": "registry/src/astro/annotated-image/AnnotatedImage.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/annotated-image/AnnotatedImage.astro"
+        },
+        {
+          "path": "registry/src/astro/annotated-image/AnnotatedImageRuntime.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/annotated-image/AnnotatedImageRuntime.astro"
+        },
+        {
+          "path": "registry/src/astro/annotated-image/annotated-image.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/annotated-image/annotated-image.css"
+        },
+        {
+          "path": "registry/src/astro/annotated-image/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/annotated-image/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order annotated-image.css relies on and ships the .blocks-visually-hidden utility the marker names use. Import AnnotatedImage.astro explicitly in each MDX file that uses it (deliberately not a global component). Each note needs a plain-text body OR a <Fragment slot=\"note-N\"> for rich content — one or the other. For plain-markdown pages, call assertAnnotatedSource(entry.body, filePath, \"md\") in the page template — it enforces the accessibility build guards and returns whether to render <AnnotatedImageRuntime />; on .mdx pages call it with \"mdx\" to catch duplicate id stems across instances. Full doc: docs/components/annotated-image.md."
+    },
+    {
+      "name": "before-after",
+      "type": "registry:component",
+      "title": "Before / After",
+      "description": "An image-comparison slider whose divider is a REAL <input type=range> stretched invisibly over the picture: arrow keys, Home/End, touch press-and-drag anywhere on the image, label association, focus ring, and screen-reader value announcement all come from the platform — no pointer or key handling exists in the runtime. aria-valuetext speaks the split as named shares (\"62% After, 38% Before\"; \"Before only\" at the ends) with translator-overridable grammar templates, rendered server-side so the first announcement is never a bare number. Both images keep their alt text in both states (clipping is paint, not removal). Served HTML is the two figures stacked under their state names — complete without JavaScript; the control renders [hidden] and is revealed only after the @blocks-md/core custom element attaches. orientation=\"vertical\" turns the divider top/bottom via writing-mode on the range, so the platform maps keys and pointer to the vertical axis; RTL is handled natively by the range plus a :dir() clip flip. One unitless custom property drives clip, divider, and badge fade so they cannot drift. Print restores the stacked pair; forced-colors keeps the divider as CanvasText. Build guards refuse blank labels, missing alt (no decorative escape), missing dimensions, and aspect-ratio mismatches between the pair.",
+      "categories": [
+        "media",
+        "content"
+      ],
+      "dependencies": [
+        "@blocks-md/core"
+      ],
+      "files": [
+        {
+          "path": "registry/src/astro/before-after/BeforeAfter.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/before-after/BeforeAfter.astro"
+        },
+        {
+          "path": "registry/src/astro/before-after/before-after.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/before-after/before-after.css"
+        },
+        {
+          "path": "registry/src/astro/before-after/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/before-after/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order before-after.css relies on. Render <BeforeAfter label=\"…\" before={{ src, alt, width, height }} after={{ … }} /> where the comparison belongs; label says what moving the divider does (\"Reveal the redesigned view\"), both alts are required with no decorative escape, and the pair must share an aspect ratio (all build-guarded). Pages that hand-write <blocks-before-after> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/before-after\";</script>. Strings default to English; pass strings={{ … }} to localize the state-name fallbacks and the valuetext grammar templates (full surface in docs/components/before-after.md). Do not replace the range with pointer handlers, and do not add transitions to the divider — same-frame tracking is the feature."
+    },
+    {
       "name": "callout",
       "type": "registry:component",
       "title": "Callout",
@@ -123,6 +190,66 @@
         }
       ],
       "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order narration.css relies on. Render <Narration src=\"…\" title=\"…\" /> where the player belongs; both props are required and build-guarded. For content collections, keep audioUrl/audioTitle/audioDuration as loose optional frontmatter and narrow with narrationFromFrontmatter(entry.data, '<path shown in errors>') from guards.ts — it enforces the all-or-nothing naming rule and returns props or null. Pages that hand-write <blocks-narration> in plain markdown must add the runtime once: <script>import \"@blocks-md/core/behaviors/narration\";</script>. Strings default to English; pass strings={{ … }} to localize (full surface in docs/components/narration.md). Do not set autoplay, and never remove the served controls attribute yourself — the runtime does that only after its replacement controls are wired."
+    },
+    {
+      "name": "outcome",
+      "type": "registry:component",
+      "title": "Outcome",
+      "description": "Static stat block that states one result as one real sentence — a display-size value, its label, and a REQUIRED basis, joined by real punctuation inside a single <p> — so the number can never be read, seen, or announced without its baseline. The visual hierarchy is painted on by CSS; DOM order stays one readable claim. No tone variant: direction lives in words, never colour (WCAG 1.4.1). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Includes build guards that refuse an unqualified stat — a value with no basis fails the build with a corrective message.",
+      "categories": [
+        "content"
+      ],
+      "dependencies": [
+        "@blocks-md/core"
+      ],
+      "files": [
+        {
+          "path": "registry/src/astro/outcome/Outcome.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/outcome/Outcome.astro"
+        },
+        {
+          "path": "registry/src/astro/outcome/outcome.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/outcome/outcome.css"
+        },
+        {
+          "path": "registry/src/astro/outcome/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/outcome/guards.ts"
+        }
+      ],
+      "docs": "Outcome has no behavior module — the @blocks-md/core dependency is for its stylesheets: outcome.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a complete sentence by design. basis is required and guarded: <Outcome> throws at build time when it is empty and when label or basis carries trailing punctuation the block already writes. If your project lets authors hand-write outcome HTML in plain markdown, call assertOutcomeMarkup(body, file) from guards.ts in your content loader so an outcome missing its value, label, or basis spans — or built on anything but a <p> — fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written outcome markup outright in favor of <Outcome> (only the component runs the empty-part and punctuation refusals). The canonical copy block and the anatomy live in docs/components/outcome.md."
+    },
+    {
+      "name": "playground",
+      "type": "registry:component",
+      "title": "Playground",
+      "description": "An editable single-file HTML/CSS/JS demo running in a SEALED sandboxed iframe (sandbox without allow-same-origin — ever — plus a default-src 'none' CSP inside the frame document), with the code beneath it as tabbed, optionally editable panes. Served HTML is a complete figure with zero JavaScript: srcdoc renders the live preview and the code shows as named, keyboard-scrollable <pre> blocks; the @blocks-md/core runtime adds editing — textareas with preserved undo, a debounced wholesale srcdoc rebuild on every edit with the sandbox rewritten in the same pass, an APG language picker opening on the first editable pane, and a run/reset flow. The Tab keyboard trap is solved per WCAG 2.1.2: Tab always moves focus until a checkbox met BEFORE the fields opts into indentation, Escape opts back out, and the rule is visible text announced via aria-describedby. Frame script errors announce assertively (role=alert, the one interruption-worthy event); confirmations stay polite. title and height are required and build-guarded; scripts={false} against a source containing a script fails the build. MDX/Astro only — srcdoc escaping is a machine's job, so there is deliberately no hand-written markdown form.",
+      "categories": [
+        "content"
+      ],
+      "dependencies": [
+        "@blocks-md/core"
+      ],
+      "files": [
+        {
+          "path": "registry/src/astro/playground/Playground.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/playground/Playground.astro"
+        },
+        {
+          "path": "registry/src/astro/playground/playground.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/playground/playground.css"
+        },
+        {
+          "path": "registry/src/astro/playground/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/playground/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order playground.css relies on. Render <Playground title=\"…\" height={…} html/css/js=\"…\" /> in MDX or Astro pages only (no plain-markdown form exists, by design). Both title and height are required and build-guarded; editable defaults to every pane with content; scripts is inferred from the source. NEVER add allow-same-origin to the iframe sandbox — srcdoc + allow-same-origin hands demo code the parent realm; the runtime rewrites the sandbox from sandboxFor() on every render so widenings do not stick. Strings default to English; pass strings={{ … }} to localize (full surface in docs/components/playground.md). This is a demo bench, not an IDE — for line numbers, multi-file projects, or persistence, embed a real editor or an external playground instead."
     },
     {
       "name": "tabs",

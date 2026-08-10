@@ -1,0 +1,446 @@
+/*
+  The annotated image: a screenshot with numbered callout discs that are a
+  spatial index into a real ordered list of annotations below it.
+
+  THE LIST IS THE CONTENT AND THE DISCS ARE AN INDEX. Nothing in this file may
+  invert that: the notes render as an ordinary <ol>, after the image, in
+  reading order, complete without JavaScript; the discs are fragment links
+  drawn over the picture. The stylesheet's one enhancement-dependent state is
+  the highlight the runtime writes (`data-current` on a pin, `aria-current`
+  on a note), and losing the script loses exactly that and nothing else —
+  `:target` still highlights the note a followed marker lands on, using only
+  the browser.
+
+  ONE SET OF CLASSES, TWO AUTHORING SURFACES: the Astro skin
+  (AnnotatedImage.astro) and the hand-written HTML form for components-free
+  markdown emit exactly the classes below, character for character.
+
+  FOUR STATES:
+
+    served            image + numbered fragment links + complete readable list
+    [data-current] /
+    [aria-current]    the runtime's sticky highlight (hover/focus/tap coupling)
+    @media print      the served arrangement — the reader-state highlight cleared
+    forced colors     the same states, carried by system colours + border weight
+
+  NO MOTION IS AUTHORED HERE beyond the disc answering the pointer, and that
+  one composes --blocks-motion-scale, so reduced motion resolves it to
+  scale(1) through the token layer with no media query in this file
+  (conventions §3). Under reduced motion the highlight is a colour change PLUS
+  a ring-weight change on a disc that has not moved — two channels, neither of
+  them travel.
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing tokens carry system-colour fallbacks so partial adoption
+  degrades to legible rather than to invisible (conventions §2).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE FIGURE AND THE FRAME
+
+     The figure carries the flow margin (a knob, because a kit cannot name
+     the consumer's flow system — block margins collapse, so a consumer flow
+     gap that is larger simply wins; a flow system that spaces with padding
+     or gap sets the knob to 0). The frame is the positioning context and
+     nothing else: the image's width/height attributes already reserve the
+     box, and a declared aspect ratio here would be the same number stated
+     twice, able only to disagree.
+     ======================================================================== */
+
+  .blocks-annotated-image {
+    margin-block: var(--blocks-annotated-margin-block, var(--blocks-space-8, 2rem));
+    margin-inline: 0;
+  }
+
+  blocks-annotated-image {
+    /* A custom element has no default display of its own and would lay out
+       inline. Element selector rather than a class: markdown authors write
+       this tag by hand, and the element name cannot be forgotten because the
+       script is bound to it. */
+    display: block;
+  }
+
+  .blocks-annotated-image__frame {
+    position: relative;
+    /* Not `hidden`. A marker is centred on the point it names, so one pinned
+       at the very edge of the screenshot has half its disc outside the
+       picture, and clipping would cut it in half rather than keep it tidy. */
+    overflow: visible;
+  }
+
+  .blocks-annotated-image__media {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--blocks-radius-3, 8px);
+    /* A transparent screenshot on the ground plane reads as floating
+       fragments; on the raised plane it reads as an image with a transparent
+       background, which is what it is. It also gives the box a visible plane
+       before the bytes arrive. (Raised vs ground: light 1.09:1 — a plane, not
+       a contrast claim; no text sits on it.) */
+    background-color: var(--blocks-bg-raised, Canvas);
+  }
+
+  /* ========================================================================
+     THE MARKERS
+
+     Percentages throughout, because the frame is fluid: a marker pinned in
+     pixels is correct at exactly one viewport width. The per-pin knobs
+     --blocks-annotated-x / --blocks-annotated-y are the positioning API, set
+     inline on each pin and validated by guards.ts (parsed and re-emitted, so
+     the style attribute cannot become an injection point).
+     ======================================================================== */
+
+  .blocks-annotated-image__markers {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    /* The layer is the size of the image so its children can be positioned
+       in percentages of it, but it must not become a target itself:
+       everything between the discs belongs to the image. */
+    pointer-events: none;
+  }
+
+  /*
+    THE POSITIONED BOX IS THE MARKER LINK, NOT ITS LIST ITEM, and that is a
+    measured defence rather than a style choice. The source system positioned
+    the <li> and then had to fight its prose stylesheet: `top` on an
+    absolutely positioned box places its MARGIN edge, so a consumer
+    `li + li { margin-block-start }` rule silently pushes every pin after the
+    first below its authored point, and inline padding widens the box so a
+    -50% translate centres the wrong thing. The source pinned counter-rules
+    at matched specificity; the kit CANNOT — an unlayered consumer rule beats
+    any layered one by the cascade contract — and the defect reproduced
+    immediately in the kit's own playground (authored 30%, rendered 30.91%).
+    So the pin is left unpositioned (a zero-height box consumer margins may
+    space freely, changing nothing) and the LINK is positioned instead:
+    consumer prose has no business putting margins on <a>, so the exposure
+    is gone structurally rather than out-specified. The per-pin custom
+    properties still live on the pin's style attribute and reach the link by
+    inheritance. The resets below remain as armour for the one thing still
+    boxed, and for consumer padding on the list itself.
+  */
+  .blocks-annotated-image__markers .blocks-annotated-image__pin {
+    margin: 0;
+    padding: 0;
+  }
+
+  .blocks-annotated-image__marker {
+    position: absolute;
+    /* Physical `top`/`left`, deliberately not inset-block/inline-start:
+       the coordinates index pixels in a photograph, and photographs do not
+       mirror in right-to-left documents — a logical inline-start would move
+       every marker to the wrong side of an RTL page while the screenshot
+       stayed put. The translate makes the authored point the CENTRE of the
+       disc rather than its top-left corner; the individual `translate`
+       property, not the `transform` shorthand, so the highlight's `scale`
+       below composes with it instead of overwriting it. */
+    top: var(--blocks-annotated-y);
+    left: var(--blocks-annotated-x);
+    translate: -50% -50%;
+    /* The layer above is pointer-events: none; the disc is the one target. */
+    pointer-events: auto;
+  }
+
+  /*
+    THE DISC IS TWO-TONE, and it is a contrast decision rather than a style
+    one. It sits on a screenshot nobody has measured, so neither a light
+    treatment nor a dark one is safe alone: a ground-coloured fill inside an
+    ink-coloured ring cannot disappear, because the two are the far ends of
+    the theme's own scale — whichever the screenshot happens to match, the
+    other separates the marker from it.
+
+    Measured (WCAG 2.x relative luminance, both themes):
+      ring/digit --blocks-ink on fill --blocks-bg-ground:
+        light #16161a on #fbfbfa — 17.43:1   AAA
+        dark  #ededef on #0a0a0b — 16.93:1   AAA
+
+    SIZE: 2rem = 32px at a 16px root, which clears the 24px minimum of WCAG
+    2.5.8 (32 ≥ 24) with room, and scales with the reader's text size. It is
+    deliberately below BOTH the 44px ideal and the kit's own 36px floor
+    (conventions §5) — a recorded deviation, in DECISIONS.md: the discs are
+    placed against specific pixels in a picture, several can sit close
+    together, and a target big enough to cover the detail it points at is a
+    different failure. The 24px-spacing exception cannot be computed here
+    (positions are author-controlled, so adjacency cannot be ruled out); the
+    exception actually claimed is 2.5.5/2.5.8's equivalent control: every
+    annotation is equally reachable through the full-width list items below,
+    so the small target is never the only route. Consumers who want bigger
+    discs raise --blocks-annotated-size.
+  */
+  .blocks-annotated-image__marker {
+    display: grid;
+    place-items: center;
+    inline-size: var(--blocks-annotated-size, 2rem);
+    block-size: var(--blocks-annotated-size, 2rem);
+    border: var(--blocks-annotated-ring, 2px) solid var(--blocks-ink, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-ground, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    font-family: var(--blocks-font-text, sans-serif);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    font-weight: var(--blocks-weight-semibold, 600);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--blocks-lh-none, 1);
+    /* A digit drawn on a photograph, not a link in prose. An unlayered
+       consumer `a { text-decoration: underline }` still wins over this by
+       the cascade contract; the component doc names the fix. */
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      border-width var(--blocks-transition-quick),
+      color var(--blocks-transition-quick),
+      scale var(--blocks-transition-quick);
+  }
+
+  /*
+    THE HIGHLIGHT — hover, keyboard focus, and the runtime's sticky current
+    state, one treatment, TWO CHANNELS (WCAG 1.4.1):
+
+    1. Colour: the fill turns accent, the digit turns accent-on.
+         digit --blocks-accent-on on fill --blocks-accent:
+           light #fbfbfa on #6123c0 — 8.08:1   AAA
+           dark  #0a0a0b on #af97ff — 8.19:1   AAA
+    2. Shape: the ring doubles in weight (border-box, so the disc's outer
+       size does not change and nothing shifts). This is the channel that
+       survives greyscale, reduced motion, and forced colors — the source
+       this was ported from carried the state on accent + scale alone, which
+       vanished the moment both settings were on.
+
+    The ring stays --blocks-ink through the highlight because the accent fill
+    is still a colour on an unknown photograph, and the ink ring is what
+    guarantees the disc's EDGE against it. Ink against the accent fill
+    measures 2.16:1 light / 2.07:1 dark — recorded so nobody promotes the
+    ring-against-fill seam to a state cue; the state's channels are the fill
+    colour and the ring WEIGHT, and the ring's own contrast claim is against
+    the screenshot, not the fill.
+
+    The scale is decorative travel composed from --blocks-motion-scale
+    (fallback 0: with tokens.css absent the safe failure is a disc that does
+    not grow, never one that grows for a reader who asked for no motion).
+  */
+  .blocks-annotated-image__marker:hover,
+  .blocks-annotated-image__marker:focus-visible,
+  .blocks-annotated-image__pin[data-current] .blocks-annotated-image__marker {
+    border-color: var(--blocks-ink, CanvasText);
+    border-width: calc(var(--blocks-annotated-ring, 2px) * 2);
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
+    /* The individual `scale` property composes with the positioning
+       `translate` above instead of overwriting it. */
+    scale: calc(1 + 0.12 * var(--blocks-motion-scale, 0));
+  }
+
+  /* No :focus rule of any kind here. base.css draws one visible ring for the
+     whole kit (outline follows the disc's border-radius on its own) and this
+     component must not quietly opt out of it (AGENTS.md non-negotiable 1). */
+
+  /* ========================================================================
+     THE NOTES
+
+     An ordinary ordered list keeping its native numbering. `list-style:
+     none` with hand-drawn numbers was the other option and it is wrong twice
+     over: it drops list semantics in Safari, and it would put the ordinal in
+     the document as text that could disagree with the markers' digits.
+     ======================================================================== */
+
+  .blocks-annotated-image__notes {
+    margin-block: var(--blocks-space-5, 1.25rem) 0;
+    /* Room for the ordinals, which sit outside the content box. */
+    padding-inline-start: var(--blocks-space-6, 1.5rem);
+    /* The notes are the caption of an annotated image in everything but
+       element name, so they take the caption's bound rather than the reading
+       measure and span the image the pins are on. A note column that stops
+       200px short of the picture it is numbering reads as a mistake. */
+    max-inline-size: var(--blocks-annotated-notes-measure, var(--blocks-measure-caption, 46rem));
+    display: grid;
+    gap: var(--blocks-space-2, 0.5rem);
+    /* Rest text. --blocks-ink-dim, measured:
+       light #55555d on ground #fbfbfa — 7.13:1   AAA
+       dark  #a1a1a6 on ground #0a0a0b — 7.69:1   AAA */
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* The ordinal. --blocks-ink-faint, measured:
+     light #6b6b74 on ground — 5.10:1 · dark #82828a on ground — 5.19:1
+     (AA at this size; the ordinal restates position, which the note's own
+     list position already carries — a second channel, not the only one). */
+  .blocks-annotated-image__note::marker {
+    color: var(--blocks-ink-faint, CanvasText);
+    font-weight: var(--blocks-weight-semibold, 600);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+    Two class selectors, the same consumer-prose armour the pins carry: prose
+    stylesheets space `li + li` and pad list items at up to (0,1,2), and a
+    single class at (0,1,0) silently loses — measured in the source system as
+    a doubled gap and a swallowed highlight inset before it was pinned.
+  */
+  .blocks-annotated-image__notes .blocks-annotated-image__note {
+    /* The gap on the grid is the whole of the spacing. */
+    margin-block: 0;
+    /* The highlight rail needs somewhere to draw that does not move the text
+       when it appears: constant-width transparent border, revealed by
+       colour, with the inline padding pre-paid. */
+    padding-inline-start: var(--blocks-space-2, 0.5rem);
+    border-inline-start: 2px solid transparent;
+    margin-inline-start: calc(-1 * var(--blocks-space-2, 0.5rem) - 2px);
+    transition:
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  /*
+    Three selectors, one treatment, and the first works with no JavaScript:
+    `:target` is what the browser sets when a marker's fragment link
+    resolves. The second is what the runtime sets once it has taken the
+    forward direction over to keep it out of the history. The third is focus,
+    which is where a followed marker leaves a keyboard reader.
+
+    Two channels: the rail appears (shape — accent against ground is 8.08:1
+    light / 8.19:1 dark, clearing the 3:1 non-text minimum of 1.4.11) and the
+    text steps from ink-dim to ink (17.43:1 / 16.93:1 on ground). The base.css
+    focus ring is deliberately NOT suppressed on top of this — the rail is an
+    identification cue, not a substitute focus indicator (AGENTS.md
+    non-negotiable 1; the source this was ported from set `outline: none`
+    here, and that did not port).
+  */
+  .blocks-annotated-image__note:target,
+  .blocks-annotated-image__note[aria-current="true"],
+  .blocks-annotated-image__note:focus-visible {
+    border-inline-start-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* A third, width-borne restatement of the same state while the note holds
+     focus, so the moment of arrival is unmistakable even where the accent
+     hue reads weakly. Widening inward (border-box) cannot shift the text. */
+  .blocks-annotated-image__note:focus-visible {
+    border-inline-start-width: 4px;
+    margin-inline-start: calc(-1 * var(--blocks-space-2, 0.5rem) - 4px);
+  }
+
+  /* ========================================================================
+     THE CAPTION
+     ======================================================================== */
+
+  /* --blocks-ink-dim on ground: light 7.13:1 · dark 7.69:1 (AAA). */
+  .blocks-annotated-image__caption {
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    max-inline-size: var(--blocks-annotated-notes-measure, var(--blocks-measure-caption, 46rem));
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1): an author `display` rule at class
+     specificity emitted later in the cascade would otherwise silently defeat
+     the UA's (0,1,0) hidden behaviour anywhere inside the component. TWO
+     scopes, because the two authoring surfaces have different roots: the
+     Astro skin wraps everything in figure.blocks-annotated-image, but the
+     hand-written `.md` form may begin at <blocks-annotated-image> itself,
+     and a restatement scoped to a class that surface never renders is no
+     restatement at all. The element selector still lands at (0,1,1) — above
+     the UA rule it restates.
+     ======================================================================== */
+
+  blocks-annotated-image [hidden],
+  .blocks-annotated-image [hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     NARROW SCREENS
+
+     Below the kit's narrow floor the discs are a larger share of the picture
+     than the details they point at, and several of them land on top of each
+     other. The list is unaffected and still carries every annotation, in
+     order — which is the whole reason it is the content and the markers are
+     the index — and with no markers to sit beside, it steps up from
+     companion size to body size.
+     ======================================================================== */
+
+  @media (max-width: 34rem) /* bp */ {
+    .blocks-annotated-image__markers {
+      display: none;
+    }
+
+    .blocks-annotated-image__notes {
+      font-size: var(--blocks-fs-body, 0.9375rem);
+    }
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the discs' rings and the
+     notes' rail are borders, and borders survive with their colour forced to
+     CanvasText (a fully transparent border stays transparent — alpha is
+     kept — so the rail's off state survives too); the digits are real text;
+     the focus ring is base.css's outline.
+
+     What it takes away is the highlight's colour channel: the accent fill
+     and accent rail are author colours, forced to Canvas/CanvasText. The
+     ring-weight change (shape) survives on its own, but the fill is the
+     louder half of the state, so it is restated in SelectedItem — the
+     palette's own word for "the chosen one of a set", already the kit's
+     convention (DECISIONS entry 8) — which explicit system colours are
+     exempt from forcing. No forced-color-adjust escape hatch needed.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-annotated-image__marker:hover,
+    .blocks-annotated-image__marker:focus-visible,
+    .blocks-annotated-image__pin[data-current] .blocks-annotated-image__marker {
+      background-color: SelectedItem;
+      color: SelectedItemText;
+      border-color: CanvasText;
+    }
+
+    .blocks-annotated-image__note:target,
+    .blocks-annotated-image__note[aria-current="true"],
+    .blocks-annotated-image__note:focus-visible {
+      border-inline-start-color: SelectedItem;
+    }
+  }
+
+  /* ========================================================================
+     PRINT
+
+     The served arrangement — which for this component means everything it
+     already shows (image, discs, complete list; nothing was ever hidden),
+     minus the one thing that is reader state rather than content: the sticky
+     highlight. A printed page with disc four lit is a claim about what the
+     reader was doing, not about the picture.
+
+     No !important (conventions §1): each selector repeats a class to sit
+     above its on-screen counterpart — (0,4,0) over (0,3,0) for the pin,
+     (0,3,0)+later-in-file over the grouped (0,2,0)/(0,3,0) note rules — so
+     print wins by the cascade's ordinary rules.
+     ======================================================================== */
+
+  @media print {
+    .blocks-annotated-image__markers
+      .blocks-annotated-image__pin[data-current]
+      .blocks-annotated-image__marker {
+      border-width: var(--blocks-annotated-ring, 2px);
+      background-color: var(--blocks-bg-ground, Canvas);
+      color: var(--blocks-ink, CanvasText);
+      scale: none;
+    }
+
+    .blocks-annotated-image__notes .blocks-annotated-image__note[aria-current="true"] {
+      border-inline-start-color: transparent;
+      color: var(--blocks-ink-dim, CanvasText);
+    }
+  }
+}

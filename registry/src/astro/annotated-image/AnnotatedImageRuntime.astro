@@ -1,0 +1,33 @@
+---
+/*
+  The annotated image's runtime import, in one renderable place, for the one
+  reason a component's own <script> cannot cover: components-free content.
+
+  <AnnotatedImage> renders this itself, and Astro hoists and bundles a
+  component <script> once per page however many instances render it — and not
+  at all on a page that renders none. Plain `.md` content has no components,
+  so the page template renders this instead, and only when
+  assertAnnotatedSource (guards.ts) has found markup on the page that needs
+  it. A post with no annotated image ships no annotation JavaScript.
+
+  WHAT SHIPS BEFORE THIS RUNS is nearly everything: the markers are real
+  fragment links pointing at notes that carry tabindex="-1", so following one
+  already scrolls to its note and moves focus to it, and :target already
+  highlights the note it landed on. With scripting off, with this bundle
+  still in flight, or if it fails outright, the component is an image, a set
+  of numbered links over it, and a complete ordered list. Enhancement is
+  genuinely additive: there is no state in which a control announces
+  something it cannot do.
+
+  The behaviour lives in versioned core rather than in this copied skin so
+  accessibility fixes reach every consumer as an npm update (conventions §7).
+  It registers the <blocks-annotated-image> custom element at import time,
+  which is why core's package.json lists it in `sideEffects` (DECISIONS
+  entry 9) — without that, bundlers drop this bare import as dead code and
+  every instance silently ships served-only.
+*/
+---
+
+<script>
+  import "@blocks-md/core/behaviors/annotated-image";
+</script>

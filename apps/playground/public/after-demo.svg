@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img">
+  <!-- Demo asset only (playground): the "after" state of the dashboard pair
+       for the before/after demo. The same 1200x800 canvas and the same 72px
+       header silhouette as before-demo.svg, cleaned: an aligned three-column
+       grid, one calm accent, breathing room. The difference from the before
+       state must read at a glance under the divider.
+       Not kit CSS; literal colors are fine here. -->
+  <title>Mock dashboard, after: aligned three-column grid of cards with one calm accent</title>
+  <rect width="1200" height="800" fill="#f2f2f4"/>
+
+  <!-- header bar: same band as the before state, but quiet -->
+  <rect x="0" y="0" width="1200" height="72" fill="#f7f7f9"/>
+  <rect x="0" y="71" width="1200" height="1" fill="#d4d4da"/>
+  <text x="48" y="45" font-family="system-ui, sans-serif" font-size="22" font-weight="600" fill="#3c3c42">Dashboard</text>
+  <text x="1152" y="45" font-family="system-ui, sans-serif" font-size="15" fill="#6f6f78" text-anchor="end">Last 30 days</text>
+
+  <!-- row 1: three aligned KPI cards, 48px margins, 32px gutters -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="48" y="120" width="346" height="280" rx="12" fill="#ffffff" stroke="#d4d4da" stroke-width="1.5"/>
+    <text x="76" y="168" font-size="15" fill="#6f6f78">Sessions</text>
+    <text x="76" y="232" font-size="52" font-weight="600" fill="#3c3c42">18,204</text>
+    <text x="76" y="264" font-size="14" fill="#6f6f78">up from 16,900</text>
+    <polyline points="76,356 124,336 172,346 220,322 268,334 316,310 366,322" fill="none" stroke="#5a67b0" stroke-width="3"/>
+
+    <rect x="426" y="120" width="346" height="280" rx="12" fill="#ffffff" stroke="#d4d4da" stroke-width="1.5"/>
+    <text x="454" y="168" font-size="15" fill="#6f6f78">Conversion</text>
+    <text x="454" y="232" font-size="52" font-weight="600" fill="#3c3c42">3.1%</text>
+    <text x="454" y="264" font-size="14" fill="#6f6f78">up from 2.8%</text>
+    <polyline points="454,352 502,340 550,346 598,328 646,336 694,318 744,326" fill="none" stroke="#5a67b0" stroke-width="3"/>
+
+    <rect x="804" y="120" width="346" height="280" rx="12" fill="#ffffff" stroke="#d4d4da" stroke-width="1.5"/>
+    <text x="832" y="168" font-size="15" fill="#6f6f78">Revenue</text>
+    <text x="832" y="232" font-size="52" font-weight="600" fill="#3c3c42">$92k</text>
+    <text x="832" y="264" font-size="14" fill="#6f6f78">up from $87k</text>
+    <polyline points="832,354 880,334 928,344 976,320 1024,332 1072,308 1122,318" fill="none" stroke="#5a67b0" stroke-width="3"/>
+  </g>
+
+  <!-- row 2: one wide chart card and one list card, on the same grid -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="48" y="432" width="724" height="304" rx="12" fill="#ffffff" stroke="#d4d4da" stroke-width="1.5"/>
+    <text x="76" y="480" font-size="15" fill="#6f6f78">Signups by day</text>
+    <rect x="76" y="640" width="48" height="64" rx="4" fill="#c6cce8"/>
+    <rect x="152" y="608" width="48" height="96" rx="4" fill="#c6cce8"/>
+    <rect x="228" y="624" width="48" height="80" rx="4" fill="#c6cce8"/>
+    <rect x="304" y="580" width="48" height="124" rx="4" fill="#5a67b0"/>
+    <rect x="380" y="600" width="48" height="104" rx="4" fill="#c6cce8"/>
+    <rect x="456" y="588" width="48" height="116" rx="4" fill="#c6cce8"/>
+    <rect x="532" y="616" width="48" height="88" rx="4" fill="#c6cce8"/>
+    <rect x="608" y="596" width="48" height="108" rx="4" fill="#c6cce8"/>
+    <rect x="684" y="628" width="48" height="76" rx="4" fill="#c6cce8"/>
+    <text x="328" y="564" font-size="13" fill="#5a67b0" text-anchor="middle">peak</text>
+
+    <rect x="804" y="432" width="346" height="304" rx="12" fill="#ffffff" stroke="#d4d4da" stroke-width="1.5"/>
+    <text x="832" y="480" font-size="15" fill="#6f6f78">Top pages</text>
+    <text x="832" y="524" font-size="16" fill="#3c3c42">/pricing</text>
+    <rect x="832" y="536" width="240" height="8" rx="4" fill="#5a67b0"/>
+    <text x="832" y="580" font-size="16" fill="#3c3c42">/docs</text>
+    <rect x="832" y="592" width="196" height="8" rx="4" fill="#c6cce8"/>
+    <text x="832" y="636" font-size="16" fill="#3c3c42">/changelog</text>
+    <rect x="832" y="648" width="150" height="8" rx="4" fill="#c6cce8"/>
+    <text x="832" y="692" font-size="16" fill="#3c3c42">/about</text>
+    <rect x="832" y="704" width="96" height="8" rx="4" fill="#c6cce8"/>
+  </g>
+</svg>

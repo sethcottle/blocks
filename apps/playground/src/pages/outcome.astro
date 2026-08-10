@@ -1,0 +1,87 @@
+---
+/*
+  Outcome demo — exercises:
+
+  - the canonical single result: one <p>, one sentence, hierarchy painted on
+    by CSS (turn styles off and it is still a correct claim — that is the
+    test, and the page says so where a tester will read it)
+  - stacked results: adjacent outcomes close up into a list of results, and
+    the tabular numerals keep a column of figures aligned
+  - value shapes beyond percentages ("3.2x", "11 seconds") — the figure is a
+    string written exactly as it should read
+  - a long basis wrapping inside the reading measure
+
+  What this page deliberately does NOT do: omit basis, pass an empty part,
+  or end label/basis with punctuation. All are build errors by design — the
+  guard firing on an unqualified stat is the component working, and a demo
+  that "survived" a naked +340% would mean the guard had been weakened.
+*/
+
+import Demo from "../layouts/Demo.astro";
+import Outcome from "../../../../registry/src/astro/outcome/Outcome.astro";
+---
+
+<Demo
+  title="Outcome"
+  lede="A static stat block: one result stated as one real sentence — value, label, and a required basis — with the visual hierarchy painted on by CSS, so the number can never be read without its baseline. Zero JavaScript; the served HTML is the whole component."
+>
+  <section class="demo-section" aria-labelledby="single-heading">
+    <h2 id="single-heading">One result</h2>
+    <p class="demo-note">
+      A screen reader reads this as one paragraph with ordinary sentence prosody: “41% fewer
+      failed verifications, against the 2022 baseline, over six months of live traffic.” The
+      comma and the full stop are real document text written by the block, not visually hidden
+      props — what is heard is what is seen. The size hierarchy is CSS only; disable styles and
+      the same sentence remains.
+    </p>
+
+    <Outcome
+      value="41%"
+      label="fewer failed verifications"
+      basis="against the 2022 baseline, over six months of live traffic"
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="stack-heading">
+    <h2 id="stack-heading">Stacked results</h2>
+    <p class="demo-note">
+      Adjacent outcomes close up (<code>--blocks-outcome-stack</code>) so a run of them reads
+      as a list of results rather than each claiming a full block of air, and the tabular
+      numerals keep the column of figures aligned. Note the figures: a percentage, a multiple,
+      and a duration — the value is a string written exactly as it should read, and direction
+      lives in the words (“fewer”, “faster”), never in a colour.
+    </p>
+
+    <Outcome
+      value="41%"
+      label="fewer failed verifications"
+      basis="against the 2022 baseline"
+    />
+    <Outcome
+      value="3.2x"
+      label="faster to first scan"
+      basis="compared with the kiosk it replaced"
+    />
+    <Outcome
+      value="11 seconds"
+      label="median time to a boarding pass"
+      basis="down from 74 seconds, measured across all four terminals"
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="wrap-heading">
+    <h2 id="wrap-heading">A long basis</h2>
+    <p class="demo-note">
+      The claim line is capped at the kit's reading measure and wraps with
+      <code>text-wrap: pretty</code>. The basis is quieter than the label — presentation only,
+      nothing is being signalled — and it stays in the same sentence, still read in order,
+      still there when the colour is not.
+    </p>
+
+    <Outcome
+      value="0"
+      label="drop-offs attributed to the consent step"
+      basis="in twelve weeks of session recordings after the rewrite, where the old flow lost one in nine applicants at the same screen"
+    />
+  </section>
+</Demo>

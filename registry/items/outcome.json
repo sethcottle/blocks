@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "outcome",
+  "type": "registry:component",
+  "title": "Outcome",
+  "description": "Static stat block that states one result as one real sentence — a display-size value, its label, and a REQUIRED basis, joined by real punctuation inside a single <p> — so the number can never be read, seen, or announced without its baseline. The visual hierarchy is painted on by CSS; DOM order stays one readable claim. No tone variant: direction lives in words, never colour (WCAG 1.4.1). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Includes build guards that refuse an unqualified stat — a value with no basis fails the build with a corrective message.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/outcome/Outcome.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/outcome/Outcome.astro"
+    },
+    {
+      "path": "registry/src/astro/outcome/outcome.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/outcome/outcome.css"
+    },
+    {
+      "path": "registry/src/astro/outcome/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/outcome/guards.ts"
+    }
+  ],
+  "docs": "Outcome has no behavior module — the @blocks-md/core dependency is for its stylesheets: outcome.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a complete sentence by design. basis is required and guarded: <Outcome> throws at build time when it is empty and when label or basis carries trailing punctuation the block already writes. If your project lets authors hand-write outcome HTML in plain markdown, call assertOutcomeMarkup(body, file) from guards.ts in your content loader so an outcome missing its value, label, or basis spans — or built on anything but a <p> — fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written outcome markup outright in favor of <Outcome> (only the component runs the empty-part and punctuation refusals). The canonical copy block and the anatomy live in docs/components/outcome.md."
+}

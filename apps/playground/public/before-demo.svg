@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img">
+  <!-- Demo asset only (playground): the "before" state of the dashboard pair
+       for the before/after demo. Deliberately cluttered — overlapping cards,
+       four clashing accents, cramped spacing — so the contrast with
+       after-demo.svg is obvious at a glance. Same 1200x800 canvas and same
+       72px header silhouette as after-demo.svg, so the divider comparison
+       reads as one layout changing, not two pictures.
+       Not kit CSS; literal colors are fine here. -->
+  <title>Mock dashboard, before: overlapping cards in clashing colours, crammed together</title>
+  <rect width="1200" height="800" fill="#dcd9d4"/>
+
+  <!-- header bar: same band as the after state, but heavy and shouting -->
+  <rect x="0" y="0" width="1200" height="72" fill="#4a4550"/>
+  <text x="24" y="46" font-family="system-ui, sans-serif" font-size="26" font-weight="700" letter-spacing="4" fill="#f2e7d8">DASHBOARD v2 FINAL</text>
+  <rect x="960" y="18" width="100" height="36" rx="4" fill="#e07b39"/>
+  <text x="1010" y="42" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">EXPORT</text>
+  <rect x="1072" y="18" width="104" height="36" rx="4" fill="#7b4fd0"/>
+  <text x="1124" y="42" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">REFRESH</text>
+
+  <!-- row 1: three cards, edges touching or overlapping -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="16" y="86" width="380" height="220" fill="#f7e2d2" stroke="#e07b39" stroke-width="4"/>
+    <text x="30" y="112" font-size="15" font-weight="700" fill="#a04f10">SESSIONS!!</text>
+    <text x="30" y="170" font-size="52" font-weight="700" fill="#e07b39">18,204</text>
+    <polyline points="30,280 90,240 150,268 210,222 270,252 330,214 382,244" fill="none" stroke="#e07b39" stroke-width="5"/>
+
+    <rect x="378" y="102" width="360" height="200" fill="#e5dcf7" stroke="#7b4fd0" stroke-width="4"/>
+    <text x="392" y="128" font-size="13" font-weight="700" fill="#4c2f86">conversion rate</text>
+    <text x="392" y="188" font-size="58" font-weight="700" fill="#7b4fd0">3.1%</text>
+    <polyline points="392,278 452,254 512,270 572,236 632,262 692,228 734,246" fill="none" stroke="#7b4fd0" stroke-width="5"/>
+
+    <rect x="722" y="80" width="462" height="240" fill="#d9f2e1" stroke="#3fae62" stroke-width="4"/>
+    <text x="736" y="108" font-size="17" font-weight="700" fill="#1d6b3a">Revenue (GROSS?)</text>
+    <text x="736" y="176" font-size="64" font-weight="700" fill="#3fae62">$92k</text>
+    <polyline points="736,300 806,250 876,282 946,232 1016,268 1086,224 1170,258" fill="none" stroke="#3fae62" stroke-width="6"/>
+  </g>
+
+  <!-- row 2: three more, jammed against row 1 and each other -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="16" y="298" width="560" height="228" fill="#f7d2d2" stroke="#d04545" stroke-width="4"/>
+    <text x="30" y="326" font-size="15" font-weight="700" fill="#8c2222">ERRORS (24h) &#9888;</text>
+    <text x="30" y="392" font-size="56" font-weight="700" fill="#d04545">312</text>
+    <rect x="30" y="428" width="510" height="24" fill="#ecc0c0"/>
+    <rect x="30" y="428" width="342" height="24" fill="#d04545"/>
+    <rect x="30" y="462" width="510" height="24" fill="#ecc0c0"/>
+    <rect x="30" y="462" width="188" height="24" fill="#d04545"/>
+
+    <rect x="558" y="312" width="304" height="200" fill="#fdf3cf" stroke="#d8a800" stroke-width="4"/>
+    <text x="572" y="338" font-size="14" font-weight="700" fill="#8a6d00">Uptime %</text>
+    <text x="572" y="402" font-size="50" font-weight="700" fill="#b18900">99.1</text>
+    <polyline points="572,486 622,470 672,482 722,458 772,478 822,452 848,466" fill="none" stroke="#d8a800" stroke-width="5"/>
+
+    <rect x="846" y="304" width="338" height="222" fill="#d2e9f7" stroke="#3987c9" stroke-width="4"/>
+    <text x="860" y="332" font-size="15" font-weight="700" fill="#1c517e">latency ms (p95)</text>
+    <text x="860" y="398" font-size="54" font-weight="700" fill="#3987c9">840</text>
+    <polyline points="860,500 920,470 980,492 1040,458 1100,486 1168,452" fill="none" stroke="#3987c9" stroke-width="5"/>
+  </g>
+
+  <!-- row 3: overlapping repeats of the same accents -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="16" y="518" width="400" height="266" fill="#e5dcf7" stroke="#7b4fd0" stroke-width="4"/>
+    <text x="30" y="546" font-size="15" font-weight="700" fill="#4c2f86">SIGNUPS BY DAY</text>
+    <rect x="40" y="700" width="36" height="70" fill="#7b4fd0"/>
+    <rect x="90" y="660" width="36" height="110" fill="#e07b39"/>
+    <rect x="140" y="686" width="36" height="84" fill="#3fae62"/>
+    <rect x="190" y="630" width="36" height="140" fill="#d04545"/>
+    <rect x="240" y="672" width="36" height="98" fill="#7b4fd0"/>
+    <rect x="290" y="646" width="36" height="124" fill="#d8a800"/>
+    <rect x="340" y="690" width="36" height="80" fill="#3987c9"/>
+
+    <rect x="398" y="534" width="424" height="250" fill="#f7e2d2" stroke="#e07b39" stroke-width="4"/>
+    <text x="412" y="562" font-size="15" font-weight="700" fill="#a04f10">Top pages (click 4 more)</text>
+    <rect x="412" y="584" width="396" height="26" fill="#eccbb0"/>
+    <rect x="412" y="618" width="396" height="26" fill="#f3ddc9"/>
+    <rect x="412" y="652" width="396" height="26" fill="#eccbb0"/>
+    <rect x="412" y="686" width="396" height="26" fill="#f3ddc9"/>
+    <rect x="412" y="720" width="396" height="26" fill="#eccbb0"/>
+
+    <rect x="806" y="518" width="378" height="266" fill="#d9f2e1" stroke="#d04545" stroke-width="4"/>
+    <text x="820" y="546" font-size="15" font-weight="700" fill="#8c2222">MISC / OTHER</text>
+    <circle cx="930" cy="668" r="86" fill="#3fae62"/>
+    <path d="M 930 668 L 930 582 A 86 86 0 0 1 1010 700 Z" fill="#d04545"/>
+    <path d="M 930 668 L 1010 700 A 86 86 0 0 1 866 730 Z" fill="#d8a800"/>
+    <text x="1052" y="640" font-size="13" font-weight="700" fill="#1d6b3a">green???</text>
+    <text x="1052" y="668" font-size="13" font-weight="700" fill="#8c2222">red</text>
+    <text x="1052" y="696" font-size="13" font-weight="700" fill="#8a6d00">yellow</text>
+  </g>
+</svg>

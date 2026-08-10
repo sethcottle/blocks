@@ -351,3 +351,86 @@ the behavior by parsing the attribute's value instead — a
 `persist="false"`-means-off rule would fork the platform's boolean
 attribute contract that the hand-written path and the rest of the kit rely
 on.
+
+## 13. Wave 1 extraction decisions (2026-08-10)
+
+Consolidated record for the four components extracted in wave 1 — outcome,
+before-after, annotated-image, playground. Full rationale lives in each
+component's doc and behavior header; this entry records what a later pass
+must treat as chosen, not accidental.
+
+- **outcome: one `<p>`, one sentence, and the basis is mandatory.** The whole
+  block is a single paragraph with real punctuation as document text — value,
+  label, then basis, joined by a comma and closed with a full stop — so
+  assistive technology reads one claim with sentence prosody, never a big
+  number and an orphaned caption. Hierarchy is painted on by CSS only; DOM
+  order never changes. `basis` is required and build-guarded (an unqualified
+  stat refuses to build), there is no tone/direction variant (direction lives
+  in words — "fewer", "faster" — per WCAG 1.4.1), and there is no behavior
+  module: the component is zero-JS by design, like callout.
+- **before-after: the divider is a real `<input type="range">`,** stretched
+  invisibly over the picture — the load-bearing absence is that the behavior
+  contains no pointer or key handling at all; arrows, Home/End, touch drag,
+  labeling, focus ring, and value announcement are the platform's. The
+  runtime has three jobs only: reveal the served-`[hidden]` control, publish
+  the value as one unitless custom property (clip, divider, and badge fade
+  all derive from it in the same frame — no transition, at any motion
+  setting, because an eased divider lags the finger and the position IS
+  state), and keep aria-valuetext/readout in step. The split is spoken as
+  named shares via whole grammar templates ("62% After, 38% Before"; "Before
+  only" at the ends), server-rendered so the first announcement is never a
+  bare number, with state names RE-READ from the badge text on every paint so
+  in-browser machine translation propagates. `orientation="vertical"` is the
+  platform again: `writing-mode: vertical-lr` on the range makes it a real
+  vertical slider; the behavior only mirrors `aria-orientation`.
+- **annotated-image: the list is the content, the discs are an index into
+  it.** Annotations are a real `<ol>` in reading order; markers are fragment
+  links to `tabindex="-1"` notes, so scroll + focus + `:target` highlight all
+  work with zero JavaScript. The naming contract: marker names are short
+  served hidden-text ("Annotation 3" — name by value) and the note is the
+  marker's description by reference (`aria-describedby`), which frees note
+  bodies to carry code, emphasis, and working links because nothing flattens
+  them into a name. The runtime adds only the reverse coupling (note
+  lights marker and vice versa; one STICKY highlight, because the point of
+  lighting a marker is to look away at the picture), history-preserving
+  forward clicks (preventDefault + manual focus; modified clicks left to the
+  browser), and a touch story (note tap toggles, marker tap navigates). It
+  has no strings object and no window registry — both verified properties:
+  every string is served document text, and no ids or document listeners
+  exist to double-bind.
+- **playground: the sandbox is the contract.** `sandboxFor()` is the only
+  writer of the frame's sandbox attribute — at build and rewritten on every
+  runtime render — and it can never emit `allow-same-origin` (srcdoc inherits
+  the parent origin; that token would hand demo code the parent realm), with
+  a `default-src 'none'` CSP inside the frame document as the independent
+  second seal. The served figure is complete without JavaScript because
+  `srcdoc` renders scriptlessly. The Tab keyboard trap (WCAG 2.1.2) is solved
+  by layering: Tab always moves focus until an opt-in "Tab indents code"
+  checkbox — placed BEFORE the fields — enables indentation, Escape opts back
+  out, and the rule is visible describedby text. Announcements are split by
+  interruption-worthiness: polite `role="status"` for self-inflicted
+  confirmations, one assertive `role="alert"` reserved for runtime errors
+  relayed from the frame (the reader's own keystroke killed a demo with no
+  visible console), toned by two non-color channels ("Error:" prefix + rail).
+  The `scripts` attribute is presence-gated like `persist` (entry 12);
+  MDX/Astro only — no hand-written `.md` form, because `srcdoc` escaping is a
+  machine's job and dropping the served preview would gut the no-JS state.
+  The language picker deliberately re-implements APG tabs instead of reusing
+  behaviors/tabs (four recorded collisions in the doc).
+- **Mechanical follow-through:** all three new behaviors register custom
+  elements at import time, so all three are listed in core's `sideEffects`
+  (entry 9's rule); outcome ships no behavior and correctly is not.
+  registry.json remains the items/*.json files minus `$schema`, alphabetical.
+  The playground app's demo assets are hand-authored SVGs with literal
+  colors, which is allowed because they are pictured CONTENT, not kit CSS —
+  each says so in a comment.
+
+Must not quietly undo: making `basis` optional or adding a color-coded
+direction variant to outcome; replacing before-after's range with pointer
+handlers, animating/easing its divider, or snapshotting badge text at
+connect time; flattening annotated-image notes into marker names or
+`aria-label`s, or making its highlight clear on pointer-leave; adding
+`allow-same-origin` to the playground sandbox under any justification,
+moving the indentation checkbox after the fields, making Tab indent by
+default, or re-routing frame errors into the polite channel; removing any of
+the three new behaviors from core's `sideEffects`.

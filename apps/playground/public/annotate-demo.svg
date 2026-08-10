@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img">
+  <!-- Demo asset only (playground): a mock app-settings screenshot for the
+       annotated-image demo. Neutral grays with one restrained accent, on
+       purpose: the demo is about markers staying pinned to details, not
+       about the picture. Not kit CSS; literal colors are fine here.
+       Regions the demo notes point at, as percentages of 1200x800:
+       search field ~(84%, 5.8%), active nav item ~(11%, 16.8%),
+       Advanced nav item ~(11%, 49.3%), launch toggle ~(92%, 27.6%),
+       destructive button ~(34%, 83%). -->
+  <title>Mock settings screen: header with search, sidebar of sections, toggle rows, and a delete-workspace button</title>
+  <rect width="1200" height="800" fill="#ececef"/>
+
+  <!-- header bar -->
+  <rect x="0" y="0" width="1200" height="88" fill="#f7f7f9"/>
+  <rect x="0" y="87" width="1200" height="1" fill="#d4d4da"/>
+  <text x="32" y="55" font-family="system-ui, sans-serif" font-size="28" font-weight="600" fill="#3c3c42">Settings</text>
+
+  <!-- search field, centered ~(1004, 46) -->
+  <rect x="840" y="24" width="328" height="44" rx="10" fill="#ececef" stroke="#c9c9cf" stroke-width="1.5"/>
+  <circle cx="866" cy="44" r="7" fill="none" stroke="#6f6f78" stroke-width="2"/>
+  <line x1="871" y1="49" x2="877" y2="55" stroke="#6f6f78" stroke-width="2" stroke-linecap="round"/>
+  <text x="890" y="52" font-family="system-ui, sans-serif" font-size="17" fill="#6f6f78">Search settings</text>
+  <rect x="1108" y="32" width="46" height="28" rx="6" fill="#ffffff" stroke="#c9c9cf"/>
+  <text x="1131" y="51" font-family="system-ui, sans-serif" font-size="14" fill="#6f6f78" text-anchor="middle">&#8984;K</text>
+
+  <!-- sidebar nav -->
+  <rect x="0" y="88" width="264" height="712" fill="#f2f2f5"/>
+  <rect x="263" y="88" width="1" height="712" fill="#d4d4da"/>
+
+  <!-- active item: General, centered ~(132, 134) -->
+  <rect x="12" y="112" width="240" height="44" rx="8" fill="#e0e3f4"/>
+  <rect x="12" y="120" width="4" height="28" rx="2" fill="#5a67b0"/>
+  <text x="40" y="140" font-family="system-ui, sans-serif" font-size="18" font-weight="600" fill="#3c3c42">General</text>
+  <text x="40" y="192" font-family="system-ui, sans-serif" font-size="18" fill="#4a4a52">Appearance</text>
+  <text x="40" y="244" font-family="system-ui, sans-serif" font-size="18" fill="#4a4a52">Notifications</text>
+  <text x="40" y="296" font-family="system-ui, sans-serif" font-size="18" fill="#4a4a52">Privacy</text>
+  <text x="40" y="348" font-family="system-ui, sans-serif" font-size="18" fill="#4a4a52">Accounts</text>
+  <!-- Advanced, centered ~(132, 394) -->
+  <text x="40" y="400" font-family="system-ui, sans-serif" font-size="18" fill="#4a4a52">Advanced</text>
+
+  <!-- main column -->
+  <text x="296" y="152" font-family="system-ui, sans-serif" font-size="24" font-weight="600" fill="#3c3c42">General</text>
+
+  <!-- row: launch-at-login toggle (ON), switch centered ~(1104, 221) -->
+  <text x="296" y="216" font-family="system-ui, sans-serif" font-size="19" fill="#3c3c42">Launch at login</text>
+  <text x="296" y="244" font-family="system-ui, sans-serif" font-size="15" fill="#6f6f78">Open the app in the background when you sign in.</text>
+  <rect x="1076" y="205" width="56" height="32" rx="16" fill="#5a67b0"/>
+  <circle cx="1116" cy="221" r="12" fill="#ffffff"/>
+  <rect x="296" y="278" width="872" height="1" fill="#d4d4da"/>
+
+  <!-- row: update toggle (OFF) -->
+  <text x="296" y="326" font-family="system-ui, sans-serif" font-size="19" fill="#3c3c42">Check for updates automatically</text>
+  <text x="296" y="354" font-family="system-ui, sans-serif" font-size="15" fill="#6f6f78">Look for a new release once a day and download it quietly.</text>
+  <rect x="1076" y="315" width="56" height="32" rx="16" fill="#cfcfd6"/>
+  <circle cx="1092" cy="331" r="12" fill="#ffffff"/>
+  <rect x="296" y="388" width="872" height="1" fill="#d4d4da"/>
+
+  <!-- row: language dropdown -->
+  <text x="296" y="436" font-family="system-ui, sans-serif" font-size="19" fill="#3c3c42">Interface language</text>
+  <text x="296" y="464" font-family="system-ui, sans-serif" font-size="15" fill="#6f6f78">Applies after the next restart.</text>
+  <rect x="980" y="418" width="152" height="38" rx="8" fill="#f7f7f9" stroke="#c9c9cf" stroke-width="1.5"/>
+  <text x="998" y="443" font-family="system-ui, sans-serif" font-size="16" fill="#3c3c42">English</text>
+  <path d="M 1104 434 l 7 8 l 7 -8" fill="none" stroke="#6f6f78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="296" y="498" width="872" height="1" fill="#d4d4da"/>
+
+  <!-- danger zone -->
+  <text x="296" y="580" font-family="system-ui, sans-serif" font-size="20" font-weight="600" fill="#3c3c42">Danger zone</text>
+  <text x="296" y="610" font-family="system-ui, sans-serif" font-size="15" fill="#6f6f78">Deleting a workspace removes every project inside it. This cannot be undone.</text>
+  <!-- destructive button, centered ~(406, 664) -->
+  <rect x="296" y="640" width="220" height="48" rx="10" fill="#3a3a41"/>
+  <text x="406" y="670" font-family="system-ui, sans-serif" font-size="17" font-weight="600" fill="#f4f4f6" text-anchor="middle">Delete workspace&#8230;</text>
+</svg>

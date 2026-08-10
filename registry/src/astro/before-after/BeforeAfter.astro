@@ -1,0 +1,335 @@
+---
+/*
+  blocks — before-after, Astro skin: two states of one thing, superimposed,
+  with a divider the reader moves.
+
+  THE CONTROL IS A REAL <input type="range">, and that is the single decision
+  the rest of the component is built around (the argument lives in full at
+  the top of @blocks-md/core/behaviors/before-after.ts). What belongs HERE is
+  the served shape:
+
+  WITHOUT THE SCRIPT this is a flex column — the two pictures stacked, each
+  with its state's name under it, captions below. That is not a consolation
+  prize: it is the same document two stacked figures would be, rendered by
+  the same stylesheet, and it is what this file's plain markup describes.
+  Each badge sits immediately after its own image in the DOM, so the stacked
+  reading order is picture, name, picture, name; in the comparison the badges
+  are positioned into the corners and DOM order stops mattering.
+
+  The range and the label row render with the `hidden` ATTRIBUTE, not a
+  class: a slider that does nothing must be out of the layout AND out of the
+  accessibility tree, with no stylesheet involved — a control whose name
+  outlives its behaviour is worse than no enhancement (conventions §1). The
+  runtime lifts `hidden` only after its listeners are attached, then sets
+  data-blocks-ready, the only attribute the stylesheet rearranges under.
+
+  BOTH IMAGES CARRY ALT TEXT AND NEITHER IS HIDDEN. Clipping is a paint
+  operation: the overlaid image is still in the accessibility tree, still
+  announced, still described. Nothing here is aria-hidden except the badges,
+  the divider, and the percentage readout, which repeat words the alt text,
+  the captions, and aria-valuetext already carry.
+
+  aria-valuetext IS RENDERED SERVER-SIDE rather than computed on the client,
+  so the first announcement is already the useful one and there is no window
+  in which a screen reader reads a bare number. The skin calls the SAME
+  exported grammar the runtime repaints with (beforeAfterValueText), so the
+  two cannot drift.
+
+  ORIENTATION. The default divider travels left/right (right/left in RTL —
+  the native range, the logical seam offsets, and a :dir() clip flip all
+  agree for free). orientation="vertical" turns the whole architecture 90°:
+  the stylesheet gives the range writing-mode: vertical-lr, so the PLATFORM
+  makes it a vertical slider — pointer axis and arrow keys follow with no
+  key handling anywhere — and aria-orientation="vertical" (served here, so
+  it is correct from the first announcement) tells AT the same fact.
+
+  All interactive logic lives in @blocks-md/core (behaviors/before-after.ts)
+  so accessibility fixes reach this skin as versioned npm updates
+  (conventions §7). This file is deliberately thin: served HTML + guards +
+  one import.
+*/
+
+import type { BeforeAfterStrings } from "@blocks-md/core/behaviors/before-after";
+import {
+  beforeAfterReadout,
+  beforeAfterValueText,
+  mergeBeforeAfterStrings,
+} from "@blocks-md/core/behaviors/before-after";
+import type { ComparisonImageData } from "./guards";
+import {
+  assertComparisonImage,
+  assertOrientation,
+  assertShapesMatch,
+  assertStart,
+  assertText,
+} from "./guards";
+
+import "./before-after.css";
+
+export type { ComparisonImageData as ComparisonImage };
+
+interface Props {
+  /** The first state — the one the divider retreats toward. alt, width, and
+      height are required and build-guarded; label defaults to the strings
+      surface's "Before". */
+  before: ComparisonImageData;
+  /** The second state — revealed from the start edge (top, when vertical). */
+  after: ComparisonImageData;
+  /**
+   * The slider's label, visible under the picture and announced as its
+   * name. Required, and required to say what moving it does: "Reveal the
+   * redesigned view", not "Comparison". Blank fails the build.
+   */
+  label: string;
+  /** Where the divider starts, 0 to 100 (the after state's revealed share).
+      Default 50. Out of range fails the build. */
+  start?: number;
+  /** Describes the whole comparison; rendered under both states' captions. */
+  caption?: string;
+  /** The divider's travel axis. "vertical" suits changes that read top to
+      bottom (a page redesign, a skyline). Default "horizontal". */
+  orientation?: "horizontal" | "vertical";
+  /**
+   * Above the fold. Loads BOTH images eagerly at high priority, because a
+   * comparison needs both to be worth anything. Correct for at most one of
+   * these per page and wrong for every other one.
+   */
+  priority?: boolean;
+  /** Overrides for any string — the two default state names and the
+      valuetext/readout grammar templates (English defaults; the full
+      surface is in docs/components/before-after.md). */
+  strings?: Partial<BeforeAfterStrings>;
+  class?: string;
+}
+
+const {
+  before,
+  after,
+  label,
+  start = 50,
+  caption,
+  orientation = "horizontal",
+  priority = false,
+  strings,
+  class: className,
+}: Props = Astro.props;
+
+assertText("BeforeAfter", "label", label);
+assertComparisonImage("BeforeAfter", "before", before);
+assertComparisonImage("BeforeAfter", "after", after);
+assertShapesMatch("BeforeAfter", before, after);
+assertStart("BeforeAfter", start);
+assertOrientation("BeforeAfter", orientation);
+
+/* mergeBeforeAfterStrings, not a spread: Partial<BeforeAfterStrings> permits
+   explicit undefined values (the natural product of conditional object
+   building), and a spread would let `{ before: undefined }` clobber a
+   default and render an empty badge. Same helper the runtime uses. */
+const text: BeforeAfterStrings = mergeBeforeAfterStrings(strings);
+
+/* The state names are DOCUMENT TEXT — the badges below — and the runtime
+   reads them back from those badges to build every announcement, so there
+   is exactly one place they live and a translated document produces a
+   translated widget. */
+const beforeLabel = before.label ?? text.before;
+const afterLabel = after.label ?? text.after;
+
+/* Unique per instance so two comparisons on one page never collide on the
+   label/range pairing. */
+const uid = `blocks-before-after-${Math.random().toString(36).slice(2, 8)}`;
+const rangeId = `${uid}-range`;
+
+/* Rendered rather than computed on the client, so the first announcement is
+   already the useful one. Same exported grammar the runtime repaints with. */
+const startValueText = beforeAfterValueText(
+  start,
+  { before: beforeLabel, after: afterLabel },
+  text,
+);
+const startReadout = beforeAfterReadout(start, text);
+
+/* A <figcaption> with nothing to say is a caption element with space above
+   it and nothing in it. Captions are optional here because both images
+   already carry alt text, so the element only exists when one was written. */
+const hasCaptions = Boolean(before.caption || after.caption || caption);
+
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+---
+
+{
+  /*
+    A custom element, and for the same reason as <blocks-tabs>: the source
+    this was ported from initialised via a module-scope querySelectorAll,
+    which a view-transition router defeats silently — the module runs once
+    per document, the router swaps the body, and every comparison on the
+    next page stays stacked. connectedCallback fires on whatever the swap
+    inserted, every time, and disconnectedCallback restores THIS served
+    markup (control re-hidden, minted attributes lifted), so an element a
+    router moves passes through served-complete and re-enhances cleanly.
+
+    `orientation` is rendered only when vertical: horizontal is the
+    default, and a default restated is one more attribute that can rot.
+  */
+}
+<blocks-before-after
+  class:list={["blocks-before-after", className]}
+  data-blocks-part="before-after"
+  orientation={orientation === "vertical" ? "vertical" : undefined}
+  strings={stringsAttr}
+  style={`--blocks-ba-t: ${start / 100};`}
+>
+  <figure class="blocks-before-after__figure" data-blocks-part="before-after-figure">
+    <div class="blocks-before-after__stage" data-blocks-part="before-after-stage">
+      <img
+        class="blocks-before-after__img blocks-before-after__img--before"
+        data-blocks-part="before-after-image"
+        src={before.src}
+        alt={before.alt}
+        width={before.width}
+        height={before.height}
+        loading={priority ? "eager" : "lazy"}
+        decoding={priority ? undefined : "async"}
+        fetchpriority={priority ? "high" : undefined}
+      />
+      <span
+        class="blocks-before-after__badge blocks-before-after__badge--before"
+        data-blocks-part="before-after-badge"
+        aria-hidden="true">{beforeLabel}</span
+      >
+
+      <img
+        class="blocks-before-after__img blocks-before-after__img--after"
+        data-blocks-part="before-after-image"
+        src={after.src}
+        alt={after.alt}
+        width={after.width}
+        height={after.height}
+        loading={priority ? "eager" : "lazy"}
+        decoding={priority ? undefined : "async"}
+        fetchpriority={priority ? "high" : undefined}
+      />
+      <span
+        class="blocks-before-after__badge blocks-before-after__badge--after"
+        data-blocks-part="before-after-badge"
+        aria-hidden="true">{afterLabel}</span
+      >
+
+      {
+        /*
+          The divider and its handle: pure paint, aria-hidden, shown only
+          under [data-blocks-ready] (a mark on a comparison that is not
+          happening). The carets point along the travel axis — the CSS
+          rotates them for the vertical variant, and the rotation is exempt
+          from motion-scale because the angle IS what the mark means.
+        */
+      }
+      <span class="blocks-before-after__seam" data-blocks-part="before-after-seam" aria-hidden="true">
+        <span class="blocks-before-after__knob" data-blocks-part="before-after-knob">
+          <svg
+            class="blocks-before-after__caret blocks-before-after__caret--back"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"><polyline points="6 3, 11 8, 6 13"></polyline></svg
+          >
+          <svg
+            class="blocks-before-after__caret"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"><polyline points="6 3, 11 8, 6 13"></polyline></svg
+          >
+        </span>
+      </span>
+
+      {
+        /*
+          `hidden` rather than a class, so the control is gone from the
+          layout AND the accessibility tree until the runtime has attached
+          its listeners. Every `display` the stylesheet sets on the control
+          row is scoped under [data-blocks-ready], so the attribute and the
+          CSS cannot end up disagreeing about whether a slider that does
+          nothing is on the page.
+        */
+      }
+      <input
+        class="blocks-before-after__range"
+        data-blocks-part="before-after-range"
+        type="range"
+        id={rangeId}
+        min="0"
+        max="100"
+        step="1"
+        value={start}
+        aria-valuetext={startValueText}
+        aria-orientation={orientation === "vertical" ? "vertical" : undefined}
+        hidden
+      />
+    </div>
+
+    <div class="blocks-before-after__control" data-blocks-part="before-after-control" hidden>
+      <label class="blocks-before-after__label" data-blocks-part="before-after-label" for={rangeId}
+        >{label}</label
+      >
+      {
+        /*
+          The percentage, repeated for people who can see it and want a
+          number. aria-hidden because the input's own value already carries
+          it in a better form: aria-valuetext names both states rather than
+          reading "62".
+        */
+      }
+      <span
+        class="blocks-before-after__readout blocks-tabular"
+        data-blocks-part="before-after-readout"
+        aria-hidden="true">{startReadout}</span
+      >
+    </div>
+
+    {
+      hasCaptions && (
+        <figcaption class="blocks-before-after__captions" data-blocks-part="before-after-captions">
+          {before.caption && (
+            <p class="blocks-before-after__caption" data-blocks-part="before-after-caption">
+              <span class="blocks-before-after__state" data-blocks-part="before-after-state">
+                {beforeLabel}.
+              </span>{" "}
+              {before.caption}
+            </p>
+          )}
+          {after.caption && (
+            <p class="blocks-before-after__caption" data-blocks-part="before-after-caption">
+              <span class="blocks-before-after__state" data-blocks-part="before-after-state">
+                {afterLabel}.
+              </span>{" "}
+              {after.caption}
+            </p>
+          )}
+          {caption && (
+            <p
+              class="blocks-before-after__caption blocks-before-after__caption--group"
+              data-blocks-part="before-after-caption"
+            >
+              {caption}
+            </p>
+          )}
+        </figcaption>
+      )
+    }
+  </figure>
+</blocks-before-after>
+
+<script>
+  /* Astro hoists and bundles this once per page however many comparisons
+     render, and not at all on a page that renders none. Bare import: the
+     module's entire point is the customElements.define side effect, which
+     is why it must be listed in @blocks-md/core's `sideEffects`
+     (DECISIONS.md entry 9) — an optimizing bundler would otherwise drop it
+     and every comparison would ship served-only with no error anywhere. */
+  import "@blocks-md/core/behaviors/before-after";
+</script>

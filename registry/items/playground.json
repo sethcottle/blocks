@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "playground",
+  "type": "registry:component",
+  "title": "Playground",
+  "description": "An editable single-file HTML/CSS/JS demo running in a SEALED sandboxed iframe (sandbox without allow-same-origin — ever — plus a default-src 'none' CSP inside the frame document), with the code beneath it as tabbed, optionally editable panes. Served HTML is a complete figure with zero JavaScript: srcdoc renders the live preview and the code shows as named, keyboard-scrollable <pre> blocks; the @blocks-md/core runtime adds editing — textareas with preserved undo, a debounced wholesale srcdoc rebuild on every edit with the sandbox rewritten in the same pass, an APG language picker opening on the first editable pane, and a run/reset flow. The Tab keyboard trap is solved per WCAG 2.1.2: Tab always moves focus until a checkbox met BEFORE the fields opts into indentation, Escape opts back out, and the rule is visible text announced via aria-describedby. Frame script errors announce assertively (role=alert, the one interruption-worthy event); confirmations stay polite. title and height are required and build-guarded; scripts={false} against a source containing a script fails the build. MDX/Astro only — srcdoc escaping is a machine's job, so there is deliberately no hand-written markdown form.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/playground/Playground.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/playground/Playground.astro"
+    },
+    {
+      "path": "registry/src/astro/playground/playground.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/playground/playground.css"
+    },
+    {
+      "path": "registry/src/astro/playground/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/playground/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order playground.css relies on. Render <Playground title=\"…\" height={…} html/css/js=\"…\" /> in MDX or Astro pages only (no plain-markdown form exists, by design). Both title and height are required and build-guarded; editable defaults to every pane with content; scripts is inferred from the source. NEVER add allow-same-origin to the iframe sandbox — srcdoc + allow-same-origin hands demo code the parent realm; the runtime rewrites the sandbox from sandboxFor() on every render so widenings do not stick. Strings default to English; pass strings={{ … }} to localize (full surface in docs/components/playground.md). This is a demo bench, not an IDE — for line numbers, multi-file projects, or persistence, embed a real editor or an external playground instead."
+}

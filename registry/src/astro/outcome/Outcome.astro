@@ -1,0 +1,113 @@
+---
+/*
+  One result, stated so that the number cannot be read without the thing that
+  makes it mean anything.
+
+  THE FAILURE THIS EXISTS TO PREVENT is the stat block every case study has:
+  three boxes, a big number in each, a caption under it, and no baseline
+  anywhere. It looks like evidence and carries none, and to a screen reader
+  it is worse still, because the number and its caption are separate blocks
+  with nothing joining them. "Forty one percent." "Failed verifications."
+  Two fragments, no claim.
+
+  SO THIS IS ONE SENTENCE, and that is the entire mechanism.
+
+    41% fewer failed verifications, against the 2022 baseline, over six
+    months of live traffic.
+
+  The markup is a single <p> containing that sentence with its real commas
+  and its real full stop, and the hierarchy is painted on top of it: the
+  figure is large and set in tabular numerals, the label is at prose weight,
+  the basis is quieter. Nothing is hidden, nothing is duplicated for
+  assistive technology, and there are no visually-hidden separators propping
+  up the prosody, because the punctuation a reader hears is the punctuation a
+  reader sees. Restyle it back to plain prose and it is still a correct
+  sentence, which is the test.
+
+  `basis` is the required field that most of these components would have made
+  optional. A figure with no baseline and no period is a number, not a
+  result, and it is precisely the version that gets written when the real
+  comparison turns out to be inconvenient. Making it required means the
+  omission is a build error rather than a rhetorical choice nobody notices
+  (conventions §8).
+
+  NO TONE VARIANT, AND THEREFORE NO COLOUR TO MISREAD. Stat blocks usually
+  ship a green "good" and a red "bad", which is meaning carried by colour
+  alone (WCAG 1.4.1) and is also a claim the component is in no position to
+  make. Direction lives in the words: "fewer", "faster", "down from". There
+  is one text colour here and one quieter one, and neither of them means
+  anything.
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): the HTML below is the
+  whole component in every state.
+
+  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors hand
+  write the identical markup, and guards.ts refuses one that has lost a
+  part. See docs/components/outcome.md for the copy block.
+*/
+
+import { assertOutcome } from './guards';
+
+import './outcome.css';
+
+interface Props {
+  /**
+   * The figure, written exactly as it should read: "41%", "3.2x",
+   * "11 seconds". Set in tabular numerals, so a column of these lines up.
+   */
+  value: string;
+  /**
+   * What the figure measures, continuing straight on from it and with no
+   * leading article: "fewer failed verifications", "faster to first scan".
+   * No trailing punctuation — the block writes the comma.
+   */
+  label: string;
+  /**
+   * What it is measured against, or over what span. "against the 2022
+   * baseline", "over six months of live traffic", "compared with the kiosk
+   * it replaced". This is the field that turns a number into a result, and
+   * it is required: omitting it is a build error, not a layout choice. No
+   * trailing punctuation — the block writes the full stop.
+   */
+  basis: string;
+  class?: string;
+}
+
+const { value, label, basis, class: className }: Props = Astro.props;
+
+/* Empty parts and trailing punctuation both fail here, at the file that set
+   them (conventions §8). The punctuation rule exists because the markup
+   below supplies the sentence's comma and full stop, so an author supplying
+   them too would render "verifications,, against" — refused rather than
+   silently trimmed, because quietly editing someone's copy is how a
+   component ends up with a rule nobody knows about. */
+assertOutcome(value, label, basis);
+---
+
+{/*
+  A <p>, not a <div>, and the three spans are inline children of it. That is
+  what makes the accessibility tree hold one paragraph of continuous text
+  rather than three siblings, and it is why the CSS turns the spans into
+  blocks instead of the markup nesting them.
+*/}
+{/*
+  The explicit {' '} between the figure and the claim is load bearing and it
+  was measured before it was added in the source system.
+  `.blocks-outcome__value` is `display: block`, so the space does not render
+  and the two parts sit on their own lines either way. What it changes is the
+  paragraph's text: without it the flat string is "41%fewer failed
+  verifications", and a block boundary is a line break to most assistive
+  technology but is not guaranteed to be a word boundary to any of it. One
+  space is the difference between a sentence and a run-on nobody can hear the
+  end of.
+*/}
+<p class:list={['blocks-outcome', className]} data-blocks-part="outcome"><span
+    class="blocks-outcome__value blocks-tabular"
+    data-blocks-part="outcome-value">{value}</span>{' '}<span
+    class="blocks-outcome__claim"
+    data-blocks-part="outcome-claim"><span class="blocks-outcome__label" data-blocks-part="outcome-label">{label}</span>, <span
+      class="blocks-outcome__basis"
+      data-blocks-part="outcome-basis">{basis}</span>.</span
+  ></p>

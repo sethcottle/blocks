@@ -1,0 +1,162 @@
+---
+/*
+  Playground demo — exercises:
+
+  - a full HTML/CSS/JS instance (an accessible toggle button — the demo bench
+    demonstrating the pattern it is itself built from: meta, but honest),
+    every pane editable, sandbox="allow-scripts"
+  - a CSS-question instance (editable={["css"]}): the markup pane is pinned
+    and wears its "read only" pill, the picker opens on the CSS pane because
+    that is what the demo is about, and — no script anywhere in the source —
+    the sandbox attribute is EMPTY: a CSS demo executes nothing
+  - an intentionally broken instance: its script calls a function that does
+    not exist, so activating the demo's button kills the frame and the error
+    is relayed to the role="alert" channel — the one assertive announcement
+    the component owns — with its two non-color channels (the "Error:" prefix
+    and the rail)
+  - the served state: with JavaScript disabled every instance is a complete
+    figure — the srcdoc preview still renders live and sandboxed (srcdoc is
+    a plain HTML attribute; no parent-side script involved) above named,
+    keyboard-scrollable code blocks
+
+  What this page deliberately does NOT do: pass a blank title, a
+  non-positive height, editable naming an absent pane, or scripts={false}
+  against a source that contains a script. All are build errors by design —
+  the guard firing on a bad demo is the component working.
+
+  Keyboard tour: Tab into a code field and Tab OUT again — you are never
+  stuck (WCAG 2.1.2). The "Tab indents code" checkbox sits before the fields
+  and opts into indentation; Escape opts back out from inside a field.
+  Arrow keys walk the language tabs; the stage draws a ring on focus-within
+  so you can see when keystrokes are going into the frame.
+*/
+
+import Demo from "../layouts/Demo.astro";
+import Playground from "../../../../registry/src/astro/playground/Playground.astro";
+---
+
+<Demo
+  title="Playground"
+  lede="An editable single-file HTML/CSS/JS demo running in a sealed sandboxed iframe, with its code beneath it as tabbed panes. The served HTML is already the whole figure — a live preview over named code blocks — because srcdoc needs no script on this side of the frame; editing is the only thing enhancement adds."
+>
+  <section class="demo-section" aria-labelledby="toggle-heading">
+    <h2 id="toggle-heading">An accessible toggle button</h2>
+    <p class="demo-note">
+      All three panes are editable. Try the Tab rule: focus a field and press
+      <kbd>Tab</kbd> — focus moves on, because a code field that swallows Tab is a keyboard
+      trap. Switch on “Tab indents code” (it sits <em>before</em> the fields, so you meet the
+      escape hatch on the way in) and Tab inserts two spaces instead; <kbd>Escape</kbd> hands
+      Tab back. Every edit re-renders the sealed frame after a pause.
+    </p>
+
+    <Playground
+      title="A toggle button that states its own state"
+      height={140}
+      html={`
+        <button id="mute" aria-pressed="false">
+          Mute notifications
+        </button>
+      `}
+      css={`
+        button {
+          font: inherit;
+          padding: 0.5rem 1rem;
+          border: 2px solid currentColor;
+          border-radius: 999px;
+          background: transparent;
+          color: inherit;
+        }
+
+        /* Pressed state carried by shape and text, not colour alone:
+           the check mark is generated content. */
+        button[aria-pressed="true"] {
+          border-style: double;
+          border-width: 4px;
+        }
+
+        button[aria-pressed="true"]::before {
+          content: "\\2713\\0020";
+        }
+      `}
+      js={`
+        const btn = document.getElementById("mute");
+        btn.addEventListener("click", () => {
+          const pressed = btn.getAttribute("aria-pressed") === "true";
+          btn.setAttribute("aria-pressed", String(!pressed));
+        });
+      `}
+      caption="aria-pressed is the state — a screen reader announces “pressed” from the attribute, and the CSS draws the visual state from the same source of truth."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="pinned-heading">
+    <h2 id="pinned-heading">A pinned pane, and an empty sandbox</h2>
+    <p class="demo-note">
+      <code>editable={'{["css"]}'}</code>: the question this demo asks is about the CSS, so
+      the markup is pinned — its pane and its tab wear the “read only” pill, readable
+      <em>before</em> you pick the pane and find out by typing — and the picker opens on the
+      CSS pane. No script exists anywhere in the source, so the frame's
+      <code>sandbox</code> attribute is empty: a CSS demo executes nothing, and nothing a
+      reader types into the CSS pane can change that.
+    </p>
+
+    <Playground
+      title="A focus ring that survives rounded corners"
+      height={140}
+      editable={["css"]}
+      html={`
+        <a href="#demo">A link with a visible focus ring</a>
+      `}
+      css={`
+        a {
+          display: inline-block;
+          padding: 0.5rem 1rem;
+          border-radius: 999px;
+        }
+
+        a:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+          border-radius: 999px;
+        }
+      `}
+      caption="Tab into the frame to see the ring; edit the outline declarations and watch it re-render."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="alert-heading">
+    <h2 id="alert-heading">The alert channel, on purpose</h2>
+    <p class="demo-note">
+      This demo ships broken: its script calls <code>announce()</code>, which does not exist.
+      Press “Say hello” in the preview and the frame's error is relayed to the component's
+      one assertive channel — a <code>role="alert"</code> that interrupts, because the
+      reader's own action killed the demo, the sealed frame has no visible console, and a
+      polite message could speak three edits too late. The tone rides two non-color channels:
+      the overridable “Error:” prefix and the rail down the message's edge. Fix the typo
+      (call <code>greeting()</code>) and the alert clears itself — the error vanishes the
+      moment the code that caused it changes.
+    </p>
+
+    <Playground
+      title="A greeting with a bug in it"
+      height={160}
+      html={`
+        <button id="greet">Say hello</button>
+        <p id="out"></p>
+      `}
+      js={`
+        function greeting() {
+          return "Hello from inside the sandbox.";
+        }
+
+        const out = document.getElementById("out");
+        document.getElementById("greet").addEventListener("click", () => {
+          /* Deliberate bug: announce() does not exist. The uncaught
+             error is relayed to the role="alert" channel outside. */
+          out.textContent = announce();
+        });
+      `}
+      caption="The bug is the demo: activate the button, hear (and see) the alert, then rename the call to greeting() in the JavaScript pane."
+    />
+  </section>
+</Demo>

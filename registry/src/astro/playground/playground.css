@@ -1,0 +1,712 @@
+/*
+  The playground's chrome. The demo inside the frame styles itself, because
+  it is a separate opaque-origin document this stylesheet cannot reach — see
+  the frame-document header in @blocks-md/core/behaviors/playground.ts for
+  why that is a feature, and for the one documented place the kit writes hex.
+
+  THE ARRANGEMENT, which is the thing this file is mostly about.
+
+    .blocks-playground__object    the result and the code, one above the other
+      .blocks-playground__stage     the sealed frame, at the full width it was sized for
+      .blocks-playground__editor    one card: a header bar, the panes, a footer note
+    .blocks-playground__status    polite confirmations from the controls
+    .blocks-playground__alert     assertive runtime errors from the frame
+    .blocks-playground__caption   the figure's caption
+
+  RESULT ON TOP, CODE UNDER IT — a measurement settled it in the source
+  system, not a preference: split side-by-side inside a reading column, each
+  half renders narrower than the measure and the demo displays at a width the
+  author never sized `height` against. The gap between preview and editor is
+  --blocks-space-2 where everything else in the figure is spaced by
+  --blocks-space-4; that difference is the whole of what makes the two read
+  as one object.
+
+  THREE STATES, and the served one is the default rather than a fallback:
+
+    served                    all panes stacked, each under its own name
+    [data-blocks-ready]       a header bar and a footer note appear (root attr)
+    [data-blocks-tabbed]      one pane at a time, picked from a row of tabs
+                              (panes-container attr, set only with the picker)
+
+  Nothing in this file hides a pane except under the second pair of
+  attributes, which only the runtime can set. A stylesheet that arrives
+  without its script therefore shows everything — the same contract tabs.css
+  keeps, for the same reason: CSS must never delete content that only a
+  script could bring back (conventions §1).
+
+  THE CODE BOXES ARE STYLED AS A PAIR — .blocks-playground__code (the served
+  <pre>) and .blocks-playground__field (the runtime <textarea>) share every
+  box declaration, so the editor's swap of one for the other cannot move the
+  page. Both are wrapped (pre-wrap on the pre, a textarea soft-wraps
+  natively) so the code occupies the same lines before and after the editor
+  loads, and nothing scrolls sideways.
+
+  NOTHING HERE NEEDS A REDUCED-MOTION BLOCK. Every transition composes from
+  --blocks-transition-quick, which tokens.css collapses centrally
+  (conventions §3). The frame document carries its own copy of that safety
+  net for the author's demo — the half a parent stylesheet cannot do.
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing tokens carry system-colour fallbacks so partial adoption
+  degrades to legible rather than to invisible (conventions §2).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE BOX
+
+     <blocks-playground> is a custom element with no default display of its
+     own. The root carries the kit's flow-margin knob (collapsing block
+     margins, so a consumer flow system that grants a larger gap wins by
+     collapse — the tabs decision, DECISIONS.md entry 8, applied unchanged).
+     ======================================================================== */
+
+  blocks-playground {
+    display: block;
+    margin-block: var(--blocks-playground-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  .blocks-playground__figure {
+    /* The UA gives <figure> 1em block margins and 40px inline margins; the
+       root's knob owns the block spacing and nothing here earns an indent. */
+    margin: 0;
+    display: grid;
+    gap: var(--blocks-space-4, 1rem);
+  }
+
+  .blocks-playground__object {
+    display: grid;
+    gap: var(--blocks-space-2, 0.5rem);
+  }
+
+  /* ========================================================================
+     THE PREVIEW
+     ======================================================================== */
+
+  .blocks-playground__stage {
+    /* Non-informational line (light 1.24:1 · dark 1.31:1 against ground) —
+       exempt from contrast because it carries no meaning: the frame's
+       content is the meaning (conventions §5). */
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-3, 8px);
+    background-color: var(--blocks-bg-ground, Canvas);
+    /* Clips the frame's square corners to the stage's radius. */
+    overflow: hidden;
+  }
+
+  /*
+    :focus-within rather than :focus-visible, and a ring on a mouse click is
+    deliberate here — an ADDITION to the base.css ring, never a replacement
+    (AGENTS.md non-negotiable 1 is about suppression; nothing is suppressed).
+
+    Focus moving into a frame's document leaves the <iframe> element as the
+    parent document's activeElement, so this ring is what says "your
+    keystrokes are going in there now". That is worth showing however focus
+    arrived, because the question a reader has after clicking into a live
+    demo is the same one they have after tabbing into it. The ring is drawn
+    on the stage rather than the frame because the stage does the clipping
+    (`overflow: hidden` above), and an outline on the clipped child would be
+    invisible — the same reason base.css's own ring on the iframe cannot be
+    relied on here. overflow clips CHILDREN, not the stage's own outline, so
+    the ring is whole.
+
+    Ring colour is --blocks-focus, measured in tokens.css: light #16161a on
+    ground 17.43:1 · dark #ededef on ground 16.93:1 — far above the 3:1
+    non-text minimum (WCAG 1.4.11). The box-shadow moat mirrors base.css.
+  */
+  .blocks-playground__stage:focus-within {
+    outline: 2px solid var(--blocks-focus, CanvasText);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--blocks-bg-ground, Canvas);
+  }
+
+  .blocks-playground__frame {
+    display: block;
+    inline-size: 100%;
+    /* Set by the skin from the required `height` prop (a per-instance value,
+       not a theming knob). The box exists before the frame has rendered
+       anything, so the page never jumps; the iframe's own height attribute
+       backstops it when CSS never arrives. */
+    block-size: var(--blocks-playground-height, auto);
+    border: 0;
+  }
+
+  /* ========================================================================
+     THE EDITOR CARD
+
+     A header bar, the panes, and a footer note. The bar and the note are
+     both empty on the server and stay out of the layout until the runtime
+     sets data-blocks-ready on the root: a control that does nothing without
+     JavaScript is worse than no control, and help text describing a Tab
+     toggle that is not there would be describing the wrong page.
+     ======================================================================== */
+
+  .blocks-playground__editor {
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-3, 8px);
+    background-color: var(--blocks-bg-ground, Canvas);
+    /* A grid track refuses to shrink below its content by default, which is
+       what would let one long line of code widen the whole page. */
+    min-inline-size: 0;
+  }
+
+  .blocks-playground__bar {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-space-2, 0.5rem) var(--blocks-space-4, 1rem);
+    padding: var(--blocks-space-1, 0.25rem) var(--blocks-space-3, 0.75rem);
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  /* Both halves keep their source order at every width: when the bar wraps,
+     the picker takes the first line and the tools the second — the order
+     they are written in and read in, so focus order and visual order cannot
+     disagree and nothing needs `order`. */
+  blocks-playground[data-blocks-ready] .blocks-playground__bar {
+    display: flex;
+  }
+
+  /*
+    The degenerate shape — one pane, none of it editable — builds neither a
+    picker nor the field tools, and an empty bar would render as a bordered
+    strip saying nothing. A cosmetic gate only: the selector requires the
+    ABSENCE of every control the bar can hold, so nothing interactive can
+    ever match it, and an engine without :has() merely shows the empty strip
+    in that one shape.
+  */
+  blocks-playground[data-blocks-ready]
+  .blocks-playground__bar:not(
+    :has(.blocks-playground__lang, .blocks-playground__toggle, .blocks-playground__reset)
+  ) {
+    display: none;
+  }
+
+  .blocks-playground__langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blocks-space-1, 0.25rem);
+    min-inline-size: 0;
+  }
+
+  /* A playground with one pane gets no picker (a row of one tab is a control
+     that cannot be operated); the empty halves and the empty live regions
+     are then not in the layout at all. */
+  .blocks-playground__langs:empty,
+  .blocks-playground__tools:empty,
+  .blocks-playground__status:empty,
+  .blocks-playground__alert:empty {
+    display: none;
+  }
+
+  /* ========================================================================
+     THE LANGUAGE PICKER
+
+     The same visual language as the kit's tabs component, restated rather
+     than shared: the behaviour header in playground.ts opens with the four
+     concrete collisions that stop the two being one implementation, and the
+     same is true of the CSS (these tabs sit inside a bordered card, carry
+     read-only marks, and draw their selected mark inside the tab because the
+     tools can wrap underneath the row — a mark reaching for a rule two lines
+     below would point at nothing).
+     ======================================================================== */
+
+  .blocks-playground__lang {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem);
+    /*
+      Target arithmetic (conventions §5): --blocks-fs-small is 0.8125rem =
+      13px, --blocks-lh-normal (1.5) puts the line box at 19.5px, and
+      --blocks-space-2 padding adds 8px each side: 19.5 + 8 + 8 = 35.5px.
+      min-block-size 2.25rem (36px at a 16px root) tops it up to the kit's
+      36px floor — matching the toggle row and the reset beside it, so every
+      control in the bar is one height — and everything scales with the root
+      size for a reader who has enlarged their text. The 44px ideal is
+      deliberately not taken here: these are peers in a toolbar row, not
+      controls floating in prose, and 24px of clear space above (the bar
+      padding) and below (the panes padding) satisfies the spacing exception.
+    */
+    min-block-size: 2.25rem;
+    padding: var(--blocks-space-2, 0.5rem) var(--blocks-space-3, 0.75rem);
+    border: 0;
+    border-radius: var(--blocks-radius-2, 4px);
+    background: none;
+    /* Rest state. --blocks-ink-dim, measured (WCAG 2.x relative luminance):
+       light #55555d — ground 7.13:1 · dark #a1a1a6 — ground 7.69:1  (AAA) */
+    color: var(--blocks-ink-dim, CanvasText);
+    font: inherit;
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    /* Constant across states. Bolding the selected tab would be a third cue
+       and would reflow the row every time the selection moved. */
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+    cursor: pointer;
+    transition: color var(--blocks-transition-quick);
+  }
+
+  /*
+    THE SELECTED MARK: a bar under the selected tab's own label, drawn inside
+    the tab so it is correct wherever the tab lands when the bar wraps.
+
+    This is the cue, and the colour change from ink-dim to ink is the second
+    one. Neither is a hue: convert the page to greyscale and the bar is still
+    there or still not there — WCAG 1.4.1's actual question. The accent
+    supplies the bar's colour but carries none of its meaning, and still
+    clears the 3:1 non-text minimum with room to spare:
+    light #6123c0 — ground 8.08:1 · dark #af97ff — ground 8.19:1.
+  */
+  .blocks-playground__lang::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--blocks-space-3, 0.75rem);
+    inset-block-end: var(--blocks-space-1, 0.25rem);
+    block-size: var(--blocks-playground-mark-size, 2px);
+    border-radius: var(--blocks-radius-1, 2px);
+    background-color: transparent;
+    transition: background-color var(--blocks-transition-quick);
+  }
+
+  /* Selected text. --blocks-ink, measured:
+     light #16161a — ground 17.43:1 · dark #ededef — ground 16.93:1  (AAA) */
+  .blocks-playground__lang[aria-selected="true"] {
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  .blocks-playground__lang[aria-selected="true"]::after {
+    background-color: var(--blocks-accent, Highlight);
+  }
+
+  /* Hover is an affordance and never a state: an unselected tab under the
+     pointer gets the text colour of a selected one and no mark, so the mark
+     stays the one thing that says which pane is showing. */
+  .blocks-playground__lang:hover {
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* No :focus rule of any kind here. base.css draws one visible ring for the
+     whole kit and this must not quietly opt out of it (AGENTS.md
+     non-negotiable 1). */
+
+  /* ========================================================================
+     THE TOOLS
+     ======================================================================== */
+
+  .blocks-playground__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--blocks-space-4, 1rem);
+  }
+
+  .blocks-playground__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem);
+    /* The checkbox is small; the row it sits in is not (36px, matching the
+       tabs' arithmetic above), and the <label> is part of the target too —
+       label activation is platform behaviour. */
+    min-block-size: 2.25rem;
+  }
+
+  .blocks-playground__toggle input {
+    inline-size: 1rem;
+    block-size: 1rem;
+    accent-color: var(--blocks-accent, Highlight);
+  }
+
+  /* --blocks-ink-2, measured: light #3b3b42 — ground 10.73:1 · dark #c7c7cc
+     — ground 11.75:1  (AAA) */
+  .blocks-playground__toggle label {
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    cursor: pointer;
+  }
+
+  /* Reset keeps a border where the tabs and the checkbox do not, because it
+     is the one control here that does something irreversible to what the
+     reader typed. It sits at the end of the bar, in the open, never behind a
+     hover or a menu. Text ink-2 (ratios above); hover ink (ratios above);
+     the border is non-informational furniture like the card's own. */
+  .blocks-playground__reset {
+    min-block-size: 2.25rem;
+    padding: var(--blocks-space-1, 0.25rem) var(--blocks-space-3, 0.75rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: transparent;
+    color: var(--blocks-ink-2, CanvasText);
+    font-family: inherit;
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    cursor: pointer;
+    transition:
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  .blocks-playground__reset:hover {
+    border-color: var(--blocks-rule-strong, CanvasText);
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* ========================================================================
+     THE CODE
+     ======================================================================== */
+
+  .blocks-playground__panes {
+    display: grid;
+    gap: var(--blocks-space-4, 1rem);
+    padding: var(--blocks-space-3, 0.75rem);
+    min-inline-size: 0;
+  }
+
+  /*
+    One pane at a time means the gap between panes serves nothing — and it
+    would render anyway: an until-found-hidden pane keeps its (empty,
+    zero-height) box as a grid item via `content-visibility: hidden`, so its
+    row still attracts the grid gap, and a three-pane playground would show
+    two rems of dead space between the visible pane and the card's footer.
+    Restored under @media print below, where every pane is unhidden while
+    this attribute is still set.
+  */
+  .blocks-playground__panes[data-blocks-tabbed] {
+    gap: 0;
+  }
+
+  /* The card's footer needs a line above it spanning the card rather than
+     the note's reading measure, so the panes carry it. */
+  blocks-playground[data-blocks-ready] .blocks-playground__panes {
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  .blocks-playground__pane {
+    display: grid;
+    /* The fix for the floating label: a stretched grid track splits its
+       leftover space between its auto rows, which is how a label ends up a
+       hundred pixels above the field it names. Packed to the start, the
+       label is always exactly --blocks-space-2 above its code. */
+    align-content: start;
+    gap: var(--blocks-space-2, 0.5rem);
+    min-inline-size: 0;
+  }
+
+  /*
+    RESTATING THE USER AGENT'S OWN RULE, load-bearing rather than tidy
+    (conventions §1): `hidden` is (0,1,0) in the UA sheet and the
+    `display: grid` above would silently defeat it and show every pane at
+    once forever. Two rules because the runtime hides panes as
+    `hidden="until-found"` and that form must keep its box
+    (`content-visibility: hidden`), not lose it, or find-in-page would have
+    nothing to search — the exact UA pair, mirrored at class specificity,
+    same as tabs.css. The `i` flag matches the UA's case-insensitive
+    attribute match. One honest limit, stated in the doc's anti-patterns: an
+    UNLAYERED consumer `display` rule on panes still beats every layered one
+    by the kit's own cascade contract.
+  */
+  .blocks-playground__pane[hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  .blocks-playground__pane[hidden="until-found" i] {
+    content-visibility: hidden;
+  }
+
+  /* --blocks-ink-faint at micro size, measured: light #6b6b74 — ground
+     5.10:1 · dark #82828a — ground 5.19:1 (AA; the tokens file scopes this
+     ink to smallest-meta use, which this uppercase micro label is). */
+  .blocks-playground__pane-name {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem);
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-micro, 0.6875rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    text-transform: uppercase;
+  }
+
+  /*
+    The uppercase above is a CSS transform, and Chrome applies it when it
+    computes an accessible name. Correct for the pane label, which is an
+    acronym anyway; wrong for the playground's title, which is a sentence —
+    it was arriving as "CSS, A COUNTER" in the source system. The visible
+    half keeps the house treatment for a micro label; the half only
+    assistive technology reads keeps the author's capitalisation.
+  */
+  .blocks-playground__pane-name .blocks-visually-hidden {
+    text-transform: none;
+    letter-spacing: var(--blocks-tracking-normal, 0em);
+  }
+
+  /* Reads the same on a pane's name and on a tab, which are the two places
+     it appears and the two states of the same fact. Colour ratios as the
+     pane name's (ink-faint, AA at micro size); the pill border is the
+     second channel next to the word itself. */
+  .blocks-playground__readonly {
+    padding: 0 var(--blocks-space-2, 0.5rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-micro, 0.6875rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    text-transform: uppercase;
+  }
+
+  /*
+    THE PAIR. Every box declaration shared, so the editor's <pre> → <textarea>
+    swap cannot move the page. Code text is --blocks-ink-2 on
+    --blocks-bg-raised, measured: light #3b3b42 — raised 9.82:1 · dark
+    #c7c7cc — raised 10.62:1  (AAA). tab-size matches the editor's two-space
+    INDENT so served code and typed code indent identically. slashed-zero:
+    a hex or a version number should never be misread as a letter O.
+  */
+  .blocks-playground__code,
+  .blocks-playground__field {
+    margin: 0;
+    padding: var(--blocks-space-3, 0.75rem) var(--blocks-space-4, 1rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-3, 8px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-2, CanvasText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-prose, 1.65);
+    font-variant-numeric: slashed-zero;
+    tab-size: 2;
+    scrollbar-width: thin;
+  }
+
+  /*
+    The no-JavaScript rendering, and the read-only panes. Both keep the tab
+    stop the component emits: a scroll container only a mouse can reach fails
+    WCAG 2.1.1, and Firefox and Safari do not focus overflow containers on
+    their own.
+
+    Sized by content up to the cap, because in the served state the panes are
+    a SEQUENCE rather than a set of alternatives, and three identical boxes
+    holding five, twenty-eight, and seven lines would be mostly empty box.
+    Wrapped, unlike a code fence, because the editor replaces this element
+    with a textarea and a textarea soft-wraps: matching them means the code
+    occupies the same lines before and after the editor loads.
+
+    The 18rem default appears three times in this file (here, the field, and
+    the tabbed override) — keep the three fallbacks identical. It holds
+    roughly fourteen lines at --blocks-fs-small: the CSS pane of a typical
+    demo without scrolling, with the preview and the whole editor still on
+    one phone screen.
+  */
+  .blocks-playground__code {
+    max-block-size: var(--blocks-playground-code-height, 18rem);
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+
+  /*
+    One height for the field, set here and nowhere else — never measured and
+    written back by script. An inline style.blockSize would outrank the
+    stylesheet and stop the print rules letting a pane grow to its full
+    length on paper; a fixed box with overflow: auto does not clip, it
+    scrolls, which is the contract the served <pre> always had.
+    resize: vertical is the reader's own answer for a demo that needs more
+    room.
+  */
+  .blocks-playground__field {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--blocks-playground-code-height, 18rem);
+    resize: vertical;
+    overflow: auto;
+  }
+
+  /* One pane at a time: alternatives must be the same height or picking one
+     moves the page under the reader, and a read-only block must be the same
+     box as an editable one. */
+  .blocks-playground__panes[data-blocks-tabbed] .blocks-playground__code {
+    block-size: var(--blocks-playground-code-height, 18rem);
+    max-block-size: none;
+  }
+
+  /* The ring hugs the box it belongs to — the offset-only adjustment
+     base.css permits (AGENTS.md non-negotiable 1), because a 2px-offset ring
+     around a full-width code box reads as a ring around the card. */
+  .blocks-playground__code:focus-visible,
+  .blocks-playground__field:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* ========================================================================
+     THE TAB RULE'S HOME
+
+     The editor card's footer, on the far side of the fields it describes.
+     Position is not what makes it work — it is every field's
+     aria-describedby, announced on focus wherever it sits. Position is what
+     stops it reading as a stray sentence. Hidden until the runtime fills it:
+     help text describing a toggle that is not there describes the wrong
+     page. Text ink-dim (light 7.13:1 · dark 7.69:1, AAA).
+     ======================================================================== */
+
+  .blocks-playground__help {
+    display: none;
+    max-inline-size: var(--blocks-measure, 65ch);
+    padding: var(--blocks-space-2, 0.5rem) var(--blocks-space-3, 0.75rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* :not(:empty), because ready does not imply filled: an all-read-only
+     playground has no fields, so the runtime leaves this footer empty —
+     help text describing a Tab toggle that was never built would describe
+     the wrong page, and an empty <p> with padding is a stray blank strip. */
+  blocks-playground[data-blocks-ready] .blocks-playground__help:not(:empty) {
+    display: block;
+  }
+
+  /* ========================================================================
+     STATUS AND ALERT
+
+     Two served live regions, split by interruption-worthiness (the reasoning
+     lives with the writer, in playground.ts): the status is polite
+     confirmation of state the reader just changed; the alert is the one
+     assertive channel, runtime errors from the frame.
+
+     There is no error colour in this system and none is invented here. The
+     distinction is carried by the word the message opens with (the
+     overridable "Error:" prefix) and by the rule down the left edge — legible
+     to a reader who does not see the difference between two greys. Colour
+     alone would fail WCAG 1.4.1 even if the palette had a red to offer.
+     Status text ink-dim (7.13:1 · 7.69:1); alert text ink (17.43:1 ·
+     16.93:1); the alert's accent rail is non-text at 8.08:1 · 8.19:1.
+     ======================================================================== */
+
+  .blocks-playground__status {
+    margin: 0;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  .blocks-playground__alert {
+    margin: 0;
+    padding-inline-start: var(--blocks-space-3, 0.75rem);
+    border-inline-start: 2px solid var(--blocks-accent, Highlight);
+    color: var(--blocks-ink, CanvasText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* The figure's grid gap owns the space above the caption, so a consumer
+     prose margin would be counted twice. */
+  .blocks-playground__caption {
+    margin-block-start: 0;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the tabs, toggle, and reset
+     are real form controls, rendered in ButtonText; every border in this
+     file (card, stage, reset, read-only pill, the alert's rail) survives
+     with its colour forced to CanvasText; the focus ring is an outline and
+     outlines survive the same way; the code boxes stay delineated by their
+     borders when their raised plane collapses into Canvas.
+
+     What forcing takes away is exactly the picker's two selection cues:
+     author text colours collapse (ink-dim and ink both force to ButtonText)
+     and author backgrounds are forced with only alpha kept, so the opaque
+     accent mark becomes an invisible Canvas-on-Canvas bar. SelectedItem is
+     the platform palette's own word for "the chosen one of a set", and
+     explicitly specified system colours are exempt from forcing, so the
+     state is carried by the presence of the bar in the system's selection
+     colour — no forced-color-adjust escape hatch needed. Same rule, same
+     reasoning, as tabs.css (DECISIONS.md entry 8).
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-playground__lang[aria-selected="true"]::after {
+      background-color: SelectedItem;
+    }
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1)
+
+     Every pane, under its own restored name, which is the arrangement the
+     page was served in. Not a nicety: a printed playground showing one of
+     three panes has silently dropped two thirds of the code, and the reader
+     cannot press a tab on paper to get it back.
+
+     No !important anywhere: each selector repeats [hidden] or restates the
+     class pair to sit at or above its on-screen counterpart's specificity,
+     so print wins by the cascade's ordinary rules — the same mechanism the
+     restatement note above warns about, used deliberately.
+     ======================================================================== */
+
+  @media print {
+    /* A picker, a checkbox, a reset button, and a sentence about the Tab key
+       are four things that cannot be operated on paper. The help selector
+       mirrors its on-screen shape (including :not(:empty)) so this ties at
+       (0,3,1) and wins by coming later in the file. */
+    .blocks-playground__bar,
+    blocks-playground[data-blocks-ready] .blocks-playground__help:not(:empty) {
+      display: none;
+    }
+
+    /* (0,3,0) over the until-found mirror at (0,2,0); the tie with the plain
+       restatement resolves by this rule coming later in the same file.
+       content-visibility restored too: display alone would not undo the
+       until-found box's hidden contents. */
+    .blocks-playground__pane[hidden][hidden] {
+      display: grid;
+      content-visibility: visible;
+    }
+
+    /* The tabbed state zeroed the grid gap (one visible pane needs none);
+       print has just unhidden every pane while data-blocks-tabbed is still
+       set, so the served spacing comes back. Same specificity as the
+       on-screen zero — this rule wins by coming later in the file. */
+    .blocks-playground__panes[data-blocks-tabbed] {
+      gap: var(--blocks-space-4, 1rem);
+    }
+
+    /* The picker hid these because the selected tab was the visible word for
+       the same thing, and the tabs have just been removed. Every property
+       base.css sets on .blocks-visually-hidden is named, because a partial
+       revert leaves a 1px box with its content clipped out of it. */
+    .blocks-playground__pane-name.blocks-visually-hidden {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      border: 0;
+    }
+
+    /*
+      Paper has no scrollbar, so a fixed box would print a window onto the
+      code rather than the code. field-sizing: content is what makes a
+      <textarea> print at its full length where it is supported; elsewhere
+      the field falls back to its rows height, which is the browser's own
+      answer to printing a form control and not something a stylesheet can
+      correct. The tabbed selector is restated so this outranks its
+      on-screen (0,3,0) height rule.
+    */
+    .blocks-playground__code,
+    .blocks-playground__field,
+    .blocks-playground__panes[data-blocks-tabbed] .blocks-playground__code {
+      block-size: auto;
+      max-block-size: none;
+      field-sizing: content;
+      overflow: visible;
+    }
+  }
+}

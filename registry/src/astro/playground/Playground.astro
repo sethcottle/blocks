@@ -1,0 +1,384 @@
+---
+/*
+  blocks — playground, Astro skin: an editable single-file HTML/CSS/JS demo
+  running in a SEALED sandboxed iframe, with the code that produced it
+  underneath, which a reader can change and watch react.
+
+  WHAT THIS IS NOT, and why the smaller thing is the right one. It is not a
+  bundler: a multi-file playground on a static page means shipping a compiler
+  to the browser (esbuild-wasm is roughly ten megabytes), on a figure whose
+  point is that it loads instantly. A content-layer playground exists to say
+  "here is the thing, change it and watch it react", and the things worth
+  changing are a colour, a radius, a duration, a bit of markup. Single-file
+  HTML, CSS, and JavaScript covers all of that and needs no compiler, because
+  the browser already is one. Up to three panes, one sealed frame, zero
+  dependencies.
+
+  THE SERVED DOCUMENT IS COMPLETE, not degraded (conventions §1): `srcdoc` is
+  a plain HTML attribute, so the preview below is a real, live, sandboxed
+  rendering with no script involved on this side of the frame at all, and the
+  code panes render as named, keyboard-scrollable <pre> blocks. What is lost
+  without JavaScript is editing, which is the only part that needs it. It
+  becomes a figure. The runtime (@blocks-md/core/behaviors/playground,
+  brought in by the <script> below) swaps the editable panes' <pre> blocks
+  for fields, builds the language picker and the run/reset tools, and sets
+  data-blocks-ready — the only attribute the stylesheet hides anything under
+  — last.
+
+  THE SANDBOX IS PART OF THE CONTRACT. sandboxFor() is the only writer of the
+  sandbox attribute, at build time here and at every runtime render, and it
+  never emits `allow-same-origin`: an srcdoc document inherits the parent's
+  origin, so srcdoc + allow-same-origin would hand the demo code the parent
+  realm — document, cookies, storage. There is no prop that reaches the
+  sandbox, so no consumer input can widen it; the full model (plus the CSP
+  inside the frame document) is in the behaviour's header and the component
+  doc's Security section.
+
+  `height` IS REQUIRED for the same reason width/height are required on
+  images: the frame's box has to exist before its contents do, or the page
+  jumps. It is not derivable, so it is asked for.
+
+  MDX/ASTRO ONLY, and this is a real limitation rather than a preference. The
+  no-JavaScript preview is an `srcdoc` attribute holding a complete HTML
+  document with every quote and angle bracket escaped — a machine's job, not
+  something anyone should be asked to hand-type into plain markdown. There is
+  deliberately NO hand-written `.md` copy block for this component; a
+  markdown page that wants a playground links to (or becomes) a page that can
+  render components. Dropping the served preview instead would make the no-JS
+  state a blank box, which fails the requirement this component exists to
+  meet.
+
+  The theme is deliberately not resolved here. A static page is built once
+  and read by everyone, so baking in a theme would pick one for every
+  visitor. Passing null leaves the frame following its own
+  prefers-color-scheme query — correct with no JavaScript running — and the
+  runtime pushes a pin in per visitor once it can read the page's effective
+  color-scheme.
+
+  All interactive logic lives in @blocks-md/core (behaviors/playground.ts) so
+  accessibility and SANDBOX fixes reach this skin as versioned npm updates
+  (conventions §7). This file is deliberately thin: served HTML + guards +
+  one import.
+*/
+
+import {
+  buildPlaygroundDocument,
+  containsScript,
+  formatPlaygroundString,
+  mergePlaygroundStrings,
+  type PaneName,
+  type PlaygroundSource,
+  type PlaygroundStrings,
+  sandboxFor,
+} from "@blocks-md/core/behaviors/playground";
+import { assertPlayground, dedent, PANE_ORDER, playgroundId } from "./guards";
+
+import "./playground.css";
+
+interface Props {
+  /** What the preview shows. Becomes the frame's accessible name and, with
+      the visually hidden qualifier, part of every pane's. Required. */
+  title: string;
+  /** Reserved height of the preview, in pixels. Required, and not derivable:
+      the box must exist before the frame renders or the page jumps. */
+  height: number;
+  html?: string;
+  css?: string;
+  js?: string;
+  /** Panes the reader may change. Defaults to every pane that has content.
+      `editable={["css"]}` pins the markup so the question is about the CSS. */
+  editable?: PaneName[];
+  /**
+   * Whether the frame may execute anything. Inferred from the source, so it
+   * is only worth passing as `false`, to seal a demo that mentions a script
+   * it does not want run — or `true`, to let readers add scripts to a demo
+   * that ships without one. Never widens beyond `allow-scripts`.
+   */
+  scripts?: boolean;
+  /** The language the demo content is written in — becomes the frame
+      document's `html lang`, so assistive technology inside the frame
+      pronounces demo text correctly. Defaults to `Astro.currentLocale` when
+      the site has i18n configured; otherwise the runtime follows the parent
+      document's own `lang` at each render (the served document says "en"
+      until then, and the runtime corrects it on arrival). */
+  lang?: string;
+  caption?: string;
+  /** Overrides for any served or runtime string (English defaults). Flat
+      {placeholder} templates — the full surface is in the component doc. */
+  strings?: Partial<PlaygroundStrings>;
+  class?: string;
+}
+
+const {
+  title,
+  height,
+  html,
+  css,
+  js,
+  editable,
+  scripts,
+  lang,
+  caption,
+  strings,
+  class: className,
+}: Props = Astro.props;
+
+const source: PlaygroundSource = {
+  html: dedent(html),
+  css: dedent(css),
+  js: dedent(js),
+};
+
+/* mergePlaygroundStrings, not a spread: Partial<PlaygroundStrings> permits
+   explicit undefined values, and a spread would let one clobber a default
+   and render the word "undefined" into served text (DECISIONS.md entry 11's
+   hazard, defended with the same shape of helper). */
+const text: PlaygroundStrings = mergePlaygroundStrings(strings);
+
+const paneLabels: Record<PaneName, string> = {
+  html: text.paneHtml,
+  css: text.paneCss,
+  js: text.paneJs,
+};
+
+const present = PANE_ORDER.filter((pane) => source[pane].trim() !== "");
+const editablePanes = editable ?? present;
+
+const sourceHasScript = containsScript(source);
+
+assertPlayground(title, height, source, editablePanes, scripts, sourceHasScript, paneLabels, text);
+
+const runsScripts = scripts ?? sourceHasScript;
+
+/* The seal, resolved once here and restated on every runtime render by the
+   behaviour. Never contains allow-same-origin (see the header). */
+const sandbox = sandboxFor(runsScripts);
+
+/* The demo content's language: the explicit prop, else the page locale when
+   i18n is configured, else undefined — in which case the served document is
+   built saying "en" and no frame-lang attribute is stamped, so the runtime
+   falls back to the parent document's own lang and corrects on arrival. */
+const frameLang = lang ?? Astro.currentLocale;
+
+const frameDocument = buildPlaygroundDocument(source, {
+  scripts: runsScripts,
+  theme: null,
+  lang: frameLang ?? "en",
+});
+
+/* Deterministic (FNV-1a over title + source) rather than random, so a
+   rebuild of unchanged content produces a byte-identical page. */
+const id = playgroundId(title, source);
+
+const figureLabel = formatPlaygroundString(text.figureLabel, { title });
+const previewTitle = formatPlaygroundString(text.previewTitle, { title });
+
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+---
+
+{
+  /*
+    A custom element, for the reason tabs and narration are: a
+    view-transition router swaps the body without re-running module scripts,
+    and connectedCallback fires on whatever the swap inserted, every time.
+    Its disconnectedCallback restores THIS served markup — fields back to
+    <pre>, picker gone, the served srcdoc and sandbox back on the frame — so
+    an element a router moves passes through served-complete and re-enhances
+    cleanly.
+
+    `label` is a plain attribute, data for the runtime (it names the language
+    picker it builds: "Code for {title}"), never `aria-label` on this
+    roleless wrapper and never `title` (a browser tooltip).
+
+    `scripts` is PRESENCE-gated like every HTML boolean attribute: the
+    runtime reads hasAttribute("scripts"), and Astro only omits `false` for
+    its known-boolean list, so `scripts={runsScripts}` would serialize
+    scripts="false" and switch every CSS-only demo's sandbox to allow-scripts
+    at the first edit. Hence the ternary — the attribute exists exactly when
+    the frame runs code (DECISIONS.md entry 12, the same bug byte-for-byte).
+  */
+}
+<blocks-playground
+  class:list={["blocks-playground", className]}
+  data-blocks-part="playground"
+  label={title}
+  scripts={runsScripts ? true : undefined}
+  frame-lang={frameLang}
+  strings={stringsAttr}
+>
+  {/*
+    The figure is named by real document text via aria-labelledby — a
+    visually hidden span, not an aria-label — because a figure's name does
+    not compute from its contents and the visible caption slot may be absent
+    or saying something else (conventions §5: text survives machine
+    translation).
+
+    The height custom property is per-instance data, set here so the frame's
+    box exists before anything renders. The iframe's own `height` attribute
+    below backstops it for readers whose CSS never arrives.
+  */}
+  <figure
+    class="blocks-playground__figure"
+    data-blocks-part="playground-figure"
+    aria-labelledby={`${id}-label`}
+    style={`--blocks-playground-height: ${height}px`}
+  >
+    <span class="blocks-visually-hidden" id={`${id}-label`}>{figureLabel}</span>
+
+    {/* The result and the code, one above the other and closer to each other
+        than to anything else in the figure. Everything below this box is
+        commentary: the two live regions and the caption. */}
+    <div class="blocks-playground__object" data-blocks-part="playground-object">
+      <div class="blocks-playground__stage" data-blocks-part="playground-stage">
+        {/*
+          referrerpolicy and allow are belt to the sandbox's braces: the frame
+          is already an opaque origin that cannot make a network request
+          (CSP default-src 'none' inside the document), so neither is load
+          bearing today; both state the intent at the element, where the next
+          person to widen anything will read it. An empty `allow` denies
+          every delegated permission — camera, microphone, geolocation
+          included. The sandbox NEVER contains allow-same-origin: srcdoc
+          inherits the parent origin, so that token would hand demo code the
+          parent realm (see the behaviour header).
+        */}
+        <iframe
+          class="blocks-playground__frame"
+          data-blocks-part="playground-frame"
+          title={previewTitle}
+          height={height}
+          sandbox={sandbox}
+          srcdoc={frameDocument}
+          referrerpolicy="no-referrer"
+          allow=""
+          loading="lazy"></iframe>
+      </div>
+
+      <div class="blocks-playground__editor" data-blocks-part="playground-editor">
+        {/*
+          The editor's header. Both halves are empty on the server and filled
+          by the runtime, and the whole bar stays out of the layout until
+          data-blocks-ready: a control that does nothing without JavaScript
+          is worse than no control.
+
+          The language strip carries NO aria-label here, deliberately (the
+          source system served one, inert on a roleless div and one drift
+          away from what the runtime would build): the runtime sets
+          role="tablist" and its accessible name together, in one write, from
+          the strings surface — the label is set once, correctly, by the path
+          that creates the thing it names.
+
+          The picker comes first and the tools second, in the DOM and on
+          screen at every width, so focus order cannot disagree with reading
+          order — and the indentation checkbox inside the tools still sits
+          ahead of every field, which is the Tab rule's requirement.
+        */}
+        <div class="blocks-playground__bar" data-blocks-part="playground-bar">
+          <div class="blocks-playground__langs" data-blocks-part="playground-langs"></div>
+          <div class="blocks-playground__tools" data-blocks-part="playground-tools"></div>
+        </div>
+
+        {/*
+          Each pane's metadata (which pane, its label, whether it is pinned)
+          rides on the SECTION rather than the <pre>, because the runtime
+          replaces an editable pane's <pre> with a field and the section is
+          the one node in a pane that survives that swap.
+        */}
+        <div class="blocks-playground__panes" data-blocks-part="playground-panes">
+          {
+            present.map((pane) => (
+              <section
+                class="blocks-playground__pane"
+                data-blocks-part="playground-pane"
+                id={`${id}-${pane}-panel`}
+                data-blocks-pane={pane}
+                data-blocks-pane-label={paneLabels[pane]}
+                data-blocks-readonly={editablePanes.includes(pane) ? undefined : "true"}
+              >
+                {/*
+                  The visually hidden qualifier is what stops a page with two
+                  playgrounds offering a screen reader user four fields all
+                  called "HTML": the name resolves through the block boundary
+                  as "HTML, {title}". The emitted HTML has no whitespace
+                  between label and span — the accessible-name computation
+                  inserts the separator at the block boundary itself
+                  (verified in the source system against a real accessibility
+                  tree, not assumed).
+                */}
+                <span
+                  class="blocks-playground__pane-name"
+                  data-blocks-part="playground-pane-name"
+                  id={`${id}-${pane}-name`}
+                  >{paneLabels[pane]}<span class="blocks-visually-hidden">, {title}</span>{
+                    !editablePanes.includes(pane) && (
+                      <span
+                        class="blocks-playground__readonly"
+                        data-blocks-part="playground-readonly"
+                      >{text.readOnly}</span>
+                    )
+                  }</span
+                >
+                {/*
+                  role="group" + aria-labelledby rather than role="region":
+                  the block needs an accessible name, ARIA does not name a
+                  generic element, and region is a landmark — naming these
+                  with it would put every code pane on the page into the
+                  landmark outline. The tab stop is what makes a long line
+                  reachable in Firefox and Safari, which do not focus
+                  overflow containers on their own. This is also the
+                  no-JavaScript rendering; the runtime replaces it with a
+                  textarea carrying the same name and description.
+                */}
+                <pre
+                  class="blocks-playground__code"
+                  data-blocks-part="playground-code"
+                  role="group"
+                  aria-labelledby={`${id}-${pane}-name`}
+                  tabindex="0"
+                  data-blocks-code={pane}
+                >{source[pane]}</pre>
+              </section>
+            ))
+          }
+        </div>
+
+        {/* The editor card's footer and the Tab rule's home. The id is
+            rendered now because every field points aria-describedby at it. */}
+        <p class="blocks-playground__help" id={`${id}-help`} data-blocks-part="playground-help"></p>
+      </div>
+    </div>
+
+    {/*
+      TWO live regions, split by interruption-worthiness (the audit's one
+      required split): confirmations from the controls land in the polite
+      status — they confirm a state the reader just changed and can wait for
+      a gap — while runtime errors from inside the frame land in the
+      role="alert" node, because a reader mid-edit must not miss that their
+      own last keystroke killed the demo (the full rationale sits with the
+      writer, in the behaviour). Both are served empty so the live regions
+      exist before anything needs announcing; both are out of the layout
+      while empty.
+    */}
+    <p class="blocks-playground__status" data-blocks-part="playground-status" role="status"></p>
+    <p class="blocks-playground__alert" data-blocks-part="playground-alert" role="alert"></p>
+
+    {
+      caption && (
+        <figcaption class="blocks-playground__caption" data-blocks-part="playground-caption">
+          {caption}
+        </figcaption>
+      )
+    }
+  </figure>
+</blocks-playground>
+
+<script>
+  /* Astro hoists and bundles this once per page however many playgrounds
+     render, and not at all on a page that renders none. Bare import: the
+     module's entire point at this call site is the customElements.define
+     side effect, which is why it must be listed in @blocks-md/core's
+     `sideEffects` (DECISIONS.md entry 9) — an optimizing bundler would
+     otherwise drop it and every playground would ship served-only with no
+     error anywhere. */
+  import "@blocks-md/core/behaviors/playground";
+</script>

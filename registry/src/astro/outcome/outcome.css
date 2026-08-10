@@ -1,0 +1,144 @@
+/*
+  blocks — outcome. One result, stated as one sentence with a hierarchy
+  painted on it.
+
+  The spans this file styles are inline children of a single <p> in the
+  markup, which is what keeps the accessibility tree holding one paragraph;
+  `display: block` here is the whole of the visual arrangement and it changes
+  nothing about how the sentence is read. The figure is large, the label is
+  at prose weight, the basis is quieter — and none of that hierarchy carries
+  meaning, because the meaning is the sentence itself: figure, measure,
+  baseline, full stop, in document order. Restyle this back to plain prose
+  and it is still a correct claim, which is the test.
+
+  There is no tone variant and no colour channel to misread (WCAG 1.4.1):
+  direction lives in the words ("fewer", "faster", "down from"), so there is
+  no green "good" or red "bad" for a colour-blind reader to lose or for a
+  chart-literate one to over-trust.
+
+  Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
+  blocks.components;` once, first; this file only fills its slot. Every
+  ratio quoted below was re-derived for this port with the WCAG 2.x
+  relative-luminance formula against the token hexes in @blocks-md/core
+  tokens.css — measured, never estimated (conventions §2).
+*/
+
+@layer blocks.components {
+  .blocks-outcome {
+    /* A <p> arrives with UA 1em block margins; the source site's prose reset
+       zeroed them and its flow system respaced the block. The kit ships no
+       page typography and cannot name a consumer's flow system (DECISIONS
+       entry 8), so the root normalises its own margins onto a knob instead.
+       Collapsing block margins mean a consumer flow gap still wins, and any
+       unlayered consumer rule beats this layer outright. */
+    margin-block: var(--blocks-outcome-margin-block, var(--blocks-space-8, 2rem));
+    padding-block-start: var(--blocks-space-4, 1rem);
+    /* The printed index motif: a rule above a figure, the way a table of
+       results is ruled off from the text that introduces it. Non-
+       informational furniture (tokens.css) — it separates, it never
+       signifies — so it owes no text contrast; measured anyway against the
+       ground plane: light #e3e3de — 1.24:1 · dark #26262a — 1.31:1. */
+    border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    /* The quiet tier, inherited by the claim's own punctuation (the comma
+       and full stop are text nodes outside the label/basis spans).
+       --blocks-ink-dim on the content planes:
+       light #55555d — ground #fbfbfa 7.13:1 AAA · raised #f1f1ee 6.53:1 AA
+       dark  #a1a1a6 — ground #0a0a0b 7.69:1 AAA · raised #17171a 6.95:1 AA */
+    color: var(--blocks-ink-dim, CanvasText);
+  }
+
+  .blocks-outcome__value {
+    /* Block so the figure takes its own line; the space after it in the
+       markup keeps the flat text a sentence regardless (see Outcome.astro). */
+    display: block;
+    /* The loud tier. --blocks-ink on the content planes:
+       light #16161a — ground 17.43:1 · raised 15.95:1   AAA
+       dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+    color: var(--blocks-ink, CanvasText);
+    font-family: var(--blocks-font-display);
+    font-size: var(--blocks-fs-display);
+    line-height: var(--blocks-lh-tight);
+    letter-spacing: var(--blocks-tracking-display);
+    /* Tabular figures come from the .blocks-tabular utility in base.css,
+       which the component also applies. Restated here so the hand-written
+       form cannot lose it by dropping a class: a column of results that does
+       not line up is the one thing a results block must not do. */
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .blocks-outcome__claim {
+    display: block;
+    margin-block-start: var(--blocks-space-2, 0.5rem);
+    max-inline-size: var(--blocks-measure, 65ch);
+    font-size: var(--blocks-fs-prose);
+    line-height: var(--blocks-lh-normal);
+    text-wrap: pretty;
+  }
+
+  /* Same ink as the figure — ratios above. */
+  .blocks-outcome__label {
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* Quieter, and that is the only thing separating it from the label. It is
+     still in the same sentence, still read in order, and still there when
+     the colour is not — the quietness is presentation, never the meaning
+     (WCAG 1.4.1 owes nothing here because nothing is being signalled).
+     --blocks-ink-dim: ratios on the root above. */
+  .blocks-outcome__basis {
+    color: var(--blocks-ink-dim, CanvasText);
+  }
+
+  /* Stacked results are a list of results, so they close up rather than each
+     claiming a full block of air. Both sides of the seam, because collapsing
+     margins resolve to the larger value: tightening only the second
+     outcome's leading margin would lose to the first one's trailing
+     --blocks-space-8. An engine without :has() keeps the trailing margin and
+     the stack degrades to the ordinary gap — spacing, never meaning. */
+  .blocks-outcome + .blocks-outcome {
+    margin-block-start: var(--blocks-outcome-stack, var(--blocks-space-6, 1.5rem));
+  }
+
+  .blocks-outcome:has(+ .blocks-outcome) {
+    margin-block-end: var(--blocks-outcome-stack, var(--blocks-space-6, 1.5rem));
+  }
+
+  /* [hidden] restated at class specificity so an author display rule can
+     never silently defeat it (conventions §1.3). The outcome itself never
+     hides anything — this covers markup a consumer nests into the spans. */
+  .blocks-outcome [hidden] {
+    display: none;
+  }
+
+  @media print {
+    /* The served arrangement IS the printed arrangement: nothing is hidden,
+       nothing rearranges, so conventions §1.4 is satisfied with nothing to
+       restore. The inks only improve on paper (light --blocks-ink-dim
+       #55555d on white: 7.38:1, up from 7.13:1 on the ground plane it
+       left). One print-specific rule instead: a page break between the
+       figure and its claim would be the very separation this component
+       exists to refuse — the number on one page, its baseline on the next —
+       so the block declines to fragment. */
+    .blocks-outcome {
+      break-inside: avoid;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Verified rather than patched: every colour above is text or a border,
+       both repainted by the forced palette, and collapsing ink/ink-dim into
+       one CanvasText costs nothing because the hierarchy carries no meaning
+       — the sentence does, and it is document text. Size, family, and the
+       tabular figures all survive forcing untouched. No forced-color-adjust:
+       none anywhere; overriding the reader's palette would break Windows
+       High Contrast themes for zero gain. The one restatement pins the top
+       rule so a consumer's `--blocks-rule: transparent` — which forced
+       colours honours — cannot delete the block's boundary in the mode
+       where the planes that visually set it apart are already flattened to
+       Canvas. */
+    .blocks-outcome {
+      border-block-start-color: CanvasText;
+    }
+  }
+}

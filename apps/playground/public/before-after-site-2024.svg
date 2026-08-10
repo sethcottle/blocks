@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500">
+  <!-- Demo asset only (playground): tall "2024" page mock for the vertical
+       variant. Not kit CSS; literal colors are fine here. -->
+  <title>Mock 2024 site page: three headed sections, each with its own card</title>
+  <rect width="1200" height="1500" fill="#f4f1ea"/>
+  <rect x="0" y="0" width="1200" height="120" fill="#3b3630"/>
+  <text x="48" y="76" font-family="system-ui, sans-serif" font-size="44" fill="#f4f1ea">2024 — sections with headings</text>
+  <g font-family="system-ui, sans-serif" fill="#3b3630">
+    <text x="120" y="260" font-size="56" font-weight="600">Overview</text>
+    <text x="120" y="700" font-size="56" font-weight="600">Process</text>
+    <text x="120" y="1140" font-size="56" font-weight="600">Outcome</text>
+  </g>
+  <g fill="#ffffff" stroke="#c9c3b6" stroke-width="3">
+    <rect x="120" y="300" width="960" height="300"/>
+    <rect x="120" y="740" width="960" height="300"/>
+    <rect x="120" y="1180" width="960" height="240"/>
+  </g>
+  <g fill="#dcd6ca">
+    <rect x="160" y="340" width="620" height="40"/>
+    <rect x="160" y="410" width="880" height="40"/>
+    <rect x="160" y="480" width="760" height="40"/>
+    <rect x="160" y="780" width="880" height="40"/>
+    <rect x="160" y="850" width="620" height="40"/>
+    <rect x="160" y="920" width="760" height="40"/>
+    <rect x="160" y="1220" width="880" height="40"/>
+    <rect x="160" y="1290" width="540" height="40"/>
+  </g>
+</svg>

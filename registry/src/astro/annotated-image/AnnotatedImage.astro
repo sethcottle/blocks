@@ -1,0 +1,250 @@
+---
+/*
+  blocks — annotated image, Astro skin: a screenshot with numbered callout
+  discs that are a spatial index into a real ordered list of annotations
+  below the image.
+
+  THE ANNOTATIONS ARE CONTENT. They render as a real <ol> in the document,
+  after the image, in reading order. Not tooltips, not title attributes, not
+  aria-labels on the markers. That list is the thing being published; the
+  numbered discs over the picture are a spatial index INTO it. Stated that
+  way round, the two audiences stop competing: a screen reader user reads the
+  alt text and then reads the list, in order, with no dependence on position,
+  and a sighted reader additionally gets to see which pixel each entry is
+  about. Neither is receiving the other's leftovers.
+
+  THE MARKER IS THE PRIMARY CONTROL, AND IT IS A LINK rather than a button —
+  the decision the rest of the behaviour falls out of. A link is the control
+  that already means "the thing you want is over there", and it works with no
+  JavaScript at all: `href` points at the note's fragment, the note carries
+  `tabindex="-1"`, so following a marker scrolls to the note AND moves focus
+  to it using nothing but the browser, and `:target` styles the note it
+  landed on. The no-JavaScript state is not a consolation prize; it is the
+  whole interaction minus the highlight on the picture.
+
+  THE NAMING CONTRACT — name by value, description by reference. Each marker
+  carries a SHORT visually hidden name ("Annotation 3": real document text,
+  conventions §5, overridable through `strings`), and points at its note with
+  `aria-describedby`, so the note's full content reaches assistive technology
+  as the marker's rich description without ever being flattened into a link
+  name. This deliberately replaces the ported source's `aria-labelledby`
+  scheme, which made the whole note the marker's name and therefore
+  CONSTRAINED EVERY NOTE TO PLAIN TEXT. Here notes are free to carry <code>,
+  <em>, and links as real content — pass rich notes through the named slots
+  (`<Fragment slot="note-3">…</Fragment>`); plain-text notes stay a simple
+  `body` string. The visible digit is real text hidden from assistive
+  technology (`aria-hidden`), because a number over a picture only means
+  something to a reader who is looking at one; the guards enforce that it
+  agrees with the marker's position, so it cannot drift from the <ol>'s own
+  numbering.
+
+  WHAT THE SCRIPT ADDS, and it is deliberately little (see
+  @blocks-md/core/behaviors/annotated-image): the reverse direction —
+  hovering, focusing, or (on touch) tapping a note lights its marker, and
+  vice versa — and history-preserving forward clicks, so six markers are not
+  six Back presses. Everything it does is an addition to a control that
+  already worked.
+
+  BOTH FORMATS. `.mdx` imports this. Components-free `.md` content
+  hand-writes the same markup, which assertAnnotatedSource (guards.ts) checks
+  from the page template — render <AnnotatedImageRuntime /> there when it
+  returns true. The component doc carries the block to paste.
+
+  IMPORT THIS EXPLICITLY where it is used rather than registering it as a
+  global MDX component: it brings a stylesheet and a client script of its
+  own, and forgetting the import cannot ship broken — MDX fails the build.
+*/
+
+import AnnotatedImageRuntime from "./AnnotatedImageRuntime.astro";
+import {
+  type AnnotatedImageStrings,
+  type Annotation,
+  annotationId,
+  assertAnnotatedAlt,
+  assertAnnotatedDimensions,
+  assertAnnotatedId,
+  assertAnnotatedStrings,
+  assertAnnotations,
+  formatMarkerName,
+  mergeAnnotatedImageStrings,
+} from "./guards";
+
+import "./annotated-image.css";
+
+export type { AnnotatedImageStrings, Annotation };
+
+interface Props {
+  src: string;
+  /**
+   * Describes the whole image, and is required with deliberately no
+   * decorative escape. The annotations are additional to it, not a
+   * replacement: a reader who cannot see the screenshot needs to know what
+   * the screenshot is before any note about a detail in it means anything.
+   */
+  alt: string;
+  /** Intrinsic pixel width. Not a display size. */
+  width: number;
+  /** Intrinsic pixel height. Not a display size. */
+  height: number;
+  /**
+   * The stem of every fragment id this renders, so it has to be unique on
+   * the page. `id="compose"` produces `#compose-note-1` and so on. Two
+   * instances sharing a stem is a build error the page template's
+   * assertAnnotatedSource catches (an instance cannot see its siblings).
+   */
+  id: string;
+  /**
+   * The callouts, in the order they should be read. Each needs `x`/`y`
+   * percentages and either a plain-text `body` or a matching named slot
+   * (`<Fragment slot="note-3">`) for rich content — one or the other,
+   * enforced at build time.
+   */
+  notes: Annotation[];
+  caption?: string;
+  /** Above the fold. Correct for at most one image per page. */
+  priority?: boolean;
+  /** Overrides for the two served strings (English defaults; the behaviour
+      itself contains none). See the component doc for the full surface. */
+  strings?: Partial<AnnotatedImageStrings>;
+  class?: string;
+}
+
+const {
+  src,
+  alt,
+  width,
+  height,
+  id,
+  notes,
+  caption,
+  priority = false,
+  strings: stringsOverride,
+  class: className,
+}: Props = Astro.props;
+
+/* Which rich-note slots were actually passed. Astro.slots.has is the only
+   membership test available at render time; the names are derived from the
+   notes so the guard can insist that content comes from exactly one place. */
+const slotted = notes
+  .map((_, index) => `note-${index + 1}`)
+  .filter((name) => Astro.slots.has(name));
+
+assertAnnotatedDimensions(src, width, height);
+assertAnnotatedAlt(src, alt);
+assertAnnotatedId(src, id);
+assertAnnotations(src, notes, slotted);
+
+/* mergeAnnotatedImageStrings, not a spread: Partial<…> permits explicit
+   undefined values, and a spread would let `{ markerName: undefined }`
+   clobber the default and render every marker unnamed (DECISIONS entry 11). */
+const strings = mergeAnnotatedImageStrings(stringsOverride);
+assertAnnotatedStrings(src, strings);
+
+/* Both loops read from this, so a marker and its note cannot disagree about
+   which id they share. */
+const items = notes.map((note, index) => ({
+  ...note,
+  number: index + 1,
+  id: annotationId(id, index),
+  slot: `note-${index + 1}`,
+}));
+---
+
+<figure class:list={["blocks-annotated-image", className]} data-blocks-part="annotated-image">
+  {/*
+    A custom element rather than a div with a data attribute: a
+    view-transition router swaps the body and a bundled module does not run
+    again to rebind anything, while connectedCallback fires on whatever the
+    swap inserted (conventions §5). It wraps both halves because the script's
+    whole job is relating them. It is also what makes the `.md` authoring
+    form honest — <blocks-annotated-image> is plain HTML, and a post writes
+    exactly what this component renders.
+  */}
+  <blocks-annotated-image>
+    <div class="blocks-annotated-image__frame" data-blocks-part="annotated-image-frame">
+      <img
+        class="blocks-annotated-image__media"
+        data-blocks-part="annotated-image-media"
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={priority ? "eager" : "lazy"}
+        decoding={priority ? undefined : "async"}
+        fetchpriority={priority ? "high" : undefined}
+      />
+
+      {/*
+        `role="list"` because the stylesheet removes the bullets, and Safari
+        drops list semantics from a list whose list-style is none. The label
+        is aria-label rather than rendered text for the same reason the tabs
+        tablist's is (DECISIONS entry 8's exception to conventions §5): the
+        markers ARE this group's visible content, and a text label would
+        print words over the photograph.
+      */}
+      <ul
+        class="blocks-annotated-image__markers"
+        data-blocks-part="annotated-image-markers"
+        role="list"
+        aria-label={strings.markerListLabel}
+      >
+        {
+          items.map((note) => (
+            <li
+              class="blocks-annotated-image__pin"
+              data-blocks-part="annotated-image-pin"
+              style={`--blocks-annotated-x: ${note.x}%; --blocks-annotated-y: ${note.y}%`}
+            >
+              <a
+                class="blocks-annotated-image__marker"
+                data-blocks-part="annotated-image-marker"
+                href={`#${note.id}`}
+                aria-describedby={note.id}
+              >
+                {/* The digit indexes a picture, so it is hidden from readers
+                    who are not looking at one; position and digit are
+                    generated from the same loop, so they cannot drift. */}
+                <span
+                  class="blocks-annotated-image__digit"
+                  data-blocks-part="annotated-image-digit"
+                  aria-hidden="true"
+                >
+                  {note.number}
+                </span>
+                <span class="blocks-visually-hidden">{formatMarkerName(strings, note.number)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    {/*
+      The content. An ordinary ordered list, keeping its native numbering,
+      sited after the image so it reads in the order it is numbered.
+      tabindex="-1" is what lets a followed marker move focus here.
+    */}
+    <ol class="blocks-annotated-image__notes" data-blocks-part="annotated-image-notes">
+      {
+        items.map((note) => (
+          <li
+            class="blocks-annotated-image__note"
+            data-blocks-part="annotated-image-note"
+            id={note.id}
+            tabindex="-1"
+          >
+            {Astro.slots.has(note.slot) ? <slot name={note.slot} /> : note.body}
+          </li>
+        ))
+      }
+    </ol>
+  </blocks-annotated-image>
+
+  {caption && (
+    <figcaption class="blocks-annotated-image__caption" data-blocks-part="annotated-image-caption">
+      {caption}
+    </figcaption>
+  )}
+</figure>
+
+<AnnotatedImageRuntime />

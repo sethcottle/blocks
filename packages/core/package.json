@@ -11,7 +11,10 @@
   "sideEffects": [
     "**/*.css",
     "./src/behaviors/tabs.ts",
-    "./src/behaviors/narration.ts"
+    "./src/behaviors/narration.ts",
+    "./src/behaviors/before-after.ts",
+    "./src/behaviors/annotated-image.ts",
+    "./src/behaviors/playground.ts"
   ],
   "exports": {
     "./styles/blocks.css": "./src/styles/blocks.css",

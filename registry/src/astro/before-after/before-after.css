@@ -1,0 +1,651 @@
+/*
+  blocks — before-after: two states of one image superimposed, with a divider
+  the reader moves.
+
+  FOUR STATES, and only one of them involves a divider.
+
+    served                the two pictures stacked, each with its state's name
+                          under it, captions below — the same document two
+                          stacked figures would be
+    [data-blocks-ready]   both pictures in one grid cell, the second clipped
+                          at the divider, the control row revealed
+    @media print          back to the served arrangement, deliberately: a
+                          printed divider is a line that cannot be moved, so
+                          paper gets both states whole
+    forced colors         the same states, carried by system colours
+
+  The served state is the primary layout in this file rather than an
+  afterthought: it is what the plain selectors describe, and the comparison is
+  what the [data-blocks-ready] attribute — which only the runtime sets — adds.
+  A stylesheet written the other way around leaves the no-script state as
+  whatever happens to be left over (conventions §1).
+
+  NOTHING IN THIS FILE ANIMATES THE DIVIDER, at any motion setting, and that
+  is a stronger statement than most components get to make. There is no
+  transition on the clip and none on the divider or its handle, because an
+  eased divider lags the finger dragging it and is wrong for every reader
+  rather than only for one who asked for less motion. The divider's position
+  IS the component's state, which is conventions §3's own exemption: reduced
+  motion removes travel, never state. The two decorative transitions that do
+  exist — the handle's border and colour on focus — are composed from tokens
+  that tokens.css already zeroes, so there is no prefers-reduced-motion block
+  here and nothing is missing.
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing colour tokens carry system-colour fallbacks so partial
+  token adoption degrades to legible rather than to invisible (conventions
+  §2). Every ratio below was re-measured against the kit palette with the
+  WCAG 2.x relative-luminance formula (values from tokens.css, restated at
+  each consumption site).
+
+  ORIENTATION. The default divider travels inline; blocks-before-after
+  [orientation="vertical"] moves it block-wise. The vertical rules only remap
+  axes — every colour, ratio, and discipline above applies unchanged. RTL is
+  handled for the horizontal variant: the seam and badges use logical inset
+  properties (they flip for free), the clip-path — which has no logical form —
+  is flipped under :dir(rtl), and the range input itself follows document
+  directionality natively, which is one more thing the real-input architecture
+  gets from the platform.
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE ROOT
+
+     A custom element, so no default display of its own; element selector
+     rather than a class so hand-written markdown markup cannot forget it —
+     the element name is bound to the script. Block margins collapse, so a
+     consumer flow system that grants a larger gap wins by collapse, and one
+     that owns spacing sets the knob to 0 (same contract as blocks-tabs).
+     ======================================================================== */
+
+  blocks-before-after {
+    /* The invisible thumb's width — the grab target, and the only number
+       here that WCAG 2.5.5's 44px applies to, because the drawn handle is
+       not the thing being pressed. 2.75rem = 44px at a 16px root: exactly
+       the enhanced target size, scaling with the reader's font size. */
+    --blocks-ba-grab: 2.75rem;
+
+    /* The drawn handle. 32px at a 16px root — decoration, not the target. */
+    --blocks-ba-knob: 2rem;
+
+    /* Served inline on the element at render (the divider's start), then
+       republished by the runtime on every input. Unitless 0 to 1, so the
+       clip, the divider's position, and the badges' fade are all derived
+       from ONE number and cannot drift apart. This declaration is only the
+       fallback for markup that lost its inline style. */
+    --blocks-ba-t: 0.5;
+
+    display: block;
+    margin-block: var(--blocks-ba-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  .blocks-before-after__figure {
+    margin: 0;
+  }
+
+  /* ========================================================================
+     THE STAGE
+
+     Served first: a column of pictures. `position: relative` is declared
+     here rather than only in the ready state because the divider, the
+     badges, and the input all resolve against it, and a containing block
+     that appears only in one state is a containing block that will be
+     forgotten.
+     ======================================================================== */
+
+  .blocks-before-after__stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-space-3, 0.75rem);
+  }
+
+  .blocks-before-after__img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--blocks-ba-radius, var(--blocks-radius-3, 8px));
+  }
+
+  /*
+    Both images into one grid cell. The cell is as tall as the taller image,
+    which is why the build guard refuses a pair whose aspect ratios differ
+    (assertShapesMatch in guards.ts): given a matched pair the two boxes are
+    identical and the divider cuts one picture rather than two mismatched
+    ones. No explicit aspect-ratio here: both images carry width and height
+    attributes, so the browser derives the box before a byte arrives, and
+    stating the ratio again would be the same number in a second place.
+  */
+  blocks-before-after[data-blocks-ready] .blocks-before-after__stage {
+    display: grid;
+    grid-template-areas: "media";
+    gap: 0;
+  }
+
+  blocks-before-after[data-blocks-ready] .blocks-before-after__img {
+    grid-area: media;
+  }
+
+  /*
+    THE REVEAL.
+
+    The second state is painted over the first and cut back to the divider.
+    A clip, not an opacity or a width: the image keeps its full intrinsic
+    size, so nothing inside it moves as the divider travels — the difference
+    between comparing two pictures and watching one of them be squeezed.
+
+    It is also why both images stay in the accessibility tree. Clipping is
+    paint. The overlaid image is still there, still announced, still carrying
+    its own alt text, which is the whole requirement: a reader who cannot see
+    the two states has to be given two descriptions.
+
+    clip-path inset() takes physical offsets only (top right bottom left) —
+    there is no logical form — so the RTL and vertical variants restate it
+    below rather than relying on a flow-relative property that does not
+    exist.
+  */
+  blocks-before-after[data-blocks-ready] .blocks-before-after__img--after {
+    clip-path: inset(0 calc((1 - var(--blocks-ba-t)) * 100%) 0 0);
+  }
+
+  /* RTL: the after state comes in from the inline start, which is the
+     right, so the cut moves to the left edge. The range input beneath
+     follows document directionality natively (min at the right), so the
+     platform, the seam (logical inset), and this clip all agree. Engines
+     without :dir() predate every engine that can run the rest of the kit's
+     ready state. */
+  blocks-before-after[data-blocks-ready] .blocks-before-after__img--after:dir(rtl) {
+    clip-path: inset(0 0 0 calc((1 - var(--blocks-ba-t)) * 100%));
+  }
+
+  /* Vertical: the after state comes in from the top; the cut retreats from
+     the bottom. Direction-independent — a top/bottom divider has no RTL
+     meaning. */
+  blocks-before-after[orientation="vertical"][data-blocks-ready] .blocks-before-after__img--after {
+    clip-path: inset(0 0 calc((1 - var(--blocks-ba-t)) * 100%) 0);
+  }
+
+  /* ========================================================================
+     STATE NAMES
+
+     In the served state they are static labels under each picture (DOM
+     order: picture, name, picture, name — so the stacked reading order is
+     right without CSS correction). In the comparison they move into the
+     corners, on the side each state occupies. They are aria-hidden in the
+     markup: the images' alt text and the captions' state names already
+     carry these words for AT, so the badges are the sighted reader's copy.
+
+     Badge text: --blocks-ink-2 on --blocks-bg-raised, measured (WCAG 2.x
+     relative luminance): light #3b3b42 on #f1f1ee — 9.82:1 · dark #c7c7cc
+     on #17171a — 10.62:1. AAA both themes at any size (this is the micro
+     tier). The hairline border is non-informational furniture (rule on
+     raised: light 1.14:1 · dark 1.19:1) and owes no contrast — the badge's
+     meaning is its text.
+     ======================================================================== */
+
+  .blocks-before-after__badge {
+    align-self: flex-start;
+    padding: var(--blocks-space-1, 0.25rem) var(--blocks-space-2, 0.5rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-micro, 0.6875rem);
+    letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    text-transform: uppercase;
+  }
+
+  blocks-before-after[data-blocks-ready] .blocks-before-after__badge {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: var(--blocks-space-3, 0.75rem);
+    pointer-events: none;
+  }
+
+  /* The revealed state comes in from the inline start, so its name sits on
+     the start side; logical properties flip both badges for RTL for free.
+     Each badge fades out as its side of the picture disappears, so a name
+     is never sitting over the state it does not describe. Multiplied by
+     four so it is at full strength once a quarter of its state is showing,
+     rather than spending the whole travel half-transparent. Derived from
+     --blocks-ba-t — no transition, no motion of its own: it tracks the
+     input in the same frame. */
+  blocks-before-after[data-blocks-ready] .blocks-before-after__badge--after {
+    inset-inline-start: var(--blocks-space-3, 0.75rem);
+    opacity: clamp(0, calc(var(--blocks-ba-t) * 4), 1);
+  }
+
+  blocks-before-after[data-blocks-ready] .blocks-before-after__badge--before {
+    inset-inline-end: var(--blocks-space-3, 0.75rem);
+    opacity: clamp(0, calc((1 - var(--blocks-ba-t)) * 4), 1);
+  }
+
+  /* Vertical: the after state occupies the top, the before state the
+     bottom, so the names follow — after keeps the top-start corner, before
+     moves to the bottom-end one. */
+  blocks-before-after[orientation="vertical"][data-blocks-ready] .blocks-before-after__badge--before {
+    inset-block-start: auto;
+    inset-block-end: var(--blocks-space-3, 0.75rem);
+  }
+
+  /* ========================================================================
+     THE DIVIDER
+
+     Hidden entirely in the served state, and this is NOT a violation of the
+     "nothing hidden that only a script can reveal" invariant, which protects
+     CONTENT (conventions §1): the seam is an aria-hidden mark on a
+     comparison that is not happening — pure paint, carrying no text and no
+     behaviour — and as a flex item it would otherwise occupy a row of its
+     own between the two pictures.
+     ======================================================================== */
+
+  .blocks-before-after__seam {
+    display: none;
+  }
+
+  /*
+    A two-tone line, and the second tone is not decoration. --blocks-ink is
+    the kit's maximum-contrast text colour, but a divider is drawn over a
+    photograph, and a photograph can be any colour. The 1px halo in the
+    ground colour means the mark is a light line edged in dark on the dark
+    theme and a dark line edged in light on the light one, so one of the two
+    tones always separates from whatever is underneath. The pair's mutual
+    contrast, measured: light #16161a against #fbfbfa — 17.43:1 · dark
+    #ededef against #0a0a0b — 16.93:1.
+
+    No transition on the position: the divider tracks the input in the same
+    frame it moves (see the file header — position is state).
+  */
+  blocks-before-after[data-blocks-ready] .blocks-before-after__seam {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-start: calc(var(--blocks-ba-t) * 100%);
+    inline-size: 2px;
+    margin-inline-start: -1px;
+    background-color: var(--blocks-ink, CanvasText);
+    box-shadow: 0 0 0 1px var(--blocks-bg-ground, Canvas);
+    pointer-events: none;
+  }
+
+  /* Vertical: the same line turned to travel top/bottom. */
+  blocks-before-after[orientation="vertical"][data-blocks-ready] .blocks-before-after__seam {
+    inset-block: auto;
+    inset-inline: 0;
+    inset-block-start: calc(var(--blocks-ba-t) * 100%);
+    inline-size: auto;
+    block-size: 2px;
+    margin-inline-start: 0;
+    margin-block-start: -1px;
+  }
+
+  /*
+    THE HANDLE. `translate: -50% -50%` is centring, not decoration: it is
+    layout, exempt from --blocks-motion-scale by conventions §3's own
+    exception (a property that IS the state or the geometry is exempted
+    explicitly) — scaling it would leave the handle hanging off the side of
+    its own divider for exactly the readers who asked for less movement.
+
+    Caret glyph: --blocks-ink-2 on --blocks-bg-raised — light 9.82:1 · dark
+    10.62:1 (decorative arrows, but measured anyway; on focus they lift to
+    --blocks-ink: light 15.95:1 · dark 15.30:1). The border firms to
+    --blocks-focus on keyboard focus as a supplement to the real focus ring,
+    which base.css draws on the input itself — the input is inset to the
+    stage, so the ring lands around the whole picture, the correct indicator
+    for a control that occupies the whole picture.
+  */
+  .blocks-before-after__knob {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--blocks-ba-knob);
+    block-size: var(--blocks-ba-knob);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule-strong, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-2, CanvasText);
+    transition:
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  /* The carets point along the axis the divider moves. The rotation is what
+     the mark MEANS — the axis — not an animation, so it is exempt from
+     --blocks-motion-scale (conventions §3's caret-angle exception) and is
+     never transitioned. */
+  .blocks-before-after__caret {
+    display: block;
+    inline-size: var(--blocks-ba-caret-size, 0.625rem);
+    block-size: var(--blocks-ba-caret-size, 0.625rem);
+  }
+
+  .blocks-before-after__caret--back {
+    rotate: 180deg;
+  }
+
+  blocks-before-after[orientation="vertical"] .blocks-before-after__caret {
+    rotate: 90deg;
+  }
+
+  blocks-before-after[orientation="vertical"] .blocks-before-after__caret--back {
+    rotate: -90deg;
+  }
+
+  /* ========================================================================
+     THE INPUT
+
+     Stretched over the whole picture with a transparent track and a
+     transparent thumb, so pressing or dragging anywhere on the image is the
+     browser's own range behaviour — the reason there is no pointer handling
+     in the runtime.
+
+     NO `display` IS DECLARED ON THIS ELEMENT'S BASE RULE, deliberately: the
+     component serves it with the `hidden` attribute and the runtime removes
+     that, so the attribute is the single writer of its visibility. The
+     restatement block at the end of this file re-arms `[hidden]` at higher
+     specificity than anything here (conventions §1).
+     ======================================================================== */
+
+  .blocks-before-after__range {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: transparent;
+    cursor: var(--blocks-ba-cursor, ew-resize);
+
+    /* The one line that keeps a phone able to scroll past this component:
+       the browser keeps vertical panning, so a swipe up the page passes
+       through, and the horizontal axis is left to the control — the axis
+       it moves on. */
+    touch-action: pan-y;
+  }
+
+  /*
+    The vertical variant hands the whole job to the platform:
+    writing-mode makes this a REAL vertical slider — pointer drags map to
+    the vertical axis and the arrow keys follow the visual orientation, by
+    the browser's own mapping, with no key handling anywhere in the kit.
+    `direction: ltr` pins the minimum to the top regardless of document
+    direction (a top/bottom divider has no RTL meaning, and the clip above
+    assumes min-at-top). touch-action flips: the control owns the vertical
+    axis now, so horizontal panning is what passes through.
+  */
+  blocks-before-after[orientation="vertical"] .blocks-before-after__range {
+    writing-mode: vertical-lr;
+    direction: ltr;
+    touch-action: pan-x;
+    --blocks-ba-cursor: ns-resize;
+  }
+
+  .blocks-before-after__range::-webkit-slider-runnable-track {
+    block-size: 100%;
+    background-color: transparent;
+    border: 0;
+  }
+
+  .blocks-before-after__range::-moz-range-track {
+    block-size: 100%;
+    background-color: transparent;
+    border: 0;
+  }
+
+  /*
+    The thumb is the grab target and nothing else: the handle the reader
+    sees is drawn by the knob at the divider's TRUE position. The two cannot
+    be the same element, and the reason is arithmetic: a range thumb's
+    centre travels from half a thumb in to half a thumb short of the far
+    end, so a thumb painted as the handle can never reach either edge, and a
+    comparison whose ends are unreachable cannot show either state whole.
+    Drawn separately, the divider reaches 0 and 100 and the press point is
+    never more than half a thumb from the mark — at the two ends, where the
+    mark is pinned to the edge anyway.
+
+    Target-size arithmetic (conventions §5): the thumb is
+    --blocks-ba-grab × the picture's full cross-axis — 44px × the image
+    height (or width, vertical) at a 16px root, clearing WCAG 2.5.5's 44px
+    enhanced size on the traversal axis and exceeding it on the other.
+
+    Logical properties inside the pseudo follow the range's own writing
+    mode, so the vertical variant needs no thumb override: inline-size is
+    always the dimension along the track.
+  */
+  .blocks-before-after__range::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    inline-size: var(--blocks-ba-grab);
+    block-size: 100%;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    cursor: var(--blocks-ba-cursor, ew-resize);
+  }
+
+  .blocks-before-after__range::-moz-range-thumb {
+    inline-size: var(--blocks-ba-grab);
+    block-size: 100%;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    cursor: var(--blocks-ba-cursor, ew-resize);
+  }
+
+  /*
+    The focus ring is the browser's own, drawn by base.css on the input,
+    which is inset to the stage: the 2px outline plus its ground-coloured
+    moat lands as a ring around the whole picture (never suppressed —
+    AGENTS.md non-negotiable 1). The handle is lit as well because the ring
+    says "this component has focus" and the handle is the part the arrow
+    keys move. Engines without :has() lose only this supplement; the real
+    ring is untouched.
+  */
+  .blocks-before-after__stage:has(.blocks-before-after__range:focus-visible)
+    .blocks-before-after__knob {
+    border-color: var(--blocks-focus, CanvasText);
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* ========================================================================
+     THE CONTROL ROW
+
+     Served `hidden` (a label for a slider that does nothing is a name that
+     outlived its behaviour); the only `display` that touches it is gated on
+     [data-blocks-ready], so the attribute and the stylesheet cannot
+     disagree about whether it is on the page.
+
+     Label: --blocks-ink-dim on --blocks-bg-ground — light 7.13:1 · dark
+     7.69:1, AAA. Readout: --blocks-ink-faint on ground — light 5.10:1 ·
+     dark 5.19:1, AA for its meta size; it is an aria-hidden duplicate for
+     people who can see it and want a number — the input's own
+     aria-valuetext carries the value in a better form, naming both states.
+     ======================================================================== */
+
+  blocks-before-after[data-blocks-ready] .blocks-before-after__control {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--blocks-space-4, 1rem);
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+  }
+
+  .blocks-before-after__label {
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    cursor: pointer;
+  }
+
+  .blocks-before-after__readout {
+    flex: none;
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta, 0.01em);
+  }
+
+  /* ========================================================================
+     CAPTIONS
+
+     State names inside captions: --blocks-ink-2 on --blocks-bg-ground —
+     light 10.73:1 · dark 11.75:1, AAA. Caption body colour is left to the
+     consumer's prose styles (a kit cannot name them); the measure cap keeps
+     a wide comparison's caption from running to a 175-character line.
+     ======================================================================== */
+
+  .blocks-before-after__captions {
+    display: grid;
+    gap: var(--blocks-space-2, 0.5rem) var(--blocks-space-6, 1.5rem);
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+  }
+
+  blocks-before-after[data-blocks-ready] .blocks-before-after__captions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .blocks-before-after__caption {
+    margin: 0;
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+  }
+
+  /* The whole comparison, under both states' captions, spanning both
+     columns. */
+  .blocks-before-after__caption--group {
+    grid-column: 1 / -1;
+    margin-block-start: var(--blocks-space-1, 0.25rem);
+  }
+
+  .blocks-before-after__state {
+    color: var(--blocks-ink-2, CanvasText);
+    font-weight: var(--blocks-weight-medium, 500);
+  }
+
+  /* One column of captions on narrow screens: two captions sharing a
+     phone's width are two columns of single words. The comparison itself
+     needs no breakpoint — the stage is a percentage of whatever it is
+     given, and the divider is a percentage of the stage. */
+  @media (max-width: 34rem) /* bp */ {
+    blocks-before-after[data-blocks-ready] .blocks-before-after__captions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1)
+
+     The runtime serves the range and the control row `hidden` and reveals
+     them by lifting the attribute; the UA implements `[hidden]` at (0,1,0),
+     which any later class rule of equal specificity would silently beat.
+     Doubling the attribute puts these at (0,3,0) — above the ready-gated
+     control-row rule at (0,2,1) — so no rule inside the kit's layers can
+     defeat the attribute even during the one teardown frame in which
+     `hidden` returns before [data-blocks-ready] lifts. (An UNLAYERED
+     consumer display rule still wins by the kit's own cascade contract;
+     the component doc lists exactly that as an anti-pattern.)
+     ======================================================================== */
+
+  .blocks-before-after__range[hidden][hidden],
+  .blocks-before-after__control[hidden][hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the badge and handle borders
+     (borders survive with their colour forced to CanvasText anyway — the
+     rules below only make that explicit), the focus outline, and the images
+     themselves. What it takes away is the divider: forced colors replaces
+     authored background-color with the user's palette, and a mark whose
+     entire substance is a 2px background would be erased. Explicitly
+     specified system colours are exempt from forcing, so naming CanvasText
+     is what tells the user agent this line is content rather than
+     decoration. (background-COLOR, so no forced-color-adjust escape hatch
+     is needed — unlike a background-image, which forcing neutralises
+     regardless of the colours inside it; see narration.css.) The halo
+     box-shadow is dropped: shadows do not survive forcing, and against a
+     forced Canvas the single CanvasText line is already the palette's own
+     maximum contrast.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    blocks-before-after[data-blocks-ready] .blocks-before-after__seam {
+      background-color: CanvasText;
+      box-shadow: none;
+    }
+
+    .blocks-before-after__knob {
+      border-color: CanvasText;
+      background-color: Canvas;
+    }
+
+    .blocks-before-after__badge {
+      border-color: CanvasText;
+      background-color: Canvas;
+    }
+  }
+
+  /* ========================================================================
+     PRINT — the served document, deliberately (conventions §1)
+
+     A printed divider is a line that cannot be moved, so a printed
+     comparison at t=0.4 has silently cropped sixty percent of one state.
+     Paper gets both states whole: the stage returns to the served stacked
+     column, the clip lifts, the badges return to their static places under
+     each picture (DOM order is picture, name, picture, name, so no
+     reordering is needed), and the divider and control row — marks on an
+     interaction paper cannot have — go. Every selector repeats
+     [data-blocks-ready] so it matches its on-screen counterpart's
+     specificity exactly and wins by source order, never by !important.
+     Two on-screen clip rules sit ABOVE the base clip's specificity — the
+     vertical variant (two attributes) and the RTL flip (:dir() carries
+     class-level weight), both (0,3,1) against the base (0,2,1) — so the
+     un-clip is restated for each of them at their own specificity below;
+     the plain (0,2,1) restatement alone would lose to both regardless of
+     source order and print a still-cropped after state.
+     ======================================================================== */
+
+  @media print {
+    blocks-before-after[data-blocks-ready] .blocks-before-after__stage {
+      display: flex;
+      flex-direction: column;
+      gap: var(--blocks-space-3, 0.75rem);
+    }
+
+    blocks-before-after[data-blocks-ready] .blocks-before-after__img--after {
+      clip-path: none;
+    }
+
+    /* The (0,3,1) counterparts: vertical and RTL clips (see the header
+       note). Same specificity as their on-screen rules, later in source,
+       so they win — never !important. */
+    blocks-before-after[orientation="vertical"][data-blocks-ready] .blocks-before-after__img--after,
+    blocks-before-after[data-blocks-ready] .blocks-before-after__img--after:dir(rtl) {
+      clip-path: none;
+    }
+
+    blocks-before-after[data-blocks-ready] .blocks-before-after__badge {
+      position: static;
+      opacity: 1;
+    }
+
+    blocks-before-after[data-blocks-ready] .blocks-before-after__seam,
+    blocks-before-after[data-blocks-ready] .blocks-before-after__range,
+    blocks-before-after[data-blocks-ready] .blocks-before-after__control {
+      display: none;
+    }
+
+    blocks-before-after[data-blocks-ready] .blocks-before-after__captions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

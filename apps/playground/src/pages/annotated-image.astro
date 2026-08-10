@@ -1,0 +1,167 @@
+---
+/*
+  Annotated image demo — exercises:
+
+  - a five-note instance over a mock screenshot: plain-text notes plus one
+    RICH note (code + a working link) supplied through a named slot — legal
+    precisely because the note is the marker's description by reference, not
+    its flattened name
+  - the two-way coupling: hover/focus a marker to light its note, hover/focus
+    a note to light its marker; on touch, tapping a note toggles the
+    highlight and tapping a marker navigates (sticky highlight riding along)
+  - a second instance with its own id stem, proving isolation: separate
+    fragment ids, separate sticky highlight
+  - the hand-written `.md` authoring form — raw <blocks-annotated-image>
+    markup — upgraded by the same runtime, because both authoring paths emit
+    the same element
+  - the served state: with JavaScript disabled every marker still works as a
+    fragment link (scrolls to the note AND moves focus to it — the notes'
+    tabindex="-1" is what makes the browser do both) and :target highlights
+    the note; the list is complete and readable throughout
+
+  Guard notes: every instance has whole-image alt text, intrinsic
+  dimensions, a unique id stem, and 0-100 percentage positions; each note
+  has exactly one content source (body or slot). The build guards refuse
+  anything less, and this demo satisfies them rather than routing around
+  them.
+*/
+
+import AnnotatedImage from "../../../../registry/src/astro/annotated-image/AnnotatedImage.astro";
+import AnnotatedImageRuntime from "../../../../registry/src/astro/annotated-image/AnnotatedImageRuntime.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Annotated image"
+  lede="A screenshot with numbered callout discs that are a spatial index into a real ordered list of annotations below it. The list is the content; the discs point into the picture — and the whole association works with zero JavaScript."
+>
+  <section class="demo-section" aria-labelledby="annotated-heading">
+    <h2 id="annotated-heading">Five callouts, one rich note</h2>
+    <p class="demo-note">
+      Hover or focus either end of the association and the other end lights up — stickily, so
+      the highlight is still there when your eye arrives. Activate a disc and focus moves to
+      its note with no history entry written (<kbd>Tab</kbd> reaches every disc in reading
+      order). Note 5 carries <code>code</code> and a working link: notes are free to be rich
+      because each disc is named “Annotation 5”, not by the note's flattened text.
+    </p>
+
+    <AnnotatedImage
+      src="/annotate-demo.svg"
+      alt="An app's settings screen: a header bar with a search field, a sidebar of setting sections with General selected, and a General pane with two toggle rows, a language dropdown, and a danger-zone delete button."
+      width={1200}
+      height={800}
+      id="settings"
+      caption="The settings screen, annotated. Resize the viewport: the markers stay pinned because their positions are percentages of the image, not pixels."
+      notes={[
+        { x: 83.7, y: 5.8, body: "Search matches setting names and their descriptions, and the shortcut works from any pane." },
+        { x: 11, y: 16.8, body: "The active section is marked twice — an accent bar and a weight change — never by colour alone." },
+        { x: 92, y: 27.6, body: "Toggles apply immediately; there is no Save button anywhere on this screen." },
+        { x: 33.8, y: 83, body: "The destructive action is a full sentence away from anything routine, and it opens a confirmation naming the workspace." },
+        { x: 11, y: 49.3 },
+      ]}
+    >
+      <Fragment slot="note-5">
+        Advanced holds the feature flags — every flag is persisted to
+        <code>settings.json</code> the moment it changes. The pane is built from the same
+        primitives as the <a href="/tabs/">tabs demo</a>.
+      </Fragment>
+    </AnnotatedImage>
+  </section>
+
+  <section class="demo-section" aria-labelledby="isolation-heading">
+    <h2 id="isolation-heading">A second instance</h2>
+    <p class="demo-note">
+      Its own <code>id</code> stem (<code>sidebar</code>), so its fragment ids cannot collide
+      with the first instance's, and its own sticky highlight — selecting here never touches
+      the set above. On a narrow viewport (below 34rem) the discs withdraw entirely: they
+      would cover the details they point at, and the list — the actual content — steps up to
+      body size instead.
+    </p>
+
+    <AnnotatedImage
+      src="/annotate-demo.svg"
+      alt="The same settings screen, focused on the sidebar of setting sections."
+      width={1200}
+      height={800}
+      id="sidebar"
+      notes={[
+        { x: 11, y: 24, body: "The sidebar is one tab stop; arrow keys move between sections from the keyboard." },
+        { x: 11, y: 37.5, body: "Sections with pending permission prompts announce the count as part of their name." },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="handwritten-heading">
+    <h2 id="handwritten-heading">The hand-written form</h2>
+    <p class="demo-note">
+      Plain markdown has no components, so a post writes the same rendered HTML by hand —
+      the same element, upgraded by the same runtime. In a real page template,
+      <code>assertAnnotatedSource(entry.body, file, "md")</code> validates this markup at
+      build time and says whether to render <code>&lt;AnnotatedImageRuntime /&gt;</code>.
+    </p>
+
+    <blocks-annotated-image>
+      <div class="blocks-annotated-image__frame" data-blocks-part="annotated-image-frame">
+        <img
+          class="blocks-annotated-image__media"
+          data-blocks-part="annotated-image-media"
+          src="/annotate-demo.svg"
+          alt="The settings screen once more, with a single callout on the delete-workspace button."
+          width="1200"
+          height="800"
+          loading="lazy"
+          decoding="async"
+        />
+        <ul
+          class="blocks-annotated-image__markers"
+          data-blocks-part="annotated-image-markers"
+          role="list"
+          aria-label="Annotations on the image"
+        >
+          <li
+            class="blocks-annotated-image__pin"
+            data-blocks-part="annotated-image-pin"
+            style="--blocks-annotated-x: 33.8%; --blocks-annotated-y: 83%"
+          >
+            <a
+              class="blocks-annotated-image__marker"
+              data-blocks-part="annotated-image-marker"
+              href="#hand-note-1"
+              aria-describedby="hand-note-1"
+            >
+              <span class="blocks-annotated-image__digit" data-blocks-part="annotated-image-digit" aria-hidden="true">1</span>
+              <span class="blocks-visually-hidden">Annotation 1</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+      <ol class="blocks-annotated-image__notes" data-blocks-part="annotated-image-notes">
+        <li
+          class="blocks-annotated-image__note"
+          data-blocks-part="annotated-image-note"
+          id="hand-note-1"
+          tabindex="-1"
+        >
+          Delete asks for the workspace name before it does anything — hand-written markup,
+          same behaviour.
+        </li>
+      </ol>
+    </blocks-annotated-image>
+
+    <AnnotatedImageRuntime />
+  </section>
+</Demo>
+
+<style is:global>
+  /*
+    The consumer-side remedy the component doc prescribes, exercised here
+    because this playground IS a consumer with a site-wide link policy:
+    Demo.astro's unlayered `main a { text-decoration: underline }` beats the
+    kit's layered `text-decoration: none` by the cascade contract, and an
+    underlined digit on a photograph is the wrong treatment for a number
+    that is not prose. Scope the site rule away from the discs.
+  */
+  main a[data-blocks-part="annotated-image-marker"] {
+    text-decoration: none;
+  }
+</style>
