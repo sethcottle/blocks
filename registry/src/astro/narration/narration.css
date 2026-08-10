@@ -1,0 +1,1228 @@
+/*
+  blocks — narration: the article, read aloud, and a document that is a
+  complete audio player before any of this exists.
+
+  FOUR STATES, and only one of them involves the rich player.
+
+    served                a bordered card: badge + title (+ duration), then a
+                          native <audio controls> that fully works
+    [data-blocks-ready]   the rich player: play disc, level meter, dotted
+                          scrubber, speed pill — plus the floating mini
+                          control in the top layer
+    @media print          title + badge + attribution + the audio URL in
+                          plain text, because audio cannot print
+    forced colors         every state carried by system colours and shape
+
+  The served state is the default here, not a fallback: nothing in this file
+  hides the native controls — only the runtime removes the `controls`
+  attribute, and only after its replacement controls are wired. The only
+  rules that hide anything either restate `hidden` (an attribute only the
+  runtime writes), sit under [data-blocks-ready] (an attribute only the
+  runtime sets), or target the print-only URL line, which is medium-gated,
+  never script-gated (conventions §1).
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing colour tokens carry system-colour fallbacks so partial
+  token adoption degrades to legible rather than to invisible (conventions
+  §2). Every ratio below was re-measured against the kit palette with the
+  WCAG 2.x relative-luminance formula during this port — not carried on
+  trust from the source, although the palettes agree.
+
+  NO prefers-reduced-motion BLOCK, and in this component that sentence is
+  doing real work — see THE METER below for how the source's two documented
+  specificity landmines (the waiting-state tie, the reduced-motion
+  :nth-child(n) fix) were both dissolved rather than ported.
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE ROOT
+
+     A custom element, so no default display of its own. Element selector
+     rather than a class for the root box, as with <blocks-tabs>: the class
+     can be forgotten, the element name cannot, because the script is bound
+     to it. Block margins collapse, so a consumer flow system granting a
+     larger gap wins by collapse; one that owns spacing sets the knob to 0.
+     ======================================================================== */
+
+  blocks-narration {
+    display: block;
+    margin-block: var(--blocks-narration-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /* ========================================================================
+     THE CARD — the one element both states share.
+
+     Border tone is non-informational furniture (rule on raised: light
+     1.14:1 · dark 1.19:1) and owes no contrast: the card's meaning is its
+     text. While playing it firms to rule-strong (light 1.34:1 · dark
+     1.43:1) — a third, redundant statement of a state the meter's motion
+     and the button's glyph already carry on compliant channels (WCAG 1.4.1
+     is satisfied twice over before this border says anything).
+     ======================================================================== */
+
+  .blocks-narration__card {
+    padding: var(--blocks-space-3, 0.75rem) var(--blocks-space-4, 1rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    border-radius: var(--blocks-radius-3, 8px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    transition: border-color var(--blocks-transition-base);
+  }
+
+  blocks-narration[data-playing] .blocks-narration__card {
+    border-color: var(--blocks-rule-strong, CanvasText);
+  }
+
+  /* ========================================================================
+     THE HEAD — badge, title, duration. Served as one wrapped line above the
+     native controls; the runtime moves the same element into the track head
+     and stacks it, so the words a screen reader gets are the author's own
+     in both states.
+     ======================================================================== */
+
+  .blocks-narration__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--blocks-space-2, 0.5rem);
+    row-gap: var(--blocks-space-1, 0.25rem);
+    margin: 0;
+    min-inline-size: 0;
+  }
+
+  blocks-narration[data-blocks-ready] .blocks-narration__head {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 1px;
+  }
+
+  /* Ink-dim on the raised plane: light 6.53:1 · dark 6.95:1 (AAA at any
+     size; this is 11px uppercase, the kit's micro tier). */
+  .blocks-narration__badge {
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-micro, 0.6875rem);
+    letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    line-height: var(--blocks-lh-none, 1);
+    text-transform: uppercase;
+  }
+
+  /* Ink on raised: light 15.95:1 · dark 15.30:1 — AAA. */
+  .blocks-narration__title {
+    color: var(--blocks-ink, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-snug, 1.28);
+    letter-spacing: var(--blocks-tracking-tight, -0.011em);
+    min-inline-size: 0;
+  }
+
+  /* Truncation only once the rich layout exists: the served line may simply
+     wrap, but the enhanced track head shares its row with the clock. */
+  blocks-narration[data-blocks-ready] .blocks-narration__title {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The frontmatter duration. Ink-faint on raised: light 4.66:1 · dark
+     4.69:1 — AA at this 12px mono size, and display-only scaffolding: the
+     enhanced clock replaces it the moment real metadata arrives, so it is
+     hidden under the ready gate and restored for print below. */
+  .blocks-narration__duration {
+    color: var(--blocks-ink-faint, CanvasText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    line-height: var(--blocks-lh-none, 1);
+  }
+
+  blocks-narration[data-blocks-ready] .blocks-narration__duration {
+    display: none;
+  }
+
+  /* ========================================================================
+     THE SERVED AUDIO ELEMENT
+
+     Full width native controls under the title. Once the runtime removes
+     `controls` the UA sheet hides the element itself
+     (`audio:not([controls]) { display: none !important }` in every engine's
+     html.css), so no ready-gated rule is needed to hide it — which is the
+     point: this stylesheet never hides the working player, only the
+     runtime's attribute removal does.
+     ======================================================================== */
+
+  .blocks-narration__audio {
+    display: block;
+    inline-size: 100%;
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+  }
+
+  /* ========================================================================
+     THE PRINT-ONLY URL LINE
+
+     Served HTML, hidden on the SCREEN medium and shown by the print block —
+     a medium gate, not a script gate, so it does not violate conventions
+     §1: no script reveals it, paper does. On screen the same information is
+     live twice over (the audio element's own source; the failure state's
+     direct link).
+     ======================================================================== */
+
+  .blocks-narration__print {
+    display: none;
+    margin: 0;
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    overflow-wrap: anywhere;
+  }
+
+  /* ========================================================================
+     THE ENHANCED ROW — built by the runtime, present in no other state.
+     ======================================================================== */
+
+  .blocks-narration__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-4, 1rem);
+  }
+
+  .blocks-narration__lead {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-3, 0.75rem);
+    flex-shrink: 0;
+  }
+
+  /*
+    THE PLAY DISC. 40×40px: above the kit's 36px floor and the 24px of WCAG
+    2.5.8, a little under the 44px of 2.5.5 (enhanced) — the source's
+    measured trade for a control that sits inside a card row next to a
+    non-target meter, and the mini control's 52px twin covers the
+    reached-blind case. The glyph is --blocks-accent-on on the accent fill:
+    light 8.08:1 · dark 8.19:1.
+
+    border-radius on the ELEMENT is what keeps the base.css focus ring
+    circular: base draws the ring with `border-radius:
+    var(--blocks-radius-1)` at :where() zero specificity, and this class
+    rule — later layer, real specificity — wins, so the ring follows the
+    circle. The ring itself (outline + moat shadow) is base's and is not
+    touched here (AGENTS.md non-negotiable 1).
+  */
+  .blocks-narration__play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
+    transition: scale var(--blocks-transition-quick);
+  }
+
+  /* Decorative travel, multiplied by the motion scale so reduced motion
+     resolves both to identity without a query here (conventions §3). */
+  .blocks-narration__play:hover {
+    scale: calc(1 + 0.06 * var(--blocks-motion-scale, 1));
+  }
+
+  .blocks-narration__play:active {
+    scale: calc(1 - 0.04 * var(--blocks-motion-scale, 1));
+  }
+
+  /* Disabled is exempt from contrast minimums (WCAG 1.4.3); measured anyway:
+     ink-faint on rule-strong is light 3.47:1 · dark 3.29:1. */
+  .blocks-narration__play:disabled {
+    background-color: var(--blocks-rule-strong, GrayText);
+    color: var(--blocks-ink-faint, Canvas);
+    cursor: not-allowed;
+    scale: 1;
+  }
+
+  /*
+    PLAY AND PAUSE AS ONE OBJECT rather than two drawings: two halves of one
+    16×16 shape, each clipped by a four-point polygon, and the two states
+    are two sets of four points that CSS interpolates — the triangle shears
+    and squares up into the bars, so the reader sees the same control
+    changing rather than a different control appearing. The play triangle's
+    apex is one point written twice, which is how a triangle keeps a
+    rectangle's vertex count (vertex order: top-left, top-right,
+    bottom-right, bottom-left — the order CSS pairs up).
+
+    Under reduced motion this morph is zeroed in TIME, not amplitude —
+    --blocks-transition-base collapses to `0s steps(1, end)` centrally — and
+    that distinction is worth keeping straight: a morph between two states
+    cannot be zeroed in amplitude, because its amplitude is the difference
+    between the shapes and half of one is a glyph that means nothing. The
+    reader gets the right glyph instantly rather than a triangle frozen
+    halfway into a pair of bars.
+
+    currentColor throughout, so the glyph takes its colour from whichever
+    button holds it: --blocks-accent-on on the card's accent disc,
+    --blocks-ink (then --blocks-accent while sounding) in the mini core.
+  */
+  .blocks-narration__transport {
+    display: flex;
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .blocks-narration__transport-half {
+    inline-size: 50%;
+    background-color: currentColor;
+    transition: clip-path var(--blocks-transition-base);
+  }
+
+  /* Play: one triangle from (1,1) to (15,8) to (1,15), split down the box's
+     centre line; the halves share an edge at 28.125% / 71.875% so they meet
+     with no seam. */
+  .blocks-narration__transport-half:first-child {
+    clip-path: polygon(12.5% 6.25%, 100% 28.125%, 100% 71.875%, 12.5% 93.75%);
+  }
+
+  .blocks-narration__transport-half:last-child {
+    clip-path: polygon(0% 28.125%, 87.5% 50%, 87.5% 50%, 0% 71.875%);
+  }
+
+  /* Pause: the same eight points, moved. Two 4px bars with a 3px gap. */
+  blocks-narration[data-playing] .blocks-narration__transport-half:first-child {
+    clip-path: polygon(31.25% 9.375%, 81.25% 9.375%, 81.25% 90.625%, 31.25% 90.625%);
+  }
+
+  blocks-narration[data-playing] .blocks-narration__transport-half:last-child {
+    clip-path: polygon(18.75% 9.375%, 68.75% 9.375%, 68.75% 90.625%, 18.75% 90.625%);
+  }
+
+  /* ========================================================================
+     THE METER — five bars, three states, three independent axes:
+
+       shape   jagged is a waveform, level is no waveform
+       tone    ink-faint is idle, ink-dim is holding, accent is live
+       motion  still is nothing happening, unison is a machine waiting,
+               stagger is audio
+
+       stopped   jagged  ink-faint (4.66:1 / 4.69:1 on raised)   still
+       waiting   level   ink-dim   (6.53:1 / 6.95:1 on raised)   unison
+       playing   jagged  accent    (7.39:1 / 7.41:1 on raised)   stagger
+
+     Reading down any single column separates all three, which is the
+     property that matters: reduced motion deletes the motion column
+     outright and the two remaining columns still tell the three states
+     apart. Colour never works alone either way (WCAG 1.4.1); every tone
+     also clears the 3:1 non-text minimum of 1.4.11.
+
+     HOW REDUCED MOTION REACHES A KEYFRAME LOOP HERE, because this is where
+     the source carried both of its documented specificity landmines and
+     this port dissolves rather than inherits them. The kit bans raw
+     durations and component-level reduced-motion queries (conventions §2,
+     §3), so every animation below composes its timing from
+     --blocks-narration-meter-beat, which is --blocks-dur-slower — a token
+     tokens.css collapses to 0s under prefers-reduced-motion. Per the Web
+     Animations timing model an iteration duration of zero makes the ACTIVE
+     DURATION zero even against an infinite iteration count, so the
+     animation contributes no values and each state's static declarations
+     show through: waiting rests level at 6px in ink-dim, playing rests on
+     its jagged idle heights in accent. Both resting frames were designed to
+     remain legible with every frame of motion removed — that was the
+     source's design test, and it now holds with no `animation: none` block,
+     no `:nth-child(n)` specificity patch, and no ordering dependency for a
+     bundler to break.
+
+     THE WAITING BLOCK'S OLD TIE is also gone structurally: in the source,
+     Svelte's scoping class inflated both sides to (0,3,1) and source order
+     alone kept the state alive. Here the waiting rule is
+     `blocks-narration[data-waiting] .blocks-narration__meter span` at
+     (0,2,2) against per-band heights at (0,2,1) — it wins by specificity,
+     not by position. It is still placed after the heights, but placement is
+     now belt-and-braces rather than load-bearing.
+
+     The two state attributes can never be set together: data-waiting
+     carries the DERIVED waiting fact (which requires not-sounding by
+     construction) after the 400ms reveal delay, so the exclusivity is a
+     property of the behaviour's expression, not of two writers agreeing.
+  */
+
+  .blocks-narration__meter {
+    /* NO fallback on the beat, deliberately (conventions §2 bans raw
+       durations outright, and here the ban is load-bearing): reduced motion
+       relies on tokens.css collapsing --blocks-dur-slower to 0s, so a raw
+       fallback would mean partial adoption — narration.css loaded without
+       tokens.css — animates the five loops at full speed for readers who
+       set prefers-reduced-motion. Without tokens the property is
+       guaranteed-invalid, the animation shorthand is IACVT, the loops
+       contribute nothing, and each state's static frames (designed to stay
+       legible motionless) show through — strictly the safer degradation. */
+    --blocks-narration-meter-beat: var(--blocks-dur-slower);
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    block-size: 20px;
+  }
+
+  .blocks-narration__meter span {
+    inline-size: 2px;
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-ink-faint, CanvasText);
+    transition:
+      background-color var(--blocks-transition-base),
+      block-size var(--blocks-transition-base);
+  }
+
+  .blocks-narration__meter span:nth-child(1) {
+    block-size: 5px;
+  }
+  .blocks-narration__meter span:nth-child(2) {
+    block-size: 9px;
+  }
+  .blocks-narration__meter span:nth-child(3) {
+    block-size: 13px;
+  }
+  .blocks-narration__meter span:nth-child(4) {
+    block-size: 7px;
+  }
+  .blocks-narration__meter span:nth-child(5) {
+    block-size: 4px;
+  }
+
+  /*
+    data-sounding, not data-playing. Set on the `playing` media event and
+    cleared on `waiting`, so the accent and the stagger are on for exactly
+    as long as sound is coming out and not one frame longer — a level meter
+    animating over a silent cold-start download is the exact thing a level
+    meter must not do. A genuine mid-stream dropout stops the meter, which
+    is the correct report and the reason the 400ms reveal delay is NOT
+    applied here: the delay governs when the player admits to waiting, never
+    when it stops claiming to play.
+
+    Timing multipliers restate the source's tuned values against the beat
+    (560ms): 1.43≈800ms, 1.07≈600ms, 1.25=700ms, 1.61≈900ms, 1.34≈750ms;
+    delays 0.18≈100ms, 0.09≈50ms, 0.27≈150ms, 0.36≈200ms.
+  */
+  blocks-narration[data-sounding] .blocks-narration__meter span {
+    background-color: var(--blocks-accent, Highlight);
+  }
+
+  blocks-narration[data-sounding] .blocks-narration__meter span:nth-child(1) {
+    animation: blocks-narration-meter-a calc(var(--blocks-narration-meter-beat) * 1.43)
+      var(--blocks-ease-in-out) infinite;
+  }
+  blocks-narration[data-sounding] .blocks-narration__meter span:nth-child(2) {
+    animation: blocks-narration-meter-b calc(var(--blocks-narration-meter-beat) * 1.07)
+      var(--blocks-ease-in-out) calc(var(--blocks-narration-meter-beat) * 0.18) infinite;
+  }
+  blocks-narration[data-sounding] .blocks-narration__meter span:nth-child(3) {
+    animation: blocks-narration-meter-c calc(var(--blocks-narration-meter-beat) * 1.25)
+      var(--blocks-ease-in-out) calc(var(--blocks-narration-meter-beat) * 0.09) infinite;
+  }
+  blocks-narration[data-sounding] .blocks-narration__meter span:nth-child(4) {
+    animation: blocks-narration-meter-d calc(var(--blocks-narration-meter-beat) * 1.61)
+      var(--blocks-ease-in-out) calc(var(--blocks-narration-meter-beat) * 0.27) infinite;
+  }
+  blocks-narration[data-sounding] .blocks-narration__meter span:nth-child(5) {
+    animation: blocks-narration-meter-e calc(var(--blocks-narration-meter-beat) * 1.34)
+      var(--blocks-ease-in-out) calc(var(--blocks-narration-meter-beat) * 0.36) infinite;
+  }
+
+  @keyframes blocks-narration-meter-a {
+    0%,
+    100% {
+      block-size: 4px;
+    }
+    50% {
+      block-size: 16px;
+    }
+  }
+  @keyframes blocks-narration-meter-b {
+    0%,
+    100% {
+      block-size: 7px;
+    }
+    50% {
+      block-size: 19px;
+    }
+  }
+  @keyframes blocks-narration-meter-c {
+    0%,
+    100% {
+      block-size: 11px;
+    }
+    50% {
+      block-size: 5px;
+    }
+  }
+  @keyframes blocks-narration-meter-d {
+    0%,
+    100% {
+      block-size: 5px;
+    }
+    50% {
+      block-size: 17px;
+    }
+  }
+  @keyframes blocks-narration-meter-e {
+    0%,
+    100% {
+      block-size: 9px;
+    }
+    50% {
+      block-size: 13px;
+    }
+  }
+
+  /*
+    THE WAITING STATE. One rule for all five bars, which is the whole idea:
+    no nth-child, no delay, no second keyframe set, so they cannot help but
+    move together — five bands never move in unison on real sound, so the
+    reader does not compare amplitudes to know which state this is. Level at
+    6px is what makes it unmistakably not-stopped once the motion is gone.
+    1.96×beat ≈ 1100ms: slower than the slowest playback band (≈900ms), so
+    the two states read differently even out of the corner of an eye, and
+    the 12px lift is deliberately short of what playback reaches — a pulse,
+    not a level. Specificity (0,2,2): see the section header.
+  */
+  blocks-narration[data-waiting] .blocks-narration__meter span {
+    block-size: 6px;
+    background-color: var(--blocks-ink-dim, CanvasText);
+    animation: blocks-narration-meter-wait calc(var(--blocks-narration-meter-beat) * 1.96)
+      var(--blocks-ease-in-out) infinite;
+  }
+
+  @keyframes blocks-narration-meter-wait {
+    0%,
+    100% {
+      block-size: 6px;
+    }
+    50% {
+      block-size: 12px;
+    }
+  }
+
+  /* ========================================================================
+     TITLE ROW, CLOCK, SCRUBBER
+     ======================================================================== */
+
+  .blocks-narration__track {
+    flex: 1;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-space-1, 0.25rem);
+  }
+
+  .blocks-narration__track-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--blocks-space-3, 0.75rem);
+  }
+
+  /* The clock is aria-hidden — its spoken-words twin sits beside it in the
+     DOM, visually hidden. Ink-dim on raised 6.53:1 / 6.95:1; the total and
+     separator step down to ink-faint (4.66:1 / 4.69:1), which is the AA
+     floor for this 12px tier. tabular-nums restated locally so the digits
+     hold width even under partial adoption of base.css. */
+  .blocks-narration__time {
+    flex-shrink: 0;
+    padding-block-start: 1px;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--blocks-lh-none, 1);
+    white-space: nowrap;
+  }
+
+  .blocks-narration__time-sep {
+    padding-inline: 0.3em;
+    color: var(--blocks-ink-faint, CanvasText);
+  }
+
+  .blocks-narration__time-total {
+    color: var(--blocks-ink-faint, CanvasText);
+  }
+
+  /*
+    THE SCRUBBER — the one place the printed index shows through: the
+    unplayed remainder is a dotted leader, the played part a solid rule.
+
+    The dots use --blocks-ink-faint rather than --blocks-leader on purpose:
+    a catalog leader is decorative and contrast-exempt, but this rail is
+    part of an operable control, so it takes the quietest token that still
+    clears 3:1 (4.66:1 light / 4.69:1 dark on raised) and keeps only the
+    leader's texture.
+
+    The 24px block-size is the hit area around a 3px rail: WCAG 2.5.8 wants
+    24px of target and gets exactly that; the input stretches over the whole
+    box.
+  */
+  .blocks-narration__scrub {
+    position: relative;
+    display: flex;
+    align-items: center;
+    block-size: 24px;
+  }
+
+  .blocks-narration__scrub-rail,
+  .blocks-narration__scrub-fill {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 0;
+    block-size: 3px;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  .blocks-narration__scrub-rail {
+    inline-size: 100%;
+    background-image: radial-gradient(
+      circle at center,
+      var(--blocks-ink-faint, CanvasText) 0.5px,
+      transparent 0.6px
+    );
+    background-size: 5px 3px;
+    background-repeat: repeat-x;
+  }
+
+  /* Accent on raised: light 7.39:1 · dark 7.41:1. Width arrives through the
+     CSSOM custom property the behaviour maintains (CSP-safe: no inline
+     style attribute is ever serialized by the parser). */
+  .blocks-narration__scrub-fill {
+    inline-size: var(--blocks-narration-progress, 0%);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-accent, Highlight);
+    transition: inline-size var(--blocks-dur-fast) var(--blocks-ease-linear);
+  }
+
+  .blocks-narration__scrubber {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .blocks-narration__scrubber:disabled {
+    cursor: default;
+  }
+
+  /*
+    The thumb carries a --blocks-bg-raised ring so its adjacent colour is
+    the card, never the accent fill: ink directly on accent measures only
+    2.16:1 light / 2.07:1 dark — under the 3:1 non-text minimum of WCAG
+    1.4.11. Through the ring the pairs are 15.95:1 / 15.30:1 (thumb to
+    ring) and 7.39:1 / 7.41:1 (ring to fill). The webkit and moz rules
+    cannot be comma-joined: an unknown pseudo-element invalidates the whole
+    selector list in the other engine.
+  */
+  .blocks-narration__scrubber::-webkit-slider-thumb {
+    appearance: none;
+    inline-size: 13px;
+    block-size: 13px;
+    border: 2px solid var(--blocks-bg-raised, Canvas);
+    border-radius: 50%;
+    background-color: var(--blocks-ink, CanvasText);
+    cursor: pointer;
+    transition: scale var(--blocks-transition-quick);
+  }
+
+  .blocks-narration__scrubber::-moz-range-thumb {
+    inline-size: 13px;
+    block-size: 13px;
+    border: 2px solid var(--blocks-bg-raised, Canvas);
+    border-radius: 50%;
+    background-color: var(--blocks-ink, CanvasText);
+    cursor: pointer;
+    transition: scale var(--blocks-transition-quick);
+  }
+
+  .blocks-narration__scrubber:hover::-webkit-slider-thumb {
+    scale: calc(1 + 0.2 * var(--blocks-motion-scale, 1));
+  }
+
+  .blocks-narration__scrubber:hover::-moz-range-thumb {
+    scale: calc(1 + 0.2 * var(--blocks-motion-scale, 1));
+  }
+
+  .blocks-narration__scrubber:disabled::-webkit-slider-thumb {
+    background-color: var(--blocks-ink-faint, GrayText);
+  }
+
+  .blocks-narration__scrubber:disabled::-moz-range-thumb {
+    background-color: var(--blocks-ink-faint, GrayText);
+  }
+
+  /*
+    No :focus rule of any kind on the input: the source's original once set
+    `outline: none` and restored a ring only on the WebKit thumb, which left
+    Firefox with no visible focus indicator at all. The ring from base.css
+    is simply left alone (AGENTS.md non-negotiable 1).
+
+    The rail brightens under hover/focus as an affordance (never a state).
+    Two separate rules rather than one comma list: an engine without :has()
+    would drop the entire joined list, taking the hover affordance with it.
+  */
+  .blocks-narration__scrub:hover .blocks-narration__scrub-rail {
+    background-image: radial-gradient(
+      circle at center,
+      var(--blocks-ink-dim, CanvasText) 0.5px,
+      transparent 0.6px
+    );
+  }
+
+  .blocks-narration__scrub:has(.blocks-narration__scrubber:focus-visible)
+    .blocks-narration__scrub-rail {
+    background-image: radial-gradient(
+      circle at center,
+      var(--blocks-ink-dim, CanvasText) 0.5px,
+      transparent 0.6px
+    );
+  }
+
+  /* ========================================================================
+     SPEED PILL
+     ======================================================================== */
+
+  .blocks-narration__aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  /*
+    44×26px. 26 exceeds the 24px minimum of WCAG 2.5.8 outright; against the
+    kit's own 36px floor the undersized dimension carries the computed
+    exception (conventions §5): a 24px circle centred on a 26px-tall target
+    extends (24−26)/2 < 0 beyond it — it is contained by the target's own
+    box — so it cannot reach a neighbour at any spacing. Ink-dim text
+    6.53:1 / 6.95:1 on raised; the stepped snap easing is the catalog's
+    mark-not-ease house move, collapsed centrally under reduced motion.
+  */
+  .blocks-narration__speed {
+    min-inline-size: 44px;
+    min-block-size: 26px;
+    padding: var(--blocks-space-1, 0.25rem) var(--blocks-space-2, 0.5rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonText);
+    border-radius: var(--blocks-radius-2, 4px);
+    color: var(--blocks-ink-dim, ButtonText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--blocks-lh-none, 1);
+    transition:
+      color var(--blocks-transition-snap),
+      border-color var(--blocks-transition-snap);
+  }
+
+  .blocks-narration__speed:hover {
+    border-color: var(--blocks-rule-strong, ButtonText);
+    color: var(--blocks-ink, ButtonText);
+  }
+
+  .blocks-narration__speed:disabled {
+    color: var(--blocks-ink-faint, GrayText);
+    cursor: not-allowed;
+  }
+
+  /* ========================================================================
+     ATTRIBUTION — served HTML, styled small under the card's controls.
+
+     TARGET SPACING, computed (WCAG 2.2 SC 2.5.8's spacing exception): the
+     link's line box is ~11px tall (fs-micro at lh-none), well under 24px,
+     so a 24px circle centred on it extends (24−11)/2 = 6.5px beyond each
+     edge. The nearest target above is the speed pill at the row's bottom
+     right; the gap between them is this margin (--blocks-space-3 = 12px),
+     so the circle clears the pill's box by 12 − 6.5 = 5.5px. In the served
+     state the neighbour is the native audio strip with the same 12px gap —
+     same arithmetic. Do not shrink this margin below --blocks-space-2 + 2px
+     without redoing it.
+     ======================================================================== */
+
+  .blocks-narration__attribution {
+    margin: 0;
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    text-align: end;
+    font-size: var(--blocks-fs-micro, 0.6875rem);
+    letter-spacing: var(--blocks-tracking-meta, 0.01em);
+    line-height: var(--blocks-lh-none, 1);
+  }
+
+  /* Underlined because colour alone may not identify a link (WCAG 1.4.1);
+     ink-dim on raised 6.53:1 / 6.95:1. */
+  .blocks-narration__attribution a {
+    color: var(--blocks-ink-dim, LinkText);
+    text-decoration: underline;
+    text-decoration-color: var(--blocks-ink-faint, CanvasText);
+    text-underline-offset: 0.2em;
+  }
+
+  .blocks-narration__attribution a:hover {
+    text-decoration-color: var(--blocks-accent, LinkText);
+  }
+
+  /* ========================================================================
+     FAILURE — outside the card, about all of it. Ink-2 on the ground plane:
+     light 10.73:1 · dark 11.75:1 — AAA. Retry is styled as the link beside
+     it rather than as a filled control: the sentence is one offer with two
+     routes, and a filled button next to a text link would claim one of them
+     is the real answer. It stays a <button> because it acts on this page
+     rather than navigating.
+     ======================================================================== */
+
+  .blocks-narration__failure {
+    margin: 0;
+    margin-block-start: var(--blocks-space-2, 0.5rem);
+    padding-inline: var(--blocks-space-4, 1rem);
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-narration__retry {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--blocks-ink-faint, CanvasText);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .blocks-narration__retry:hover {
+    text-decoration-color: var(--blocks-accent, LinkText);
+  }
+
+  .blocks-narration__failure a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--blocks-ink-faint, CanvasText);
+    text-underline-offset: 0.2em;
+  }
+
+  .blocks-narration__failure a:hover {
+    text-decoration-color: var(--blocks-accent, LinkText);
+  }
+
+  /* ========================================================================
+     THE FLOATING MINI CONTROL
+
+     Top layer via popover="manual" where the API exists (out of the tab
+     order and the accessibility tree while closed; above every stacking
+     context while open); position: fixed carries the fallback path, where
+     [data-open] does all the showing and hiding. The behaviour keeps the
+     attribute and the popover state in step, so the selectors below serve
+     both paths with one set of rules.
+     ======================================================================== */
+
+  .blocks-narration__mini {
+    /* The UA popover sheet supplies inset: 0, margin: auto, a border,
+       padding, and a canvas background. All of it has to go. */
+    position: fixed;
+    inset: auto var(--blocks-space-6, 1.5rem) var(--blocks-space-6, 1.5rem) auto;
+    z-index: var(--blocks-narration-mini-z, 60);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+    inline-size: auto;
+    block-size: auto;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem);
+
+    opacity: 1;
+    translate: 0 0;
+    /*
+      Declared twice on purpose. A transition shorthand is invalid as a
+      whole if any one item in the list is, so a browser that has popover
+      but not allow-discrete would otherwise lose the fade along with the
+      discrete part. It keeps the first declaration instead. The translate
+      distance is multiplied by the motion scale, and every duration is a
+      token, so reduced motion collapses the entrance without a query here.
+    */
+    transition:
+      opacity var(--blocks-transition-base),
+      translate var(--blocks-transition-base);
+    /* biome-ignore lint/suspicious/noDuplicateProperties: deliberate — the
+       second declaration is the allow-discrete upgrade, and a parser that
+       rejects any item in a transition list drops the WHOLE declaration and
+       falls back to the first (see the comment above). Collapsing them
+       would cost such browsers the fade entirely. */
+    transition:
+      opacity var(--blocks-transition-base),
+      translate var(--blocks-transition-base),
+      display var(--blocks-dur-base) allow-discrete,
+      overlay var(--blocks-dur-base) allow-discrete;
+  }
+
+  /* Governs the fallback path when the browser has no popover support, and
+     doubles as the closed state for the transition on the supported path. */
+  .blocks-narration__mini:not([data-open="true"]) {
+    display: none;
+    opacity: 0;
+    translate: 0 calc(0.75rem * var(--blocks-motion-scale, 1));
+  }
+
+  @starting-style {
+    .blocks-narration__mini[data-open="true"] {
+      opacity: 0;
+      translate: 0 calc(0.75rem * var(--blocks-motion-scale, 1));
+    }
+  }
+
+  /*
+    THE CLOSE CONTROL — the dismissal the source's manual popover never
+    offered. Aligned to the column's end so it reads as the stack's own
+    close, not another transport control. 28×28px: under the kit's 36px
+    floor, so the exception is computed (conventions §5) — a 24px circle
+    centred on a 28px target is contained by the target's own box (radius
+    12 < 14), so it cannot intersect a neighbour at any spacing; it also
+    exceeds SC 2.5.8's 24px outright. Border ink-faint on the ground the
+    control floats over: 5.10:1 light / 5.19:1 dark — the visible boundary,
+    since the fill matches the card plane.
+  */
+  .blocks-narration__mini-close {
+    align-self: flex-end;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-ink-faint, ButtonText);
+    border-radius: 50%;
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-dim, ButtonText);
+    transition: color var(--blocks-transition-snap);
+  }
+
+  .blocks-narration__mini-close:hover {
+    color: var(--blocks-ink, ButtonText);
+  }
+
+  .blocks-narration__mini-close svg {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+
+  /* Speed and skip-back pills share the card pill's anatomy but sit on the
+     ground plane the control floats over, so the border steps up to
+     ink-faint (5.10:1 / 5.19:1 on ground) — a rule-tone border at 1.24:1 /
+     1.31:1 would dissolve against arbitrary page content. 44×26px: same
+     computed-exception note as the card's speed pill. */
+  .blocks-narration__mini-speed,
+  .blocks-narration__mini-skip {
+    min-inline-size: 44px;
+    min-block-size: 26px;
+    padding: var(--blocks-space-1, 0.25rem) var(--blocks-space-2, 0.5rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-ink-faint, ButtonText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-dim, ButtonText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--blocks-lh-none, 1);
+    transition: color var(--blocks-transition-snap);
+  }
+
+  .blocks-narration__mini-speed:hover,
+  .blocks-narration__mini-skip:hover {
+    color: var(--blocks-ink, ButtonText);
+  }
+
+  /* 52×52px — the 2.5.5-ideal 44px cleared with room: this is the one
+     control on the page a reader operates blind, mid-scroll. */
+  .blocks-narration__mini-play {
+    position: relative;
+    inline-size: 52px;
+    block-size: 52px;
+    flex-shrink: 0;
+    border-radius: 50%;
+  }
+
+  .blocks-narration__mini-ring {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    /* Orientation, not motion: progress must start at 12 o'clock. A static
+       transform is state, so it is exempt from the motion scale
+       (conventions §3's caret-angle exception). */
+    rotate: -90deg;
+  }
+
+  /*
+    The ring track is the control's visible boundary against arbitrary page
+    content, so it takes ink-faint at 5.10:1 / 5.19:1 against the ground
+    rather than a rule token at 1.24:1 / 1.31:1. (The source once leaned on
+    a drop shadow at 55% opacity, which took the boundary below 3:1 exactly
+    when it was floating over something.)
+  */
+  .blocks-narration__mini-ring-track {
+    fill: none;
+    stroke: var(--blocks-ink-faint, CanvasText);
+    stroke-width: 1.5;
+  }
+
+  /* pathLength=100 normalises the circumference, so the dashoffset is the
+     same percentage the scrub fill consumes. Accent on the raised core /
+     ground page: 7.39–8.19:1 across planes and themes. */
+  .blocks-narration__mini-ring-fill {
+    fill: none;
+    stroke: var(--blocks-accent, Highlight);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: var(--blocks-narration-ring-offset, 100);
+    transition: stroke-dashoffset var(--blocks-dur-fast) var(--blocks-ease-linear);
+  }
+
+  .blocks-narration__mini-core {
+    position: absolute;
+    inset: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    transition: scale var(--blocks-transition-quick);
+  }
+
+  .blocks-narration__mini-play:hover .blocks-narration__mini-core {
+    scale: calc(1 + 0.06 * var(--blocks-motion-scale, 1));
+  }
+
+  .blocks-narration__mini-play:active .blocks-narration__mini-core {
+    scale: calc(1 - 0.05 * var(--blocks-motion-scale, 1));
+  }
+
+  /*
+    Same rule as the meter: the accent is present for exactly as long as
+    sound is. The mini has no meter, so its waiting state is the pair it is
+    left holding — pause bars (data-playing: "not paused") over an ink core
+    ("no audio") — and nothing else in this player can produce that pair.
+    The transport morph itself needs no waiting variant and must not get
+    one: its two states are what the BUTTON does, not what the stream is
+    doing, and a third shape would make the one control you can hit blind
+    stop saying what pressing it will do. Ink core 15.95:1 / 15.30:1;
+    accent core 7.39:1 / 7.41:1 — both on the raised core.
+  */
+  blocks-narration[data-sounding] .blocks-narration__mini-core {
+    color: var(--blocks-accent, Highlight);
+  }
+
+  /* ========================================================================
+     NARROW VIEWPORTS
+     ======================================================================== */
+
+  @media (max-width: 34rem) /* bp */ {
+    .blocks-narration__inner {
+      flex-wrap: wrap;
+      gap: var(--blocks-space-3, 0.75rem);
+    }
+
+    .blocks-narration__lead {
+      order: 1;
+    }
+
+    .blocks-narration__aside {
+      order: 2;
+      flex-direction: row;
+      align-items: center;
+      margin-inline-start: auto;
+    }
+
+    .blocks-narration__track {
+      order: 3;
+      flex-basis: 100%;
+    }
+
+    .blocks-narration__mini {
+      inset: auto var(--blocks-space-4, 1rem) var(--blocks-space-4, 1rem) auto;
+    }
+  }
+
+  /* ========================================================================
+     [hidden] RESTATED at class-adjacent specificity (conventions §1), so an
+     author display rule can never silently defeat the attribute the
+     runtime writes on the failure note. The visually-hidden treatment is
+     restated too, so the button names, the spoken clock, the hint, and the
+     live region stay off-screen even under partial adoption of base.css.
+     ======================================================================== */
+
+  blocks-narration [hidden] {
+    display: none;
+  }
+
+  blocks-narration :where(.blocks-visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1)
+
+     A printed page cannot press play, so the print arrangement is the
+     information, not the controls: badge, title, duration, attribution, and
+     the audio file's URL in plain text — the served document's content with
+     the operable parts removed. Works identically from both states: every
+     selector below targets served elements or built chrome directly, never
+     the ready attribute, except the duration restore, which must out-rank
+     its own screen hiding — same selector, later in the file, deterministic
+     by source order within this one sheet (the same mechanism tabs.css
+     documents for its print restore).
+     ======================================================================== */
+
+  @media print {
+    .blocks-narration__audio,
+    .blocks-narration__play,
+    .blocks-narration__meter,
+    .blocks-narration__time,
+    .blocks-narration__scrub,
+    .blocks-narration__aside,
+    .blocks-narration__failure,
+    .blocks-narration__mini {
+      display: none;
+    }
+
+    .blocks-narration__print {
+      display: block;
+      margin-block-start: var(--blocks-space-2, 0.5rem);
+    }
+
+    blocks-narration[data-blocks-ready] .blocks-narration__duration {
+      display: inline;
+    }
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: every border (forced to
+     ButtonText/CanvasText), the focus ring (an outline, from base.css),
+     button text, the underlines, and SVG strokes set to currentColor (the
+     close glyph). What it takes away: author background-colors are forced
+     with only alpha kept — and in this component backgrounds ARE the
+     drawing. The transport glyph, the meter bars, the scrub fill, and the
+     thumb are all painted with background-color, so each is restated in
+     explicit system colours, which forcing honours. State survives on the
+     same two channels as ever: shape (glyph geometry, bar profile, fill
+     length) plus a system tone (Highlight for "live", CanvasText/ButtonText
+     for the rest). The card's playing-border weight cue collapses to
+     CanvasText both ways and is allowed to: it was the third statement of a
+     twice-stated fact.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    /* The disc's accent fill is forced away; the border becomes the
+       control's boundary. */
+    .blocks-narration__play {
+      border: var(--blocks-hairline, 1px) solid ButtonText;
+    }
+
+    /* The glyph is drawn with background-color and would vanish entirely. */
+    .blocks-narration__transport-half {
+      background-color: ButtonText;
+    }
+
+    .blocks-narration__meter span {
+      background-color: CanvasText;
+    }
+
+    /* Sounding keeps a tone channel: Highlight is guaranteed distinct from
+       CanvasText. Waiting is deliberately CanvasText — its level-unison
+       shape is its cue, exactly as in the reduced-motion case. Order
+       matters within this block only for the (impossible) co-set case;
+       both rules sit at (0,2,2). */
+    blocks-narration[data-sounding] .blocks-narration__meter span {
+      background-color: Highlight;
+    }
+
+    blocks-narration[data-waiting] .blocks-narration__meter span {
+      background-color: CanvasText;
+    }
+
+    /*
+      forced-color-adjust: none, because forcing neutralises non-url()
+      background-image to `none` regardless of the colours inside it — the
+      system-colour exemption covers the forced COLOR properties, never the
+      image neutralisation — so without the opt-out the dotted rail (the
+      scrubber's only track) vanishes entirely in WHCM and the gradient
+      redeclared here never paints. CanvasText still resolves against the
+      forced palette, so the opt-out surrenders nothing: the only paint on
+      this element is the gradient, in a system colour. The hover/focus
+      brightening rules above also write this background-image at higher
+      specificity, so both are restated below (same specificity, later in
+      the file, so they win in forced mode) — the affordance collapses to
+      the plain rail, which is fine: it was an affordance, never a state.
+      Kept as two separate rules, not a comma list, for the same :has()
+      parser reason as the originals.
+    */
+    .blocks-narration__scrub-rail {
+      forced-color-adjust: none;
+      background-image: radial-gradient(circle at center, CanvasText 0.5px, transparent 0.6px);
+    }
+
+    .blocks-narration__scrub:hover .blocks-narration__scrub-rail {
+      background-image: radial-gradient(circle at center, CanvasText 0.5px, transparent 0.6px);
+    }
+
+    .blocks-narration__scrub:has(.blocks-narration__scrubber:focus-visible)
+      .blocks-narration__scrub-rail {
+      background-image: radial-gradient(circle at center, CanvasText 0.5px, transparent 0.6px);
+    }
+
+    .blocks-narration__scrub-fill {
+      background-color: Highlight;
+    }
+
+    .blocks-narration__scrubber::-webkit-slider-thumb {
+      background-color: ButtonText;
+      border-color: Canvas;
+    }
+
+    .blocks-narration__scrubber::-moz-range-thumb {
+      background-color: ButtonText;
+      border-color: Canvas;
+    }
+
+    .blocks-narration__mini-ring-track {
+      stroke: CanvasText;
+    }
+
+    .blocks-narration__mini-ring-fill {
+      stroke: Highlight;
+    }
+
+    /* The core's raised fill forces to Canvas anyway; the explicit border
+       keeps a boundary inside the ring, and the two core tones restate the
+       sounding pair in system colours. */
+    .blocks-narration__mini-core {
+      border: var(--blocks-hairline, 1px) solid ButtonText;
+      background-color: Canvas;
+      color: ButtonText;
+    }
+
+    blocks-narration[data-sounding] .blocks-narration__mini-core {
+      color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,244 @@
+---
+/*
+  blocks — narration, Astro skin: the article, read aloud.
+
+  WHAT THIS RENDERS IS A WORKING PLAYER, not a placeholder for one. The
+  served HTML is a bordered card holding the narration's visible title (and
+  optional badge, duration, attribution) over a native
+  <audio controls preload="metadata"> that plays, pauses, and seeks with no
+  JavaScript at all, with a plain link to the file inside the element for
+  user agents that cannot play it. This inverts the source component this
+  skin was ported from, which server-rendered inert controls and made every
+  reader wait for a Svelte island to hydrate: here the runtime
+  (@blocks-md/core/behaviors/narration, brought in by the <script> below)
+  REPLACES working controls with richer ones — level meter, spoken-word
+  scrubber, speed cycling, the floating mini control — and removes the
+  native `controls` attribute only after its replacements are wired
+  (conventions §1). If the script never arrives, the reader keeps a player.
+
+  NOTHING VENDOR-SHAPED IS BAKED IN. The source hardcoded an "AI narrated"
+  badge and an ElevenLabs attribution link; both are optional props here,
+  rendered as served HTML this skin owns — human-narrated audio is real, and
+  a component kit does not get to put a vendor's name in someone's article.
+
+  preload="metadata": the duration fetch starts at parse time, before any
+  script loads, and the behaviour seeds itself from the element on attach —
+  so on a warm connection the enhanced scrubber is live the frame it
+  appears.
+
+  LOCALIZATION. Every behaviour string is overridable through the `strings`
+  prop, which this skin both serializes onto the element (JSON attribute)
+  and uses directly for the four SERVED strings it renders itself: the
+  transcript-relationship line, the fallback link inside <audio>, the
+  print-only URL label, and the attribution link's new-tab note. Pass
+  `strings={{ transcriptNote: "" }}` to remove the transcript line
+  entirely (it is a default, not a mandate). The strings surface is flat
+  templates, documented in docs/components/narration.md.
+
+  THE TRANSCRIPT LINE deserves its sentence: the narration IS the article
+  read aloud, so the page is its own transcript — but nothing in the source
+  ever STATED that relationship, which is what WCAG 1.2.1 actually asks
+  for. One visually hidden line closes the loop; leave it in unless the
+  audio is not a reading of the page.
+
+  All interactive logic lives in @blocks-md/core (behaviors/narration.ts) so
+  accessibility fixes reach this skin as versioned npm updates (conventions
+  §7). This file is deliberately thin: served HTML + guards + one import.
+*/
+
+import type { NarrationStrings } from "@blocks-md/core/behaviors/narration";
+import { mergeNarrationStrings } from "@blocks-md/core/behaviors/narration";
+import { assertNarrationProps } from "./guards";
+
+import "./narration.css";
+
+interface Props {
+  /** The audio file — any HTTPS or site-relative URL a browser can stream.
+      Plain <audio src>, no fetch, no SDK, no signing. */
+  src: string;
+  /**
+   * The player's name, visible and load-bearing: it labels the served
+   * native player, names the enhanced region, titles the lock-screen card,
+   * and captions the floating control. An audio file with no title is an
+   * unlabelled control for a screen reader user, so the guard refuses a
+   * blank one at build time.
+   */
+  title: string;
+  /** Display-only "M:SS" shown until real metadata arrives (the player
+      reads true duration off the media element, so a stale value
+      self-corrects). Malformed values fail the build. */
+  duration?: string;
+  /** Optional short label above the title ("AI narrated", "Audio
+      version"). No default — nothing about how the audio was made is
+      assumed. */
+  badge?: string;
+  /** Optional credit link rendered under the controls ({ label, href }).
+      Replaces the source's hardcoded vendor link with author-owned HTML. */
+  attribution?: { label: string; href: string };
+  /** Opt-in position memory: localStorage keyed by the audio URL, restored
+      when the saved position is more than 5s from the end, cleared when the
+      narration ends. Private-mode storage failures are swallowed. */
+  persist?: boolean;
+  /** The speed cycle, in order. Default [0.75, 1, 1.5, 2] — sub-1x stays
+      reachable without configuration (processing-disability listeners). */
+  speeds?: number[];
+  /** Optional Media Session artwork URL for lock screens; the title is sent
+      regardless whenever the API exists. */
+  artwork?: string;
+  /** Overrides for any behaviour or served string (English defaults). Flat
+      templates only — the full surface is in the component doc. */
+  strings?: Partial<NarrationStrings>;
+  class?: string;
+}
+
+const {
+  src,
+  title,
+  duration,
+  badge,
+  attribution,
+  persist = false,
+  speeds,
+  artwork,
+  strings,
+  class: className,
+}: Props = Astro.props;
+
+assertNarrationProps({ src, title, duration, badge, speeds, attribution, artwork });
+
+/* The served strings this skin renders itself; everything else reaches the
+   behaviour through the JSON attribute below. mergeNarrationStrings, not a
+   spread: Partial<NarrationStrings> permits explicit undefined values (the
+   natural product of conditional object building), and a spread would let
+   `{ fallbackLink: undefined }` clobber the default and render the served
+   <audio> fallback as a link with no text — the exact hazard the
+   behaviour's own resolver defends against, defended here with the same
+   helper. */
+const text: NarrationStrings = mergeNarrationStrings(strings);
+
+/* Unique per instance so two players on one page never collide on the
+   aria-labelledby target. The behaviour reuses this id when it names the
+   enhanced region. */
+const uid = `blocks-narration-${Math.random().toString(36).slice(2, 8)}`;
+const titleId = `${uid}-title`;
+
+const speedsAttr = speeds === undefined ? undefined : JSON.stringify(speeds);
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+---
+
+{
+  /*
+    A custom element, and for the same reason as <blocks-tabs>: a
+    view-transition router swaps the body without re-running module scripts,
+    and connectedCallback fires on whatever the swap inserted, every time.
+    Its disconnectedCallback additionally restores THIS served markup —
+    controls attribute included — so an element a router moves passes
+    through served-complete and re-enhances cleanly.
+
+    The `title` is document text inside the card, never an attribute on this
+    element: a `title` attribute here would be a browser tooltip, and an
+    aria-label would name a roleless wrapper while dodging translation
+    (conventions §5). The behaviour reads the visible text.
+
+    `persist` is PRESENCE-gated, like every HTML boolean attribute: the
+    behaviour reads hasAttribute("persist"), so the hand-written form opts in
+    by writing the bare attribute. Astro only omits `false` for attributes on
+    its known-boolean list, and `persist` is custom — `persist={persist}`
+    would serialize persist="false" and silently opt EVERY player in. Hence
+    the ternary: the attribute exists exactly when the prop is true.
+  */
+}
+<blocks-narration
+  class:list={["blocks-narration", className]}
+  data-blocks-part="narration"
+  persist={persist ? true : undefined}
+  speeds={speedsAttr}
+  artwork={artwork}
+  strings={stringsAttr}
+>
+  <div class="blocks-narration__card" data-blocks-part="narration-card">
+    <p class="blocks-narration__head" data-blocks-part="narration-head">
+      {badge && <span class="blocks-narration__badge" data-blocks-part="narration-badge">{badge}</span>}
+      <span class="blocks-narration__title" data-blocks-part="narration-title" id={titleId}>{title}</span>
+      {
+        duration && (
+          <span class="blocks-narration__duration" data-blocks-part="narration-duration">
+            {duration}
+          </span>
+        )
+      }
+    </p>
+
+    {
+      /*
+        The substrate. The runtime builds the rich player AROUND this exact
+        node and never replaces it — every play/pause/seek in both states
+        goes through this one element, so there is no handoff moment where
+        position or buffered data is lost. aria-labelledby names the native
+        player with the visible title above it; the link inside is fallback
+        content for user agents without audio support (and the reason a
+        copy-pasted page with no CSS still offers the file).
+      */
+    }
+    <audio
+      class="blocks-narration__audio"
+      data-blocks-part="narration-audio"
+      controls
+      preload="metadata"
+      src={src}
+      aria-labelledby={titleId}
+    >
+      <a href={src}>{text.fallbackLink}</a>
+    </audio>
+
+    {
+      attribution && (
+        <p class="blocks-narration__attribution" data-blocks-part="narration-attribution">
+          <a href={attribution.href} target="_blank" rel="noopener noreferrer">
+            {attribution.label}
+            <span class="blocks-visually-hidden">{text.newTabNote}</span>
+          </a>
+        </p>
+      )
+    }
+
+    {
+      /*
+        Print-only: paper cannot press play, so the printed card is title +
+        badge + attribution + this line — the URL in plain text. Hidden on
+        screen by the stylesheet's medium gate (not by script, not by
+        [hidden]), shown by its print block.
+      */
+    }
+    <p class="blocks-narration__print" data-blocks-part="narration-print">
+      {text.printLabel} {src}
+    </p>
+
+    {
+      /*
+        The WCAG 1.2.1 relationship the source never stated: the page is the
+        narration's transcript. Visually hidden, real document text, removed
+        by passing strings={{ transcriptNote: "" }} when the audio is not a
+        reading of this page.
+      */
+    }
+    {
+      text.transcriptNote !== "" && (
+        <p class="blocks-visually-hidden" data-blocks-part="narration-transcript">
+          {text.transcriptNote}
+        </p>
+      )
+    }
+  </div>
+</blocks-narration>
+
+<script>
+  /* Astro hoists and bundles this once per page however many players render,
+     and not at all on a page that renders none. Bare import: the module's
+     entire point is the customElements.define side effect, which is why it
+     is listed in @blocks-md/core's `sideEffects` (DECISIONS.md entry 9) —
+     an optimizing bundler would otherwise drop it and every player would
+     ship served-only with no error anywhere. */
+  import "@blocks-md/core/behaviors/narration";
+</script>

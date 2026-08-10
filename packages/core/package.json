@@ -10,7 +10,8 @@
   ],
   "sideEffects": [
     "**/*.css",
-    "./src/behaviors/tabs.ts"
+    "./src/behaviors/tabs.ts",
+    "./src/behaviors/narration.ts"
   ],
   "exports": {
     "./styles/blocks.css": "./src/styles/blocks.css",

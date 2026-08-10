@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "narration",
+  "type": "registry:component",
+  "title": "Narration",
+  "description": "An article-narration audio player that is served as a WORKING native <audio controls> under a visible title, then upgraded in place by the @blocks-md/core runtime: play/pause with a morphing glyph, an honest five-bar level meter (animates only while audio is audibly moving; buffering is a derived state revealed after 400ms), a native-range scrubber speaking positions in words (aria-valuetext), configurable speed cycling defaulting to [0.75, 1, 1.5, 2], a global space shortcut armed only after first play, multi-player coordination, failure recovery with in-place retry, and a dismissible top-layer floating mini control (progress ring, 15s skip-back) that appears only after the reader starts playback AND scrolls the card off the top. Opt-in Media Session metadata and localStorage position persistence. One disciplined polite live region; every string overridable; no vendor badge or attribution baked in (both are optional props). Build guards enforce the all-or-nothing naming rule: an audio file with no title is an unlabelled control for a screen reader user.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/narration/Narration.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/narration/Narration.astro"
+    },
+    {
+      "path": "registry/src/astro/narration/narration.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/narration/narration.css"
+    },
+    {
+      "path": "registry/src/astro/narration/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/narration/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order narration.css relies on. Render <Narration src=\"…\" title=\"…\" /> where the player belongs; both props are required and build-guarded. For content collections, keep audioUrl/audioTitle/audioDuration as loose optional frontmatter and narrow with narrationFromFrontmatter(entry.data, '<path shown in errors>') from guards.ts — it enforces the all-or-nothing naming rule and returns props or null. Pages that hand-write <blocks-narration> in plain markdown must add the runtime once: <script>import \"@blocks-md/core/behaviors/narration\";</script>. Strings default to English; pass strings={{ … }} to localize (full surface in docs/components/narration.md). Do not set autoplay, and never remove the served controls attribute yourself — the runtime does that only after its replacement controls are wired."
+}

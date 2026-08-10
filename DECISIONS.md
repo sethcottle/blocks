@@ -195,3 +195,159 @@ build: `dist/tabs/index.html` must reference a module script.
 
 Must not quietly undo: collapsing `sideEffects` back to the CSS glob alone,
 or adding a new custom-element behavior without extending the list.
+
+## 10. narration: vanilla port over a served-working native player (2026-08-10)
+
+The flagship. The seth-future AudioPlayer (~1,650 lines of Svelte 5 runes,
+the site's only hydrated island) was ported to a kit-native vanilla-TS custom
+element, `<blocks-narration>` (packages/core/src/behaviors/narration.ts +
+registry/src/astro/narration/), not compiled from Svelte and not shadow DOM:
+
+- **Why vanilla, not the Svelte custom-element compile the audit floated:**
+  the kit contract (conventions §7) is framework-neutral behaviors in core so
+  a11y fixes ship as versioned npm updates to every skin; a compiled Svelte
+  element would put a framework runtime inside core and keep the logic in a
+  dialect the other planned skins cannot share. The state machine already
+  hung entirely off HTMLAudioElement events, so the port loses nothing the
+  events did not already own.
+- **Why light DOM, not shadow:** the served substrate must be author-visible
+  HTML (guards read it, themers select it, `data-blocks-part` stamps it), the
+  kit's layered stylesheets must reach every part without piercing, and the
+  moved served head keeps its place in the document's translation/find-in-
+  page surface. Shadow DOM would buy encapsulation the token contract
+  explicitly does not want.
+- **The architecture inversion (the port's one deliberate divergence):** the
+  source SSR'd inert controls that waited for hydration; the kit serves a
+  WORKING `<audio controls preload="metadata">` under a visible title with a
+  fallback link inside, and the behavior builds the rich UI around that SAME
+  node, removing `controls` only after every replacement control is wired,
+  then setting `data-blocks-ready` (conventions §1). disconnectedCallback
+  restores the served arrangement wholesale (controls back, built nodes out,
+  moved head returned), so router swaps pass through served-complete.
+- **Ported verbatim** (the crown-jewel disciplines): playing-as-intent vs
+  sounding-as-fact with waiting always DERIVED and revealed only after
+  400ms; the single polite live region with focus suppression, sound-gated
+  "Playing" under aria-busy, silent yielding between rival players, and
+  "Narration ended" replacing "Paused"; spoken-word aria-valuetext patched
+  only on whole-second changes; the space shortcut (armed by first play, one
+  window-registry-owned document listener, composedPath veto, describedby
+  hint); the intent-gated FAB (started AND boundingClientRect.top < 0 —
+  scrolled out the TOP, not merely off-screen) as popover="manual" with a
+  fixed fallback and stays-while-focused; CSSOM-piped progress; failure
+  latch + in-place retry + auto-recovery on canplay; syncFromElement.
+- **Added over the source** (the audit's gap list): a labelled close button
+  and in-FAB Escape dismissal (hidden until the next explicit play; the
+  source's manual popover was undismissable — a low-vision zoom user could
+  not get rid of it), a 15s skip-back on the FAB, opt-in Media Session
+  metadata/handlers (default-on when the API exists — title always, artwork
+  by attribute), opt-in localStorage position persistence (`persist`
+  attribute; restore only when saved < duration − 5s; cleared on ended;
+  every storage touch wrapped for private-mode throws), a configurable
+  `speeds` surface **defaulting to [0.75, 1, 1.5, 2]** so sub-1x is
+  reachable without configuration (processing-disability listeners; the
+  source's floor was 1x), a full strings surface with zero baked vendor text
+  (badge and attribution became optional served-HTML props — the hardcoded
+  "AI narrated" badge and ElevenLabs link did not port), and the visually
+  hidden transcript-relationship line (WCAG 1.2.1).
+- **The meter's reduced-motion landmines were dissolved, not ported:** the
+  kit bans component reduced-motion queries and raw durations, so every
+  loop composes its timing from `--blocks-narration-meter-beat` (defaulting
+  to `--blocks-dur-slower`) via calc multipliers. tokens.css collapses the
+  beat to 0s, a zero iteration duration makes the active duration zero even
+  × infinite (Web Animations timing model), the loops contribute nothing,
+  and each state's static declarations — designed to stay legible
+  motionless — show through. The source's two documented specificity traps
+  (the waiting-state source-order tie, the `:nth-child(n)` patch) ceased to
+  exist: without Svelte's scoping class the waiting rule wins by plain
+  specificity, (0,2,2) over (0,2,1), recorded in narration.css.
+- Contrast ratios were re-measured against kit tokens (they match the
+  source palette) plus two new derivations recorded in narration.css:
+  ink-on-accent 2.16:1/2.07:1 (why the scrubber thumb carries a raised-
+  plane ring) and the disabled pair 3.47:1/3.29:1 (exempt, recorded).
+
+Must not quietly undo: the FAB's intent gate (started AND exited-top — an
+appear-on-scroll-alone "simplification" reverts the innovation); the
+announcement discipline (any new announcement must clear the same bar:
+inaudible to the reader, true at the moment it is spoken); the
+sounding/playing split (hanging the meter or "Playing" back on intent
+re-creates the silent-animation bug the source fixed); sub-1x in the default
+speeds; removing `controls` before the replacement UI is wired (or at all in
+served markup); the FAB's dismissability; and the served-restore in
+disconnectedCallback that makes re-enhancement after router moves possible.
+
+## 11. narration: hardenings from the adversarial review pass (2026-08-10)
+
+Fixes applied after three independent reviews of the narration port, each
+recorded here so a later pass reads them as decisions, not accidents:
+
+- **The `speeds` build guard now fails three more shapes**: no value at or
+  below 1 (sub-1x is the accessibility half of the feature — conventions §8
+  makes that a build error, not doc advice), duplicate values (the cycle
+  advances by `indexOf`, so a duplicate traps it at its first twin and
+  everything after becomes unreachable), and values outside [0.0625, 16]
+  (the playbackRate range engines support; the HTML spec permits a
+  NotSupportedError beyond it, and Chromium throws — a guard-passing value
+  must never produce a control that throws on click). The runtime's
+  parseSpeeds mirrors the bounds forgivingly (defaults + console note) and
+  dedupes; cycleSpeed wraps the assignment as belt-and-braces.
+- **The meter beat carries NO raw-duration fallback**
+  (`var(--blocks-dur-slower)`, nothing else): a 560ms literal would satisfy
+  partial adoption by animating five infinite loops at full speed for
+  reduced-motion users whenever tokens.css is absent. Without tokens the
+  animation shorthand is guaranteed-invalid and the meter degrades to its
+  static frames, which were designed to stay legible — the safer failure.
+- **The forced-colors scrub rail opts out of forcing**
+  (`forced-color-adjust: none`): forcing neutralises non-url()
+  background-image to `none` regardless of the colours inside it, so the
+  restated CanvasText gradient never painted and WHCM lost the scrubber's
+  track entirely. CanvasText still resolves against the forced palette, so
+  the opt-out surrenders nothing; the hover/focus rail variants are
+  restated in the same block so the affordance cannot leak author colours.
+- **The FAB is never hidden out from under keyboard focus**: update() walks
+  focus out (preventScroll) whenever the mini closes while containing
+  document.activeElement — the failure latch was the one path that hid it
+  focus-blind, dropping a keyboard user to <body> exactly as the failure
+  note appeared off-screen. Target: the inline play button, except on the
+  failure path, where that button is disabled (unfocusable) by the same
+  pass — there the retry button takes focus, which is also the action the
+  failure asks for.
+- **The mini play button keeps the source's `title` tooltip** (the
+  narration's title): on a multi-player page it is the only channel a
+  sighted pointer user has for which narration the FAB drives. Supplemental
+  to the hidden-span accessible name, never a substitute — this is not the
+  root-element `title` the doc's anti-pattern forbids.
+- **Seeking to 0:00 clears a persisted position** instead of silently
+  preserving the previous save: parking at the start is a deliberate reset,
+  and restoring the abandoned position next visit overrides the reader.
+- **String layers merge through one exported helper**
+  (`mergeNarrationStrings`), used by both the behaviour and the Astro skin:
+  a plain spread lets an explicit-undefined entry (legal under
+  Partial<NarrationStrings>) clobber a default and render the served
+  fallback link with no text.
+
+Must not quietly undo: any of the three speeds guard rules; re-adding a
+duration literal to the meter beat; removing the rail's forced-color-adjust
+opt-out; hiding the mini while it holds focus; reverting the skin to a
+spread merge.
+
+## 12. narration skin: `persist` is presence-gated — omit it when false (2026-08-10)
+
+Found while integrating the narration demo page: the built playground HTML
+carried `persist="false"` on every player that had NOT opted in. The
+behavior reads `hasAttribute("persist")` — correctly, per HTML
+boolean-attribute semantics (`hidden="false"` hides) and the doc's "opt-in
+via the `persist` attribute", which is also how the hand-written form opts
+in (`<blocks-narration persist>`). But Astro omits `false` only for
+attributes on its known-HTML-boolean list, and `persist` is custom, so the
+skin's `persist={persist}` serialized the string "false" and silently
+opted every skin-rendered player into position persistence. The skin now
+renders `persist={persist ? true : undefined}`: the attribute exists
+exactly when the prop is true. Verified in the rebuilt playground: the
+attribute appears on the one opted-in hero and on no other instance.
+
+Must not quietly undo: reverting the ternary to `persist={persist}` (it
+reads cleaner and reintroduces the bug byte-for-byte), or "fixing" this in
+the behavior by parsing the attribute's value instead — a
+`persist="false"`-means-off rule would fork the platform's boolean
+attribute contract that the hand-written path and the rest of the kit rely
+on.

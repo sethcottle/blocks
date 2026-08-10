@@ -1,0 +1,223 @@
+---
+/*
+  Narration demo — exercises:
+
+  - the default player: served as a WORKING native <audio controls> under a
+    visible title, upgraded in place (play/pause morph, level meter, spoken
+    scrubber, speed pill) — plus the intent-gated floating mini control,
+    which needs BOTH a started playback and the card scrolled out the top,
+    hence the long-scroll section directly below the first player
+  - two players on one page: rival yielding (starting one pauses the other,
+    silently), the single shared space listener owned by whichever player
+    was started last, and per-instance ids/labels
+  - the opt-in surfaces spread the way a real site would use them: the hero
+    carries badge, duration scaffold, and persist (reload mid-listen to see
+    the restore; park the scrubber at 0:00 to see the deliberate forget);
+    the second player carries attribution and deliberately NO persist, so a
+    reload proves position memory is per-instance; the third a custom speed
+    cycle (which must keep a value at or below 1 — the build guard refuses
+    a fast-only cycle); Media Session artwork left off on purpose
+  - the strings surface: transcriptNote removed via strings={{ …: "" }},
+    honestly — this demo audio is NOT a reading of this page, which is
+    exactly the case the override exists for
+  - the hand-written `.md` authoring form — the copy block from the
+    component doc — upgraded by the same runtime the skins already loaded
+  - failure and recovery: a src that 404s, latching the failure note with
+    its in-place retry and direct link
+  - the served state: with JavaScript disabled every card above is a titled,
+    fully working native audio player — nothing hidden, nothing to recover
+
+  Verification hooks (AGENTS.md): keyboard-only (tab through the card, then
+  play + scroll and tab into the FAB: close → speed → skip → play), the
+  announcement flow (one polite region; "Playing" only when sound starts),
+  reduced motion (meter loops stop, static frames still tell the three
+  states apart), print (title + URL line, no controls), forced colors
+  (dotted rail, Highlight fill/ring survive), JS disabled (native players).
+
+  DECISIONS entry 9's regression check runs against this page: narration.ts
+  is consumed by bare import for its customElements.define side effect, so
+  the built dist/narration/index.html MUST reference a module script — if it
+  does not, the bundler dropped the behaviour and every player below shipped
+  served-only with no error anywhere.
+*/
+
+import Narration from "../../../../registry/src/astro/narration/Narration.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Narration"
+  lede="An audio player that is served working — a native <audio controls> under a visible title — and upgraded in place: level meter, spoken-word scrubber, speed cycling, and a floating mini control gated on reader intent."
+>
+  <section class="demo-section" aria-labelledby="default-heading">
+    <h2 id="default-heading">The default player</h2>
+    <p class="demo-note">
+      Press play, then keep reading past the long section below: once the card leaves through
+      the <em>top</em> of the viewport the floating mini control appears (started AND
+      scrolled-past — intent, twice over; it never shows unprompted, and never merely because
+      the card is below the fold). Once started, <kbd>Space</kbd> plays and pauses from
+      anywhere on the page outside fields and controls. The meter animates only while audio is
+      audibly moving — a stalled stream stops it, and buffering is only admitted after 400ms.
+      This hero also carries two opt-ins: the badge — the audio is synthesized, and that claim
+      is the author's to make per instance, never the kit's to assume — and{" "}
+      <code>persist</code>: listen for a few seconds, reload, and it resumes where you left
+      off (seek back to 0:00 and leave, and it forgets, as a deliberate reset should).
+    </p>
+    <Narration
+      src="/narration-demo.m4a"
+      title="About this player"
+      duration="0:42"
+      badge="Synthesized narration"
+      persist
+      strings={{ transcriptNote: "" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="scroll-heading">
+    <h2 id="scroll-heading">Scroll room for the floating control</h2>
+    <p class="demo-note">
+      This section exists to be scrolled past. Start the player above first — the gate needs
+      both halves.
+    </p>
+    <p>
+      The floating control's gate is the component's one real innovation, so the demo gives it
+      an honest test bed: enough prose that the card genuinely leaves the viewport the way it
+      would in an article. Scrolling down before pressing play shows the negative case —
+      nothing floats, because a duplicate of a control the reader never touched is clutter,
+      not convenience.
+    </p>
+    <p>
+      With the control on screen, <kbd>Tab</kbd> into it: the close button is deliberately the
+      first stop (leaving must never be the hard part), then the speed pill, the 15-second
+      skip-back, and the 52px play disc with its progress ring. While any of those holds
+      focus, scrolling back up cannot pull the control out from under the keyboard —
+      it stays until focus leaves. <kbd>Escape</kbd> inside it dismisses, returns focus to the
+      inline play button without yanking the viewport, and keeps the control hidden until the
+      next explicit play. Hovering the play disc names which narration it controls — the same
+      fact assistive technology gets from the group's label.
+    </p>
+    <p>
+      The scrubber under the title is a native range input whose accessible value speaks in
+      words — "12 seconds of 42 seconds", patched only when the whole second changes — because
+      a screen reader reads "0:12" as "zero twelve", and that is not a duration. Arrows move
+      five seconds, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> thirty, <kbd>Home</kbd>/<kbd>End</kbd>{" "}
+      jump to the ends natively.
+    </p>
+    <p>
+      Everything above this line was true before any script loaded, minus the enhancements:
+      the served document is a bordered card with a visible title over the platform's own
+      audio controls. The runtime removes the native <code>controls</code> attribute only
+      after every replacement control is built and wired, so there is no moment — slow
+      network, blocked script, broken extension — in which the reader holds less than a
+      working player.
+    </p>
+    <p>
+      One more paragraph of runway, so the test works on tall viewports too: the intersection
+      observer flips the gate when the card's bounding rect exits negative — scrolled past,
+      not merely off-screen — and the popover renders in the browser's top layer, above every
+      stacking context this page could construct, with a fixed-position fallback where the
+      Popover API is absent.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="pair-heading">
+    <h2 id="pair-heading">Two players, one page — and the remaining opt-ins</h2>
+    <p class="demo-note">
+      Start one, then the other: the first yields silently (the reader hears the player they
+      operated; the rival going quiet is implied, so it is never announced). The space
+      shortcut always drives whichever player was started last, and the floating control
+      follows the same ownership. This instance carries the attribution opt-in and
+      deliberately <em>no</em> <code>persist</code>: reload mid-listen and only the hero
+      resumes — position memory is per-instance and opt-in, never ambient.
+    </p>
+    <Narration
+      src="/narration-demo.m4a"
+      title="Second player: attribution, no persistence"
+      duration="0:42"
+      attribution={{ label: "Produced for the blocks playground", href: "https://blocks.md" }}
+      strings={{ transcriptNote: "" }}
+    />
+    <p class="demo-note">
+      A third player with a custom speed cycle — <code>[0.5, 1, 1.25, 1.5, 2]</code>. The
+      build guard refuses a cycle with no value at or below 1×: sub-1x is the accessibility
+      half of the feature (listeners with processing disabilities need slower-than-recorded
+      speech more than anyone needs 2×), and it also refuses duplicates (the cycle advances by
+      position, so a duplicate traps it) and values outside the playbackRate range engines
+      support. The speed pill's accessible name announces the speed activation switches{" "}
+      <em>to</em>, so cycling is never a surprise.
+    </p>
+    <Narration
+      src="/narration-demo.m4a"
+      title="Third player: a custom speed cycle"
+      duration="0:42"
+      speeds={[0.5, 1, 1.25, 1.5, 2]}
+      strings={{ transcriptNote: "" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="handwritten-heading">
+    <h2 id="handwritten-heading">The hand-written form</h2>
+    <p class="demo-note">
+      Plain <code>.md</code> content has no components, so it hand-writes the served HTML —
+      the copy block from the component doc. The runtime cannot tell the authoring paths
+      apart: same element, same classes. (On a page with no skin-rendered player, the template
+      adds <code>import "@blocks-md/core/behaviors/narration"</code> once; here the skins
+      above have already loaded it.)
+    </p>
+    <blocks-narration class="blocks-narration" data-blocks-part="narration">
+      <div class="blocks-narration__card" data-blocks-part="narration-card">
+        <p class="blocks-narration__head" data-blocks-part="narration-head">
+          <span
+            class="blocks-narration__title"
+            data-blocks-part="narration-title"
+            id="narration-handwritten-title">Hand-written player, same runtime</span
+          >
+          <span class="blocks-narration__duration" data-blocks-part="narration-duration">0:42</span>
+        </p>
+        <audio
+          class="blocks-narration__audio"
+          data-blocks-part="narration-audio"
+          controls
+          preload="metadata"
+          src="/narration-demo.m4a"
+          aria-labelledby="narration-handwritten-title"
+        >
+          <a href="/narration-demo.m4a">Download the narration audio file</a>
+        </audio>
+        <p class="blocks-narration__print" data-blocks-part="narration-print">
+          Narration audio: /narration-demo.m4a
+        </p>
+      </div>
+    </blocks-narration>
+  </section>
+
+  <section class="demo-section" aria-labelledby="failure-heading">
+    <h2 id="failure-heading">Failure and recovery</h2>
+    <p class="demo-note">
+      This player's source 404s. The failure latches (announced politely, transport disabled),
+      and the note renders one sentence with two routes — an in-place "Try again"
+      (<code>audio.load()</code>) first, the direct file link second — because the usual cause
+      is a dropped request, and a failure has to be able to end: if a retry ever gets data,
+      <code>canplay</code> clears the latch and announces the recovery. The floating control
+      never appears for a failed player, and if focus is inside it when a mid-stream error
+      lands, focus is walked to the retry button rather than dropped — the inline play button
+      is disabled at that moment, and the retry is the action the failure asks for.
+    </p>
+    <Narration
+      src="/narration-missing.m4a"
+      title="A narration that cannot load"
+      strings={{ transcriptNote: "" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="served-heading">
+    <h2 id="served-heading">The served state</h2>
+    <p class="demo-note">
+      Disable JavaScript and reload: every card above is a titled native audio player that
+      plays, pauses, and seeks — the platform's own controls, keyboard support, and AT
+      wiring. Print preview shows title, badge, attribution, and the audio URL in plain text,
+      because paper cannot press play. Nothing on this page is hidden except under{" "}
+      <code>data-blocks-ready</code>, which only the attached runtime sets.
+    </p>
+  </section>
+</Demo>
