@@ -1,0 +1,110 @@
+---
+/*
+  The playground's front door: what the kit is, what each demo page proves,
+  and how to verify a component the way AGENTS.md asks. Descriptions below are
+  the agent-facing one-liners from each component's canonical doc
+  (docs/components/<name>.md), quoted rather than paraphrased so this page
+  cannot drift from the docs it links to.
+*/
+
+import Demo from "../layouts/Demo.astro";
+
+const components = [
+  {
+    href: "/disclosure/",
+    name: "Disclosure",
+    description:
+      "A zero-JavaScript expandable section built on native <details>/<summary> — the browser supplies keyboard, role, and state, and find-in-page opens closed blocks.",
+  },
+  {
+    href: "/callout/",
+    name: "Callout",
+    description:
+      "Static aside for long-form prose with three variants — note, warning, insight — each signalled by an inlined icon, a printed word, and a border weight, never by colour alone.",
+  },
+  {
+    href: "/tabs/",
+    name: "Tabs",
+    description:
+      "Progressive-enhancement tabs whose served HTML is a run of headed sections; the tablist is built at runtime from the panel headings, so tab/panel wiring bugs are structurally impossible.",
+  },
+  {
+    href: "/footnote-preview/",
+    name: "Footnote preview",
+    description:
+      "Upgrades the GFM footnotes remark-gfm already emits — renames each reference to an accessible “Footnote 1” and previews the note in a top-layer hover/focus panel; with JavaScript off the footnotes are plain working jump links.",
+  },
+];
+---
+
+<Demo
+  title="blocks playground"
+  lede="The development bench for blocks, the accessible component kit for the content layer — the components that live inside rendered markdown, not your app chrome."
+>
+  <section class="demo-section" aria-labelledby="invariant-heading">
+    <h2 id="invariant-heading">The one invariant every demo exercises</h2>
+    <p>
+      <strong>Served HTML is a complete document.</strong> Nothing on any page here is hidden
+      until a script has provably attached (it sets <code>data-blocks-ready</code>, the only
+      attribute the stylesheets hide under). Disable JavaScript and reload any demo: the
+      disclosure is a native <code>&lt;details&gt;</code>, the tab set is a run of headed
+      sections, the footnotes are plain working jump links, and the callout never had a script
+      to lose. That is the kit's product, not its fallback.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="components-heading">
+    <h2 id="components-heading">Component demos</h2>
+    <ul role="list" class="component-index">
+      {
+        components.map((component) => (
+          <li>
+            <h3>
+              <a href={component.href}>{component.name}</a>
+            </h3>
+            <p>{component.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="demo-section" aria-labelledby="verify-heading">
+    <h2 id="verify-heading">How to verify a component here</h2>
+    <p class="demo-note">
+      From AGENTS.md — build the playground, then exercise each of these on the demo page:
+    </p>
+    <ul>
+      <li>Keyboard-only operation (no pointer; watch for the focus ring at every stop)</li>
+      <li>Screen-reader announcement flow (and record results in the doc's support matrix)</li>
+      <li><code>prefers-reduced-motion</code> — travel disappears, state never does</li>
+      <li>Print preview — every panel visible, nothing the paper contradicts</li>
+      <li>Forced colors (Windows High Contrast) — states survive the palette swap</li>
+      <li>JavaScript disabled — the served page is the whole, correct document</li>
+    </ul>
+    <p class="demo-note">
+      Do not claim screen-reader support in the docs from a session here: the support matrix
+      says “not yet verified” until a human tests the named AT/browser pairing.
+    </p>
+  </section>
+</Demo>
+
+<style>
+  .component-index li + li {
+    margin-block-start: var(--blocks-space-6);
+  }
+
+  .component-index h3 {
+    margin: 0;
+    font-size: var(--blocks-fs-lede);
+    font-weight: var(--blocks-weight-semibold);
+    letter-spacing: var(--blocks-tracking-tight);
+  }
+
+  .component-index p {
+    max-width: var(--blocks-measure);
+    margin-block: var(--blocks-space-1) 0;
+    color: var(--blocks-ink-2);
+    font-size: var(--blocks-fs-body);
+  }
+</style>

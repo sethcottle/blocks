@@ -1,0 +1,425 @@
+/*
+  @blocks-md/core — design tokens.
+
+  Ported from the "Index at 110%" token system. Every ratio in this file was
+  computed with the WCAG 2.x relative-luminance formula — not estimated — and
+  re-verified during the port. Components consume tokens and never hard-code
+  a colour, a duration, or a font stack (conventions §2).
+
+  Everything is declared on :where(:root, .blocks) at zero specificity inside
+  @layer blocks.tokens, so any unlayered consumer declaration wins without
+  fighting. The .blocks class scope exists for pages that mount the kit
+  inside a root they do not own (a CMS shell, a third-party doc frame).
+
+  BREAKPOINTS — documented here because media and container queries cannot
+  read custom properties. The kit uses exactly four rem literals, restated at
+  each use in component CSS and marked with a trailing `bp` comment so a grep
+  finds every one when the set changes (conventions §2):
+
+    34rem — narrow floor: single column, tight gutters
+    46rem — the standard content column (matches --blocks-width-column)
+    64rem — room for a wide figure (--blocks-width-wide) plus gutters
+    76rem — full shell: content column plus a side rail
+*/
+
+@layer blocks.tokens {
+  :where(:root, .blocks) {
+    /* The kit default is "respect the OS". A consumer pins a theme by setting
+       `color-scheme: light` or `color-scheme: dark` on any ancestor — which
+       works identically for a data-theme attribute, Tailwind's .dark, or a
+       user toggle — and every light-dark() below follows. No selector-level
+       theme plumbing exists here, or may be added (conventions §2). */
+    color-scheme: light dark;
+
+    /* ======================================================================
+       TYPEFACES — three roles, two tiers, zero named webfonts.
+
+       Components ask for a role (--blocks-font-text); the consumer supplies
+       a face through the matching hook (--blocks-font-text-face) from
+       whatever font pipeline they run — one that emits metric-matched
+       fallbacks (Astro's Fonts API, next/font, Fontsource) keeps layout
+       shift at zero. Until a hook is set, each role falls through to a
+       system stack, and because there is then no webfont to swap in, there
+       is also no layout shift. The one shape this two-tier system can never
+       take is a hand-written @font-face without metric overrides, which is
+       the shape that actually causes CLS.
+
+       The generic family sits outside the var() so a broken hook value can
+       never leave the browser with no family at all.
+       ====================================================================== */
+
+    --blocks-font-display:
+      var(--blocks-font-display-face, Georgia, "Times New Roman", Times), serif;
+    --blocks-font-text:
+      var(--blocks-font-text-face, system-ui, -apple-system, "Segoe UI", Roboto), sans-serif;
+    --blocks-font-mono:
+      var(--blocks-font-mono-face, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas),
+      monospace;
+
+    /* ======================================================================
+       TYPE SCALE
+
+       Named by role, not by size, so a component asks for what it is rather
+       than how big it is. Every value is rem-based: the fluid steps keep a
+       rem term in the clamp() middle so text still responds to the browser's
+       font-size setting and still survives a 200% zoom (WCAG 1.4.4).
+       ====================================================================== */
+
+    --blocks-fs-micro: 0.6875rem; /* 11px. Uppercase tracked labels only, never prose. */
+    --blocks-fs-meta: 0.75rem; /* 12px. Years, counts, captions. */
+    --blocks-fs-small: 0.8125rem; /* 13px. Taglines, secondary rows. */
+    --blocks-fs-body: 0.9375rem; /* 15px. Catalog rows and UI default. */
+    --blocks-fs-prose: 1.0625rem; /* 17px. Long-form reading. */
+    --blocks-fs-lede: 1.25rem; /* 20px. Intro paragraph. */
+    --blocks-fs-title: clamp(1.375rem, 1.24rem + 0.66vw, 1.75rem);
+    --blocks-fs-display: clamp(1.875rem, 1.51rem + 1.83vw, 3rem);
+    --blocks-fs-hero: clamp(2.25rem, 1.55rem + 3.5vw, 4.25rem);
+
+    --blocks-lh-none: 1;
+    --blocks-lh-tight: 1.14; /* Hero and display. */
+    --blocks-lh-snug: 1.28; /* Titles, row names. */
+    --blocks-lh-normal: 1.5; /* UI, taglines. */
+    --blocks-lh-prose: 1.65; /* Body copy at --blocks-fs-prose. */
+
+    /* Optical tracking. Small type opens up, display type tightens. */
+    --blocks-tracking-micro: 0.075em;
+    --blocks-tracking-meta: 0.01em;
+    --blocks-tracking-normal: 0em;
+    --blocks-tracking-tight: -0.011em;
+    --blocks-tracking-display: -0.021em;
+
+    --blocks-weight-normal: 400;
+    --blocks-weight-medium: 500;
+    --blocks-weight-semibold: 600;
+
+    /* ======================================================================
+       SPACE. A 4px grid expressed in rem. The number is the grid step.
+       ====================================================================== */
+
+    --blocks-space-0: 0;
+    --blocks-space-1: 0.25rem;
+    --blocks-space-2: 0.5rem;
+    --blocks-space-3: 0.75rem;
+    --blocks-space-4: 1rem;
+    --blocks-space-5: 1.25rem;
+    --blocks-space-6: 1.5rem;
+    --blocks-space-8: 2rem;
+    --blocks-space-10: 2.5rem;
+    --blocks-space-12: 3rem;
+    --blocks-space-16: 4rem;
+    --blocks-space-20: 5rem;
+    --blocks-space-24: 6rem;
+    --blocks-space-32: 8rem;
+
+    /* ======================================================================
+       LAYOUT. Consumed by figures, captions, and anything that breaks out of
+       the reading column.
+       ====================================================================== */
+
+    --blocks-measure: 65ch; /* Prose line length. */
+    --blocks-width-column: 46rem; /* The standard content column. */
+    --blocks-width-wide: 60rem; /* Figures that earn a break-out. */
+    --blocks-gutter: clamp(1.25rem, 5vw, 2.5rem);
+
+    /*
+      THE WIDEST A CAPTION MAY RUN, and the only cap on one. A caption spans
+      the thing it captions — a <figcaption> is a block child of its <figure>
+      and fills it already — so this applies only to the single case where
+      filling is wrong: a full-bleed figure, where an uncapped caption becomes
+      a ~175-character line of small text.
+
+      Deliberately the column width and NOT --blocks-measure, and the ch unit
+      is why: ch resolves against the element's own font size, so 65ch on
+      13px caption text is ~533px while 65ch on 17px body text is ~697px — a
+      cap named after the reading column that comes up narrower than the
+      column, clipping captions under ordinary figures too. And nothing below
+      46rem works either: that is the widest tier a caption is asked to span
+      (a wide figure is min(--blocks-width-column, shell) at its narrowest),
+      so a smaller cap would clip captions that are supposed to span.
+    */
+    --blocks-measure-caption: var(--blocks-width-column);
+
+    --blocks-radius-0: 0;
+    --blocks-radius-1: 2px; /* Focus ring rounding, pills at small size. */
+    --blocks-radius-2: 4px;
+    --blocks-radius-3: 8px; /* Image corners, small stages. */
+    --blocks-radius-pill: 999px;
+
+    --blocks-hairline: 1px;
+
+    /* ======================================================================
+       MOTION
+
+       Durations and easings are separate tokens so a component can compose
+       them, plus three ready-made composites for the common cases.
+
+       Every token here is reassigned in the reduced-motion block at the end
+       of this file. Nothing else needs to know about that (conventions §3).
+       ====================================================================== */
+
+    --blocks-dur-instant: 60ms;
+    --blocks-dur-fast: 120ms;
+    --blocks-dur-base: 200ms;
+    --blocks-dur-slow: 320ms;
+    --blocks-dur-slower: 560ms;
+
+    --blocks-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --blocks-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --blocks-ease-linear: linear;
+
+    /* The one piece of 90s seasoning that is actually load-bearing. A
+       highlight that steps instead of easing reads like a printed index
+       being marked rather than a web page animating. Three frames is enough
+       to feel mechanical and few enough to stay under the perception
+       threshold. */
+    --blocks-ease-snap: steps(3, end);
+    --blocks-ease-snap-hard: steps(2, end);
+
+    /* Composites: `<duration> <easing>` pairs, ready for `transition:
+       <property> var(--blocks-transition-quick)`. --blocks-transition-snap
+       is the source system's --snap, renamed to sit in the composite
+       namespace. */
+    --blocks-transition-snap: var(--blocks-dur-fast) var(--blocks-ease-snap);
+    --blocks-transition-quick: var(--blocks-dur-fast) var(--blocks-ease-out);
+    --blocks-transition-base: var(--blocks-dur-base) var(--blocks-ease-out);
+
+    /* Multiply any decorative translate, scale, or rotate by this. Reduced
+       motion sets it to 0, which neutralises the transform while leaving
+       layout untouched, because the element never left the flow in the first
+       place. Exception per conventions §3: when a property IS the state (a
+       caret angle), the component exempts it explicitly and comments why —
+       reduced motion removes travel, never state.
+
+       JavaScript must not read this token: use prefersReducedMotion() from
+       behaviors/shared.ts — a live matchMedia check — and listen for
+       changes. */
+    --blocks-motion-scale: 1;
+
+    /* ======================================================================
+       COLOUR
+
+       Every colour is declared once with light-dark(): light value first,
+       dark second. The dark palette was the source system's unconditional
+       default and its light palette lived in a prefers-color-scheme block;
+       both are carried verbatim. `color-scheme: light dark` at the top of
+       this scope makes the OS preference the kit default; consumers pin a
+       theme with `color-scheme` on any ancestor (see the note there).
+
+       Ratios are text against the plane named. Two content planes exist and
+       no more: --blocks-bg-ground and --blocks-bg-raised. --blocks-bg-row is
+       the hover plane, measured too, because a highlight that quietly drops
+       text under 4.5:1 is a real failure.
+
+       HOW TO RE-MEASURE, and the one way this has already been got wrong.
+
+       Every ratio here is WCAG 2.x relative luminance computed on the sRGB
+       hex as written. Because these are literal hexes, the number and the
+       painted pixel cannot disagree, which is the entire reason the accents
+       are stored as hex rather than as an oklch() expression.
+
+       The trap is in deriving a new colour from an out-of-gamut oklch()
+       expression, and it is worse than it looks, because the two plausible
+       answers are both shipping. CSS Color 4 §13 gamut-maps by reducing
+       chroma at constant lightness; engines have instead shipped a plain
+       per-channel clamp, which changes lightness and hue as well and lands
+       on a different colour. Not a rounding difference: oklch(0.72 0.3 293)
+       clamps to #B466FF — 5.35:1 on the dark raised plane — and maps to
+       #AA8DFF — 6.78:1. Same declaration, 1.4 points apart, decided by the
+       engine. So compute BOTH and record the lower ratio; that is the only
+       number true for every reader. A single measurement, from either
+       method, is a claim about one engine dressed up as a fact about the
+       palette.
+       ====================================================================== */
+
+    /* The planes. The source system's --ground/--surface aliases collapsed
+       into the bg-* names; nothing consumed them separately. */
+    --blocks-bg-ground: light-dark(#fbfbfa, #0a0a0b);
+    --blocks-bg-raised: light-dark(#f1f1ee, #17171a);
+    /* Hover plane. Sits between ground and raised in dark, a shade off
+       raised in light, so a hover reads as a lift and stays quiet. */
+    --blocks-bg-row: light-dark(#f2f2ef, #131316);
+
+    /* Primary text.
+       light #16161a — ground 17.43:1 · raised 15.95:1 · row 16.09:1   AAA
+       dark  #ededef — ground 16.93:1 · raised 15.30:1 · row 15.86:1   AAA */
+    --blocks-ink: light-dark(#16161a, #ededef);
+
+    /* Secondary text.
+       light #3b3b42 — ground 10.73:1 · raised 9.82:1 · row 9.91:1   AAA
+       dark  #c7c7cc — ground 11.75:1 · raised 10.62:1 · row 11.01:1   AAA */
+    --blocks-ink-2: light-dark(#3b3b42, #c7c7cc);
+
+    /* Taglines, secondary prose. AAA on ground in both themes.
+       light #55555d — ground 7.13:1 · raised 6.53:1 · row 6.58:1
+       dark  #a1a1a6 — ground 7.69:1 · raised 6.95:1 · row 7.21:1 */
+    --blocks-ink-dim: light-dark(#55555d, #a1a1a6);
+
+    /* Smallest meta only. AA.
+       light #6b6b74 — ground 5.10:1 · raised 4.66:1 · row 4.70:1
+       dark  #82828a — ground 5.19:1 · raised 4.69:1 · row 4.86:1 */
+    --blocks-ink-faint: light-dark(#6b6b74, #82828a);
+
+    /* Non-informational lines. Hairline dividers and the dotted leader are
+       printed-index furniture: the row already states its meaning as text.
+       Exempt from text contrast because they carry none, and they must stay
+       that way (conventions §5: meaning always has a second channel — never
+       a line alone). Ratios against the ground plane:
+                                        light     dark
+       --blocks-rule                    1.24:1    1.31:1   hairline dividers
+       --blocks-rule-strong             1.47:1    1.58:1   emphasised divider
+       --blocks-leader                  1.73:1    1.75:1   dotted leader at rest
+       --blocks-leader-active           1.93:1    2.25:1   leader on hovered/focused row */
+    --blocks-rule: light-dark(#e3e3de, #26262a);
+    --blocks-rule-strong: light-dark(#d2d2cc, #33333a);
+    --blocks-leader: light-dark(#c2c2bc, #3a3a40);
+    --blocks-leader-active: light-dark(#b8b8b1, #4a4a52);
+
+    /* One chromatic value in the entire default palette. Both themes sit at
+       oklch hue 293, so light and dark are one colour at two lightnesses
+       rather than two colours that happen to co-exist. Dark holds the hue at
+       L 0.740 — the lightness where the largest in-gamut chroma at this hue
+       still clears 7:1 on the raised plane: lighter buys contrast the system
+       does not need and bleaches toward lavender; darker drops out of AAA.
+       Light is the same hue at L 0.450 with chroma 0.219 unchanged, so it is
+       the source violet made deeper, not a desaturated stand-in — deep
+       violet is what this hue has to become to clear contrast on a
+       near-white ground, expected rather than a compromise. Reads as printed
+       ink rather than a default web link, and stays quiet at the sizes it is
+       used: a status dot, a hover underline, a key light.
+       light #6123c0 — ground 8.08:1 · raised 7.39:1 · row 7.46:1   AAA, text-safe
+       dark  #af97ff — ground 8.19:1 · raised 7.41:1 · row 7.68:1   AAA, text-safe */
+    --blocks-accent: light-dark(#6123c0, #af97ff);
+
+    /* Text or icon on an accent fill: the ground hex against the accent hex.
+       light 8.08:1 · dark 8.19:1 */
+    --blocks-accent-on: var(--blocks-bg-ground);
+
+    /* Focus ring colour, consumed by base.css. Near black on light, near
+       white on dark; the non-text minimum is 3:1 (WCAG 1.4.11).
+       light #16161a — ground 17.43:1 · raised 15.95:1
+       dark  #ededef — ground 16.93:1 · raised 15.30:1 */
+    --blocks-focus: light-dark(#16161a, #ededef);
+
+    /* --blocks-ink on this plane: light 14.39:1 · dark 11.51:1. */
+    --blocks-selection-bg: light-dark(#e6e6df, #2e2e36);
+    --blocks-selection-fg: var(--blocks-ink);
+
+    /* Decorative affordance, no text-contrast claim owed. Core ships the
+       tokens only — scrollbar styling itself is page-level policy and
+       deliberately not part of base.css. */
+    --blocks-scrollbar-thumb: light-dark(#c8c8c2, #34343c);
+    --blocks-scrollbar-track: transparent;
+  }
+
+  /* ========================================================================
+     PER-INSTANCE ACCENT CONTRACT
+
+     Content sometimes carries its own brand colour — a project row, an
+     annotated screenshot, a link card. Measured against these planes, real
+     brand hexes fail outright: #4B00FA is 2.53:1 on the dark ground, #5A47D2
+     is 3.08:1, #D83933 is 3.88:1 on the raised plane. Painting a brand hex
+     straight onto anything meaningful is therefore never safe, and checking
+     each one by hand is a rule nobody will keep.
+
+     So the raw value is never used directly. Set --blocks-project-accent to
+     the brand colour AND add .blocks-accent-scope on the same element, then
+     read --blocks-project-accent-safe. It pins oklch lightness into a band
+     that guarantees legibility while preserving hue and chroma, so the
+     colour still reads as that product's colour:
+
+       <li class="blocks-accent-scope" style="--blocks-project-accent: #4b00fa">
+       li .dot { background: var(--blocks-project-accent-safe); }
+
+     The class is not decoration and not optional. A custom property's var()
+     references are substituted on the element that declares it, and
+     descendants inherit the already-substituted result: declaring the safe
+     derivation once on :root would bake in :root's accent and silently
+     ignore every per-element override. The class is what re-derives it at
+     the element that set the brand colour. Forgetting it is not a contrast
+     failure — the element just falls back to the global accent, which is
+     measured and safe. The same failure mode covers engines without
+     relative colour syntax: the @supports test states the exact shape used,
+     math function and light-dark() included, so a partial implementation
+     cannot pass the test and then produce an invalid value at
+     computed-value time.
+
+     The lightness pins, verified in the source system across its 23 brand
+     colours, on all three planes, in both themes, under BOTH gamut-mapping
+     behaviours (see the colour header above for why both):
+
+       dark  floor    max(l, 0.72)   worst 5.40:1  #4B00FA → clamp #837DFF,
+                                     on raised (the §13 map gives 6.79:1)
+       light ceiling  min(l, 0.50)   worst 4.82:1  #00B4D8 on raised
+                                     (the §13 map gives 4.96:1)
+
+     The ceiling is 0.50 and not 0.52: at 0.52 the worst case, #00B4D8,
+     lands at 4.47:1 on the light raised plane — a real AA failure — and
+     0.51 reaches only 4.65:1, leaving no room for the next brand colour.
+     0.50 clears AA on every plane of both themes with roughly a third of a
+     point in hand.
+
+     The source kept the pin as a per-theme --accent-project-l token;
+     light-dark() accepts only <color> values, so the per-theme min()/max()
+     cannot survive as its own token and is inlined into the derivation
+     below instead.
+     ======================================================================== */
+
+  :where(:root, .blocks) {
+    --blocks-project-accent: var(--blocks-accent);
+    --blocks-project-accent-safe: var(--blocks-accent);
+  }
+
+  @supports (
+      color: light-dark(oklch(from #fff min(l, 0.5) c h), oklch(from #fff max(l, 0.72) c h))
+    ) {
+    :where(.blocks-accent-scope) {
+      --blocks-project-accent-safe: light-dark(
+        oklch(from var(--blocks-project-accent) min(l, 0.5) c h),
+        oklch(from var(--blocks-project-accent) max(l, 0.72) c h)
+      );
+    }
+  }
+
+  /* ========================================================================
+     REDUCED MOTION — the central collapse (conventions §3)
+
+     The counterpart for every motion token above, and the ONLY
+     prefers-reduced-motion query in the kit: components compose their motion
+     from these tokens and never write a query of their own. Durations
+     collapse to 0s; every easing becomes steps(1, end) — a single step, so
+     no intermediate frame can appear even if a consumer re-lengthens one
+     duration on its own; and --blocks-motion-scale zeroes, so any decorative
+     transform composed with it resolves to identity without changing layout.
+
+     The source site additionally shipped a universal 0.01ms animation-kill
+     catch-all as a safety net for third-party code that animates without
+     consulting the token layer. That is page-level policy and deliberately
+     not part of this kit (conventions §4). One consequence to know: at 0s a
+     transition never runs, so transitionend never fires — behaviors must not
+     await it. They call prefersReducedMotion() (behaviors/shared.ts, a live
+     matchMedia check) and branch before animating. Never a cached boolean,
+     never this CSS.
+     ======================================================================== */
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(:root, .blocks) {
+      --blocks-dur-instant: 0s;
+      --blocks-dur-fast: 0s;
+      --blocks-dur-base: 0s;
+      --blocks-dur-slow: 0s;
+      --blocks-dur-slower: 0s;
+
+      --blocks-ease-out: steps(1, end);
+      --blocks-ease-in-out: steps(1, end);
+      --blocks-ease-linear: steps(1, end);
+      --blocks-ease-snap: steps(1, end);
+      --blocks-ease-snap-hard: steps(1, end);
+
+      --blocks-transition-snap: 0s steps(1, end);
+      --blocks-transition-quick: 0s steps(1, end);
+      --blocks-transition-base: 0s steps(1, end);
+
+      --blocks-motion-scale: 0;
+    }
+  }
+}

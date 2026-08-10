@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  # The registry is a (private, never-published) workspace member so its files
+  # resolve @blocks-md/core the way a consumer project would, and so its
+  # guards are type-checked by `pnpm check`.
+  - "registry"

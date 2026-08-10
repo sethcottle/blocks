@@ -1,0 +1,21 @@
+{
+  "name": "blocks-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.15.1",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' build",
+    "check": "pnpm -r check",
+    "dev": "pnpm --filter @blocks-md/playground dev",
+    "test": "pnpm -r test",
+    "format": "biome format --write .",
+    "lint": "biome check ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "typescript": "^5.9.0"
+  }
+}

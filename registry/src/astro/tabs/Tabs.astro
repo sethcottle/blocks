@@ -1,0 +1,112 @@
+---
+/*
+  One thing shown several ways: the same flow on iOS, Android, and web, or the
+  same function before and after a rewrite.
+
+  THIS COMPONENT RENDERS ALMOST NOTHING, which is the design rather than an
+  economy. It emits a <blocks-tabs> wrapper and hands the slot straight
+  through, so the served HTML for a three-way tab set is three
+  <section class="blocks-tabs__panel"> elements, each opening with a real
+  heading, all visible, in source order. There is no tablist in it and no
+  `hidden` attribute on anything.
+
+  The picker is built at runtime, from those headings, by
+  @blocks-md/core/behaviors/tabs. That file carries the keyboard model and the
+  argument for automatic activation; what belongs here is why the markup is
+  shaped this way.
+
+  THREE THINGS FOLLOW FROM BUILDING THE TABLIST AT RUNTIME, and each one is a
+  bug that cannot happen rather than a bug that has to be avoided.
+
+  1. THE NO-JAVASCRIPT ANSWER IS THE DEFAULT, not a fallback. A tab component
+     that ships `hidden` panels and lifts them with a script has deleted
+     content for every reader whose bundle did not arrive, and a bundle fails
+     to arrive for reasons that have nothing to do with the reader disabling
+     anything: a dropped request, a CSP, an extension. Here nothing was
+     hidden, so nothing has to be recovered (conventions §1).
+
+  2. THE TAB AND ITS PANEL CANNOT DISAGREE. `aria-controls`,
+     `aria-labelledby`, and the id they both point at are generated together,
+     in one pass, from one list. There is no authoring surface where an id can
+     be mistyped, and the hand-written HTML form below is not a longer version
+     of this one with the wiring exposed, it is the same markup, because the
+     wiring does not exist in either until the script builds it.
+
+  3. AN ASTRO COMPONENT CANNOT SEE ITS OWN CHILDREN, and this design does not
+     need it to. <Tabs> is handed an opaque slot: it cannot count the <Tab>
+     elements inside, cannot read their labels, and could not emit a tablist
+     at build time even if that were wanted. The runtime reads the panels out
+     of the DOM, where they are, and guards.ts reads the count out of the
+     source, which is the one place a build can still see it.
+
+  BOTH FORMATS. `.mdx` uses <Tabs> and <Tab>. Plain `.md` content has no
+  components, so it hand-writes <blocks-tabs> with the same sections inside,
+  and guards.ts refuses one that has lost a label or a heading. Render
+  <TabsRuntime /> from the page template when the source contains one. The
+  component doc carries both copy blocks.
+
+  IMPORT THIS EXPLICITLY where it is used rather than registering it as a
+  global MDX component. It brings a stylesheet nothing else uses and a client
+  script of its own, and a tab set is a deliberate once-per-page decision
+  rather than a way of writing a paragraph. Forgetting the import cannot ship
+  broken: MDX throws "Expected component `Tabs` to be defined" and the build
+  fails.
+*/
+
+import { assertStructureText } from "./guards";
+
+import "./tabs.css";
+
+interface Props {
+  /**
+   * The name of the whole set, which is the QUESTION the tabs are answers to:
+   * "Platform", not "iOS, Android, web". It becomes the tab list's accessible
+   * name, so it is what a screen reader announces on arrival, before any
+   * individual tab. Required, because an unnamed tab list announces as
+   * unnamed and leaves the reader to infer the question from the answers.
+   */
+  label: string;
+  class?: string;
+}
+
+const { label, class: className }: Props = Astro.props;
+
+assertStructureText(
+  "Tabs",
+  "label",
+  label,
+  'It names the whole set and becomes the tab list\'s accessible name, so without it a screen reader announces an unnamed group of tabs. Write the question rather than the answers: "Platform" rather than "iOS and Android".',
+);
+---
+
+{/*
+  A custom element rather than a <div data-tabs>, and in a kit that must
+  survive client-side routers that is a requirement rather than a preference
+  (conventions §5). A view-transition router (Astro's <ClientRouter />) swaps
+  the document body rather than reloading it. A bundled module runs once per
+  document and does not run again after that swap, so a querySelectorAll loop
+  at module scope would upgrade the tab sets on the page it happened to load
+  on and no tab set on any page reached afterwards. connectedCallback fires on
+  whatever the swap inserted, every time, with no astro:page-load wiring and
+  no re-entrancy flag.
+
+  It is also what makes the hand-written `.md` authoring form honest: a post
+  writes <blocks-tabs> and this component renders <blocks-tabs>, character for
+  character.
+
+  `label` is a plain attribute rather than `aria-label`. It is data for the
+  script, which copies it onto the tab list it builds. Putting an aria-label
+  on this element instead would name a wrapper that has no role, which some
+  screen readers ignore and others announce over the panel's own content.
+*/}
+<blocks-tabs class={className} data-blocks-part="tabs" label={label}><slot /></blocks-tabs>
+
+<script>
+  /* Astro hoists and bundles this once per page however many tab sets render,
+     and not at all on a page that renders none. The hand-written `.md` path
+     cannot reach this, so TabsRuntime.astro imports the same module for page
+     templates that render markdown. The behavior lives in versioned core
+     rather than in this copied skin so accessibility fixes reach every
+     consumer as an npm update (conventions §7). */
+  import "@blocks-md/core/behaviors/tabs";
+</script>

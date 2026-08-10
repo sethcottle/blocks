@@ -1,0 +1,117 @@
+---
+/*
+  Callout demo — exercises:
+
+  - all three variants (note, warning, insight): each carried by a drawing,
+    a printed word, and a border weight — remove the colour and they are
+    still three variants (WCAG 1.4.1, the component's reason to exist)
+  - the `label` override, for when the variant word is right about the kind
+    and wrong about the subject
+  - nested block content: lists, code, a working link inside the body
+  - several instances stacked, proving nothing leaks between them (they are
+    static divs; the demo makes the obvious observable)
+
+  What this page deliberately does NOT do: pass type an unknown value or
+  label an empty string. Both are build errors by design — the guard firing
+  on bad input is the component working, and a demo that "survives" them
+  would mean the guard had been weakened.
+*/
+
+import Demo from "../layouts/Demo.astro";
+import Callout from "../../../../registry/src/astro/callout/Callout.astro";
+---
+
+<Demo
+  title="Callout"
+  lede="A static aside for long-form prose. Three variants, each stated three ways — an inlined drawing, a printed word, and a border weight — so meaning never rests on colour. Zero JavaScript; the served HTML is the whole component."
+>
+  <section class="demo-section" aria-labelledby="variants-heading">
+    <h2 id="variants-heading">The three variants</h2>
+    <p class="demo-note">
+      A screen reader reads each label as ordinary text — “Note”, “Warning”, “Insight” —
+      immediately before the body, in document order. The uppercase presentation is CSS
+      <code>text-transform</code>, so the word announces as a word, not as initials. The icon
+      is silent on purpose: it is the same word, drawn.
+    </p>
+
+    <Callout type="note">
+      <p>Applies to projects created after the 2.0 migration. Earlier projects keep the legacy importer until they opt in.</p>
+    </Callout>
+
+    <Callout type="warning">
+      <p>The importer reads the first sheet of a workbook and ignores the rest. Nothing warns about the sheets it skipped.</p>
+    </Callout>
+
+    <Callout type="insight">
+      <p>Shipping the fallback first is what made the enhancement testable: every state the script adds had a served state to diff against.</p>
+    </Callout>
+  </section>
+
+  <section class="demo-section" aria-labelledby="label-heading">
+    <h2 id="label-heading">The label override</h2>
+    <p class="demo-note">
+      When the default word is right about the kind and wrong about the subject. The override
+      replaces the entire visible and announced string, which also makes it the localisation
+      surface — pass the translated word and nothing English remains. An empty string here is a
+      build error, because a blank label is the colour-only box this component exists to
+      prevent.
+    </p>
+
+    <Callout type="warning" label="Known limit">
+      <p>Uploads over 100 MB time out on the free tier. The request is dropped, not queued.</p>
+    </Callout>
+
+    <Callout type="insight" label="What we would change">
+      <p>Start with the print stylesheet. Every decision it forces — real headings, no hover-only meaning — is one the screen version needed anyway.</p>
+    </Callout>
+  </section>
+
+  <section class="demo-section" aria-labelledby="nested-heading">
+    <h2 id="nested-heading">Block content in the body</h2>
+    <p class="demo-note">
+      The body takes arbitrary prose. Links keep their own behaviour; the callout adds nothing
+      focusable of its own.
+    </p>
+
+    <Callout type="note" label="Before you migrate">
+      <p>Three things to check, in order:</p>
+      <ol>
+        <li>the schema version in <code>project.json</code> is 4 or later</li>
+        <li>no plugin still imports the removed <code>legacy/adapter</code> module</li>
+        <li>the <a href="/disclosure/">disclosure demo</a> still passes with JavaScript disabled</li>
+      </ol>
+      <pre><code>npx blocks-migrate --dry-run</code></pre>
+      <p>The dry run prints every file it would touch and changes none of them.</p>
+    </Callout>
+  </section>
+
+  <section class="demo-section" aria-labelledby="stack-heading">
+    <h2 id="stack-heading">Stacked instances</h2>
+    <p class="demo-note">
+      Two callouts of the same variant back to back, then a different one. Each is a plain
+      <code>&lt;div&gt;</code> — no landmark, no role, on purpose — so a stack of them adds
+      nothing to the landmark list and nothing to the heading outline.
+    </p>
+
+    <Callout type="note">
+      <p>The first of two adjacent notes. Spacing between callouts belongs to the consumer's flow system — this page's stylesheet, not the component.</p>
+    </Callout>
+    <Callout type="note">
+      <p>The second. If these two ran together visually, the fix belongs in the page's flow rules, never in the component's margins.</p>
+    </Callout>
+    <Callout type="warning">
+      <p>A different kind directly after: the icon, the word, and the border weight change together, because one record in the component drives all three.</p>
+    </Callout>
+  </section>
+</Demo>
+
+<style is:global>
+  /* The component sets no external margins by contract — spacing between a
+     callout and the prose is the consumer's flow system. This page is that
+     consumer, so the rule the doc suggests lives here, on the part hook.
+     is:global because the div belongs to Callout.astro's template and an
+     Astro-scoped selector from this page could never reach it. */
+  [data-blocks-part="callout"] {
+    margin-block: var(--blocks-space-6);
+  }
+</style>

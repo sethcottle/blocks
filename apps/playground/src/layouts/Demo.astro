@@ -1,0 +1,338 @@
+---
+/*
+  The shared shell for every demo page.
+
+  This is app chrome, not a kit component, so it is allowed the things
+  component CSS is not: page-level typography, a link policy, unlayered rules.
+  It still composes everything from --blocks-* tokens — the playground is the
+  first consumer of the kit's theming story, and a hex colour here would mean
+  the demos render in a palette no measured ratio in tokens.css vouches for.
+
+  LANDMARKS, KEPT HONEST. One <header> (banner), one <nav> with an accessible
+  name, one <main>, one <footer> (contentinfo). The skip link is the first
+  focusable thing on the page and it targets <main> — which carries
+  tabindex="-1" so that activating the link MOVES FOCUS rather than merely
+  scrolling: without it, several browsers scroll to the fragment but leave
+  focus on the link, and the next Tab lands right back in the header the
+  reader just asked to skip. tabindex="-1" keeps <main> out of the tab order;
+  it is focusable only as a target.
+
+  WHAT THIS LAYOUT MUST NEVER DO (conventions §1, restated because unlayered
+  app CSS beats every kit layer by the cascade contract): no `display` rule on
+  any .blocks-* element, no [hidden] override, no focus-style suppression. The
+  demos exist to show the components under a consumer's stylesheet, not under
+  one that has quietly repaired them.
+*/
+
+import "@blocks-md/core/styles/blocks.css";
+
+interface Props {
+  /** The page's <h1> and <title>. */
+  title: string;
+  /** One-sentence standfirst under the heading. */
+  lede?: string;
+}
+
+const { title, lede }: Props = Astro.props;
+
+const pages = [
+  { href: "/", label: "Overview" },
+  { href: "/disclosure/", label: "Disclosure" },
+  { href: "/callout/", label: "Callout" },
+  { href: "/tabs/", label: "Tabs" },
+  { href: "/footnote-preview/", label: "Footnote preview" },
+];
+
+/* Trailing slashes differ between dev ("/tabs") and a static file server
+   ("/tabs/"); compare with both stripped so aria-current survives the build. */
+const normalize = (path: string) =>
+  path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+const current = normalize(Astro.url.pathname);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta
+      name="description"
+      content="blocks playground — develop and verify the accessible component kit for the content layer."
+    />
+    <title>{title} — blocks playground</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="shell-header">
+      {/* The explicit {" "} survives the compiler's inter-element whitespace
+          collapsing — same device Callout.astro documents for its label. */}
+      <p class="wordmark"><a href="/">blocks</a>{" "}<span class="wordmark-suffix">playground</span></p>
+      <nav aria-label="Component demos">
+        <ul role="list" class="demo-nav">
+          {
+            pages.map((page) => (
+              <li>
+                <a
+                  href={page.href}
+                  aria-current={normalize(page.href) === current ? "page" : undefined}
+                >
+                  {page.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+
+    {/* tabindex="-1": the skip link's target must be programmatically
+        focusable or the skip is a scroll, not a skip — see the header
+        comment. */}
+    <main id="main" tabindex="-1">
+      <h1>{title}</h1>
+      {lede && <p class="lede">{lede}</p>}
+      <slot />
+    </main>
+
+    <footer class="shell-footer">
+      <p>
+        Verify each demo the way AGENTS.md asks: keyboard only, screen reader,
+        <code>prefers-reduced-motion</code>, print preview, forced colors, and with JavaScript
+        disabled — the served page must stay complete and correct.
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  /*
+    Global rather than scoped, because most of what it styles arrives through
+    the layout's <slot> and scoped styles cannot reach slotted content. Every
+    value is a --blocks-* token; the contrast ratios these pairs carry were
+    measured in tokens.css and are not re-derived here.
+  */
+
+  body {
+    margin: 0;
+    background-color: var(--blocks-bg-ground);
+    color: var(--blocks-ink);
+    font-family: var(--blocks-font-text);
+    font-size: var(--blocks-fs-prose);
+    line-height: var(--blocks-lh-prose);
+  }
+
+  /*
+    Visually hidden until focused — the standard skip-link treatment, using
+    the same collapsed-box declarations as .blocks-visually-hidden. On focus
+    it restores itself and sits above the header. The focus ring itself is
+    the kit-wide ring from base.css; nothing here replaces or suppresses it.
+  */
+  .skip-link {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .skip-link:focus-visible {
+    position: absolute;
+    inset-block-start: var(--blocks-space-2);
+    inset-inline-start: var(--blocks-space-2);
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: var(--blocks-space-2) var(--blocks-space-4);
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    background-color: var(--blocks-bg-raised);
+    border-radius: var(--blocks-radius-2);
+    z-index: 1;
+  }
+
+  .shell-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--blocks-space-3) var(--blocks-space-6);
+    max-width: var(--blocks-width-wide);
+    margin-inline: auto;
+    padding: var(--blocks-space-4) var(--blocks-gutter);
+    border-block-end: var(--blocks-hairline) solid var(--blocks-rule);
+  }
+
+  .wordmark {
+    margin: 0;
+    font-size: var(--blocks-fs-body);
+    font-weight: var(--blocks-weight-semibold);
+    letter-spacing: var(--blocks-tracking-tight);
+  }
+
+  .wordmark a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .wordmark-suffix {
+    color: var(--blocks-ink-dim);
+    font-weight: var(--blocks-weight-normal);
+  }
+
+  .demo-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blocks-space-1) var(--blocks-space-4);
+    font-size: var(--blocks-fs-body);
+  }
+
+  /* Underlined at rest like every content link on the page (WCAG 1.4.1:
+     colour is never the only channel identifying a link). */
+  .demo-nav a {
+    color: var(--blocks-ink-2);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* The current page: no underline (it is not a way out of here) and a
+     medium weight — state carried by weight and by aria-current, not by
+     colour alone. */
+  .demo-nav a[aria-current="page"] {
+    color: var(--blocks-ink);
+    font-weight: var(--blocks-weight-medium);
+    text-decoration: none;
+  }
+
+  main {
+    max-width: var(--blocks-width-column);
+    margin-inline: auto;
+    padding: var(--blocks-space-10) var(--blocks-gutter) var(--blocks-space-16);
+  }
+
+  /* No rule suppressing the ring on main when the skip link lands there:
+     focus styles are never removed (AGENTS.md non-negotiable 1), and the
+     ring around the content column is honest feedback that the skip
+     actually moved focus. Mouse clicks never show it (:focus-visible). */
+
+  main h1 {
+    margin: 0;
+    font-family: var(--blocks-font-display);
+    font-size: var(--blocks-fs-display);
+    font-weight: var(--blocks-weight-normal);
+    letter-spacing: var(--blocks-tracking-display);
+    line-height: var(--blocks-lh-tight);
+  }
+
+  .lede {
+    margin-block: var(--blocks-space-4) 0;
+    color: var(--blocks-ink-2);
+    font-size: var(--blocks-fs-lede);
+    line-height: var(--blocks-lh-normal);
+  }
+
+  /* Demo sections: each state a page exercises gets its own labelled region
+     so the page reads as a document, not as a wall of specimens. */
+  .demo-section {
+    margin-block-start: var(--blocks-space-12);
+  }
+
+  .demo-section > h2 {
+    margin: 0 0 var(--blocks-space-2);
+    font-size: var(--blocks-fs-title);
+    font-weight: var(--blocks-weight-semibold);
+    letter-spacing: var(--blocks-tracking-tight);
+    line-height: var(--blocks-lh-snug);
+  }
+
+  /* The sentence explaining what a section proves, quieter than the prose
+     around the specimen itself. --blocks-ink-dim: 7.13:1 light / 7.69:1 dark
+     on ground (measured in tokens.css) — AAA. */
+  .demo-note {
+    color: var(--blocks-ink-dim);
+    font-size: var(--blocks-fs-body);
+  }
+
+  main p {
+    margin-block: var(--blocks-space-4);
+  }
+
+  main ul:not([role="list"]),
+  main ol:not([role="list"]) {
+    margin-block: var(--blocks-space-4);
+    padding-inline-start: var(--blocks-space-6);
+  }
+
+  main li + li {
+    margin-block-start: var(--blocks-space-1);
+  }
+
+  /* Content links: underlined, in the ink the prose runs in. */
+  main a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  main code {
+    font-family: var(--blocks-font-mono);
+    font-size: 0.875em;
+  }
+
+  main pre {
+    margin-block: var(--blocks-space-4);
+    padding: var(--blocks-space-4);
+    overflow-x: auto;
+    background-color: var(--blocks-bg-raised);
+    border-radius: var(--blocks-radius-3);
+    font-size: var(--blocks-fs-small);
+    line-height: var(--blocks-lh-normal);
+  }
+
+  main pre code {
+    font-size: 1em;
+  }
+
+  main table {
+    margin-block: var(--blocks-space-4);
+    border-collapse: collapse;
+    font-size: var(--blocks-fs-body);
+  }
+
+  main th,
+  main td {
+    padding: var(--blocks-space-2) var(--blocks-space-4);
+    border-block-end: var(--blocks-hairline) solid var(--blocks-rule);
+    text-align: start;
+  }
+
+  main th {
+    font-weight: var(--blocks-weight-medium);
+  }
+
+  main kbd {
+    font-family: var(--blocks-font-mono);
+    font-size: 0.8125em;
+    padding: 0 var(--blocks-space-1);
+    border: var(--blocks-hairline) solid var(--blocks-rule-strong);
+    border-radius: var(--blocks-radius-1);
+  }
+
+  .shell-footer {
+    max-width: var(--blocks-width-wide);
+    margin-inline: auto;
+    padding: var(--blocks-space-6) var(--blocks-gutter) var(--blocks-space-10);
+    border-block-start: var(--blocks-hairline) solid var(--blocks-rule);
+    color: var(--blocks-ink-dim);
+    font-size: var(--blocks-fs-small);
+  }
+
+  .shell-footer p {
+    max-width: var(--blocks-measure);
+    margin: 0;
+  }
+</style>

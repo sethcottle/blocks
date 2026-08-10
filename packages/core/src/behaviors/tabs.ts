@@ -1,0 +1,438 @@
+/*
+  The behaviour behind <blocks-tabs>, and the reason there is a runtime at all
+  when the disclosure next door has none.
+
+  WHAT THIS SCRIPT ADDS, stated as subtraction rather than as construction: a
+  <blocks-tabs> is already a correct, readable, complete piece of a document
+  before this file loads. It is a run of <section class="blocks-tabs__panel">,
+  each opening with a real heading, all of them visible, in source order. That
+  is not a degraded mode, it is the same content the tabs show, laid out the
+  way a printed page would lay it out. This script REPLACES that arrangement
+  with a picker, and it can only ever remove a heading it has already copied
+  into a tab.
+
+  So there is no <div role="tablist"> in the served HTML, and there is no
+  `hidden` attribute waiting to be lifted off a panel. That shape is what makes
+  the no-JavaScript answer honest rather than merely claimed (conventions §1):
+  with the script blocked, still in flight, or failed on a bad network, nothing
+  was ever hidden, so nothing has to be recovered.
+
+  IT IS SPECIFICALLY NOT `@media (scripting: enabled)`. That media query is
+  supported now and would collapse the panels before the script arrives, which
+  would remove the flash of the full list that this design accepts. It answers
+  the wrong question. "Scripting is enabled" is true of a browser whose network
+  dropped the bundle, whose CSP refused it, or whose extension broke it, and in
+  every one of those cases the CSS would have deleted content that nothing was
+  ever going to bring back. The flash is a cosmetic cost paid once; that is a
+  content deletion bug. The attribute this script sets, [data-blocks-ready], is
+  the only thing the stylesheet acts on, and only the script can set it.
+
+  A CUSTOM ELEMENT, not a querySelectorAll loop at module scope, and in a kit
+  that must survive client-side routers that is a requirement rather than a
+  preference (conventions §5). A view-transition router — Astro's
+  <ClientRouter /> is the one this was built against — swaps the document body
+  rather than reloading it, and a bundled module runs once per document and
+  does not run again after the swap. A module-scope loop would therefore
+  upgrade the tab sets on whichever page first loaded it and none on any page
+  reached afterwards, which is a bug that never appears on a hard refresh and
+  always appears to a reader who arrived by clicking a link. connectedCallback
+  fires on whatever the swap inserted, every time, with no astro:page-load
+  wiring and no re-entrancy flag — which is why this file needs onPageLoad()
+  from ./shared for nothing: the platform's own upgrade machinery is the
+  init-on-swap mechanism, and it cannot be forgotten because it cannot be
+  opted out of.
+
+  It is also what lets a components-free authoring path (plain `.md`) be
+  honest, because <blocks-tabs> is plain HTML and a post writes exactly what a
+  component-rendered page emits.
+
+  NO STRINGS OBJECT, and that is a verified property rather than an omission
+  (conventions §6 requires every hardcoded UI string to be overridable; this
+  file satisfies it by containing none). Every human-readable string in the
+  upgraded widget comes out of the served document: the tab names are the
+  panel headings' own text, and the tablist's accessible name is the author's
+  `label` attribute. There is no announcement, no fallback label, and no key
+  hint for a translator to override, so there is nothing to put in a strings
+  option — a translated document produces a translated widget with no extra
+  wiring.
+
+  ---------------------------------------------------------------------------
+  THE KEYBOARD MODEL, and the one decision everything else follows from.
+
+  ACTIVATION FOLLOWS FOCUS. An arrow key moves the tab stop and shows that
+  panel in the same step. There is no Enter to confirm.
+
+  The usual justification is latency, and it applies: every panel is already in
+  the document, so selecting one is two `hidden` writes and no layout the
+  browser was not going to do anyway. APG's condition for automatic activation
+  ("if panels can be displayed instantly") is met literally.
+
+  The better justification is a correctness one. Under manual activation the
+  FOCUSED tab and the SELECTED tab are two different facts that drift apart by
+  design, so `aria-selected` and the roving tabindex have to be maintained
+  separately, and the classic failure is exactly there: code updates the pair
+  that changed, leaves the old selected tab at tabindex 0, and the group now
+  has two tab stops in it. Under automatic activation the two facts are one
+  fact. `select()` below is the only function that writes either of them and it
+  writes both, so they cannot disagree.
+
+  A carousel is the pattern where manual activation wins instead, and the
+  difference is worth recording so nobody "fixes" this to match: a carousel
+  announces its selection through a live region ("image 4 of 9"), so
+  selecting-on-arrow would spam a reader passing over three thumbnails to
+  reach a fourth. Nothing here announces. The panel is simply shown, and a
+  screen reader reads the tab it is focused on either way.
+
+  ARROWS WRAP. A carousel is an ordered sequence, so "there is nothing before
+  the first image" is information worth keeping. A tab set is a set of
+  alternatives — iOS and Android and web — and none of them is first in any
+  sense a reader would care about. Under automatic activation a non-wrapping
+  arrow at the end of the row is also a keypress that changes nothing at all,
+  which reads as a dead key rather than as an edge.
+
+  Home and End jump to the ends. ArrowUp and ArrowDown are deliberately left
+  alone: this row is horizontal, and swallowing the vertical keys would stop
+  the page scrolling from inside a component sitting in the middle of an
+  article.
+
+  Enter and Space are not handled here and must not be. Each tab is a real
+  <button>, so the browser turns both into a click, and the click listener
+  selects. Under automatic activation the tab is already selected by the time
+  it can be pressed, so the press is a no-op, which is the correct behaviour
+  rather than a gap.
+
+  ---------------------------------------------------------------------------
+  FIND-IN-PAGE, the one capability this port adds over the source it came
+  from. Hidden panels are hidden with `hidden="until-found"` rather than the
+  bare boolean (conventions §1), so Ctrl/Cmd-F and fragment navigation can
+  still reach the two panels that are not showing. When the browser finds a
+  match inside one, it fires `beforematch` at the hidden region and lifts the
+  attribute itself; the handler below runs select() for that panel so the tab
+  row, the roving tabindex, and the previously shown panel all follow — the
+  reader lands on a tab set that agrees with what the browser just revealed,
+  not on a widget whose state machine was bypassed. Focus is deliberately not
+  moved: the reader is mid-search, and yanking focus would pull the search
+  UI out from under them.
+
+  In engines that have not shipped until-found, the attribute is simply a
+  boolean `hidden` with an ignored value — same display: none, no beforematch,
+  nothing lost but the search reach. The panel HEADINGS stay plainly `hidden`
+  on purpose: their text lives on, verbatim, in the visible tabs, so
+  find-in-page loses nothing by not reaching them — and revealing one via
+  until-found would print the same word twice, once as a control and once as
+  structure.
+*/
+
+import { windowRegistry } from "./shared";
+
+/*
+  Anything that already takes focus on its own, which is the question APG says
+  to ask before making a panel focusable.
+
+  `[tabindex]` is what catches highlighted code fences, and it is the reason
+  this list is a query rather than a hand written set of tag names: a
+  highlighted fence renders as <pre tabindex="0" role="group"> so that its
+  horizontal scroller can be reached from a keyboard at all, and a panel
+  wrapping one does not need a second tab stop in front of it. `summary` is
+  here because a <details> is focusable through its summary rather than as an
+  element.
+*/
+const FOCUSABLE = [
+  "a[href]",
+  "area[href]",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "iframe",
+  "object",
+  "embed",
+  "summary",
+  "audio[controls]",
+  "video[controls]",
+  "[contenteditable]",
+  "[tabindex]",
+].join(",");
+
+const TAG_NAME = "blocks-tabs";
+
+/*
+  A counter rather than crypto.randomUUID(): the ids only have to be unique
+  within a document, a counter guarantees that absolutely, and the values stay
+  stable and readable in a debugger.
+
+  Keyed on window through windowRegistry rather than held in module scope
+  (conventions §5): two copies of core can share one page — a site bundle plus
+  an island bundle, or two majors during a migration — and while the guarded
+  define below means only one copy's class upgrades elements, the counter is
+  the state that must stay a single sequence no matter which copy is asked,
+  or a future second registrant could mint an id the first already spent.
+*/
+const idSequence = windowRegistry<string, number>("blocks-tabs/id-sequence");
+
+function nextGroup(): string {
+  const next = (idSequence.get("next") ?? 0) + 1;
+  idSequence.set("next", next);
+  return `${TAG_NAME}-${next}`;
+}
+
+/*
+  Off the DOM (SSR, tests without a DOM) HTMLElement does not exist, and
+  `class X extends HTMLElement` throws at module-evaluation time — which would
+  make this module unsafe to import from code that also runs server-side, a
+  property every file in behaviors/ keeps (see ./shared). The stand-in base is
+  never instantiated there: connectedCallback only exists in a browser, and
+  the guarded define below never runs without `customElements`.
+*/
+const BaseElement: typeof HTMLElement =
+  typeof HTMLElement === "undefined"
+    ? (class {} as unknown as typeof HTMLElement)
+    : HTMLElement;
+
+export class BlocksTabs extends BaseElement {
+  connectedCallback(): void {
+    /* connectedCallback fires again if the element is ever moved in the DOM,
+       and upgrading twice would build a second tablist in front of the first.
+       The ready attribute is the re-entrancy gate as well as the CSS gate.
+       (Timing note: this module is ESM, and module scripts are deferred by
+       spec, so on first parse the element's subtree is always complete before
+       the define below can upgrade it; router swaps insert complete subtrees
+       by construction.) */
+    if (this.hasAttribute("data-blocks-ready")) return;
+
+    /* `:scope >` and not a bare descendant query. A panel can legitimately
+       contain another <blocks-tabs> one day, and a descendant query would hand
+       this set the inner set's panels and wire a tab to a panel it does not
+       own. */
+    const panels = Array.from(
+      this.querySelectorAll<HTMLElement>(":scope > .blocks-tabs__panel"),
+    );
+
+    /*
+      Every bail out below leaves the document exactly as it was served, which
+      is a complete and readable one. That is the whole reason this can afford
+      to be strict: the failure mode of refusing to upgrade is a set of headed
+      sections, and the failure mode of upgrading anyway is a picker with an
+      unnamed button in it or a tab wired to nothing.
+
+      The build guards in the Astro skin's guards.ts refuse all three of these
+      cases already, so reaching one here means the markup was hand edited
+      past them.
+    */
+    if (panels.length < 2) return;
+
+    const setName = (this.getAttribute("label") ?? "").trim();
+    if (!setName) return;
+
+    const headings = panels.map((panel) =>
+      panel.querySelector<HTMLElement>(":scope > .blocks-tabs__heading"),
+    );
+    const names = headings.map((heading) => heading?.textContent?.trim() ?? "");
+    if (names.some((name) => name === "")) return;
+
+    const group = nextGroup();
+
+    /* Ids first, so the tabs below can point at panels that already have one.
+       An id the author wrote is kept: a fragment link into a panel is a link
+       somebody may already have shared, and renaming its target would break it
+       silently. */
+    panels.forEach((panel, index) => {
+      if (!panel.id) panel.id = `${group}-panel-${index}`;
+    });
+
+    const list = document.createElement("div");
+    list.className = "blocks-tabs__list";
+    list.setAttribute("data-blocks-part", "tabs-list");
+    list.setAttribute("role", "tablist");
+    /*
+      The set's own name, which is the question a tablist answers and a heading
+      cannot: the reader is told they are choosing a platform rather than told
+      the word "iOS" three times. This is the one place the kit's
+      "visually-hidden text over aria-label" preference (conventions §5) does
+      not apply: the tabs themselves ARE the visible text of this group, so a
+      name rendered as document text would print the question above its own
+      answers. `aria-orientation` is not set, because horizontal is a
+      tablist's implicit value and restating a default is one more attribute
+      that can rot.
+    */
+    list.setAttribute("aria-label", setName);
+
+    const tabs = panels.map((panel, index) => {
+      const tab = document.createElement("button");
+      /* Inside an <article>, so without this it is a submit button the moment
+         anything on the page grows a <form> around it. */
+      tab.type = "button";
+      tab.className = "blocks-tabs__tab";
+      tab.setAttribute("data-blocks-part", "tabs-tab");
+      tab.id = `${group}-tab-${index}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", panel.id);
+      tab.setAttribute("aria-selected", String(index === 0));
+      /* The roving tabindex. Exactly one 0 in the group, so Tab enters the row
+         once and the arrows move within it. */
+      tab.tabIndex = index === 0 ? 0 : -1;
+      /* textContent rather than innerHTML. The name came out of the document,
+         but it came out as a string, and putting a string back as markup is
+         how a component becomes an injection point for its own content.
+         (The `?? ""` is for the type system only — names and panels are the
+         same length by construction and every name was checked non-empty.) */
+      tab.textContent = names[index] ?? "";
+      list.append(tab);
+      return tab;
+    });
+
+    let current = 0;
+
+    const select = (index: number, moveFocus: boolean): void => {
+      /*
+        One function writes `aria-selected`, the roving tabindex, and `hidden`,
+        for both the tab being left and the tab being entered. Under automatic
+        activation the selected tab and the focused tab are the same tab, so
+        there is no second code path that could leave the two out of step and
+        put a second tabindex="0" in the row.
+
+        The undefined guards exist for noUncheckedIndexedAccess: every index
+        that reaches here came from indexOf or modulo arithmetic over these
+        same arrays, so they cannot fire.
+      */
+      const nextTab = tabs[index];
+      const nextPanel = panels[index];
+      if (nextTab === undefined || nextPanel === undefined) return;
+
+      if (index !== current) {
+        const prevTab = tabs[current];
+        const prevPanel = panels[current];
+        if (prevTab !== undefined && prevPanel !== undefined) {
+          prevTab.setAttribute("aria-selected", "false");
+          prevTab.tabIndex = -1;
+          /* until-found rather than bare hidden, so the panel being put away
+             stays reachable by find-in-page — see the header. setAttribute
+             because the `hidden` IDL property can only write the boolean
+             form. */
+          prevPanel.setAttribute("hidden", "until-found");
+        }
+
+        nextTab.setAttribute("aria-selected", "true");
+        nextTab.tabIndex = 0;
+        nextPanel.removeAttribute("hidden");
+
+        current = index;
+      }
+
+      /* A pointer press focuses the button itself, so only the keyboard path
+         asks for this. Calling it on click would be harmless and would also
+         make it unclear which path is responsible. */
+      if (moveFocus) nextTab.focus();
+    };
+
+    panels.forEach((panel, index) => {
+      const tab = tabs[index];
+      if (tab === undefined) return; // Type-system guard; same length by construction.
+
+      panel.setAttribute("role", "tabpanel");
+      /* Named by its tab, which is the visible word for it. The heading is
+         hidden below precisely because this replaces it. */
+      panel.setAttribute("aria-labelledby", tab.id);
+
+      /*
+        A tab stop on the panel ONLY when nothing inside it already has one.
+        APG's rule, and it is worth following exactly rather than applying
+        unconditionally: a panel holding a code fence already has a tab stop
+        (the fence's own, which exists so its scroller is reachable), and
+        adding a second one in front of it puts an empty stop between the tabs
+        and the thing the reader was tabbing towards.
+      */
+      if (!panel.querySelector(FOCUSABLE)) panel.tabIndex = 0;
+
+      if (index !== 0) panel.setAttribute("hidden", "until-found");
+
+      /* The heading has been copied into a tab, so it is now the same word
+         printed twice, once as a control and once as structure. The control is
+         the one that can be operated. Bare boolean hidden, not until-found —
+         the header explains why the heading must not be searchable. */
+      const heading = headings[index];
+      if (heading) heading.hidden = true;
+
+      /*
+        Find-in-page revealed this panel: the browser fires beforematch at the
+        hidden region and lifts the `hidden` attribute itself. select() brings
+        the rest of the state machine along — aria-selected, the roving
+        tabindex, and the panel that was showing — so the widget agrees with
+        what the reader can now see. No focus move: they are mid-search.
+        Engines without until-found never fire this, and the listener is
+        inert.
+      */
+      panel.addEventListener("beforematch", () => select(index, false));
+    });
+
+    /* Before the first panel: the picker is above the thing it picks, so the
+       reading order of the accessibility tree and the visual order are the
+       same order, and neither had to be corrected with CSS. */
+    this.prepend(list);
+
+    list.addEventListener("keydown", (event) => {
+      const index = tabs.indexOf(event.target as HTMLButtonElement);
+      if (index < 0) return;
+
+      let next: number;
+
+      switch (event.key) {
+        case "ArrowRight":
+          next = (index + 1) % tabs.length;
+          break;
+        case "ArrowLeft":
+          next = (index - 1 + tabs.length) % tabs.length;
+          break;
+        case "Home":
+          next = 0;
+          break;
+        case "End":
+          next = tabs.length - 1;
+          break;
+        default:
+          return;
+      }
+
+      /* Only for the four keys that were handled. Home and End would otherwise
+         scroll the document out from under a reader who was choosing a tab. */
+      event.preventDefault();
+      select(next, true);
+    });
+
+    list.addEventListener("click", (event) => {
+      const tab = (event.target as HTMLElement).closest<HTMLButtonElement>(".blocks-tabs__tab");
+      if (!tab) return;
+
+      const index = tabs.indexOf(tab);
+      if (index < 0) return;
+
+      select(index, false);
+    });
+
+    /* Last, and the only thing the stylesheet reads. Until this line the
+       served document is what the reader has, and it is a correct one. */
+    this.setAttribute("data-blocks-ready", "");
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "blocks-tabs": BlocksTabs;
+  }
+}
+
+/*
+  Guarded, because an Astro component's <script> and a post template's runtime
+  import can both pull this module into one page — and duplicate bundles can
+  each carry a copy — while customElements.define throws on a second
+  registration of the same name. First registrant wins; the id sequence above
+  is shared through the window registry either way. Off the DOM there is no
+  customElements and nothing to define.
+*/
+if (typeof window !== "undefined" && typeof customElements !== "undefined") {
+  if (!customElements.get(TAG_NAME)) {
+    customElements.define(TAG_NAME, BlocksTabs);
+  }
+}
+
+export default BlocksTabs;

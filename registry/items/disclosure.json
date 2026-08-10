@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "disclosure",
+  "type": "registry:component",
+  "title": "Disclosure",
+  "description": "Zero-JavaScript expandable content section for Astro built on native <details>/<summary>. Use it to fold long-form content (full configs, extended arguments, asides) behind a line that names what is inside. The browser supplies keyboard operation, aria-expanded, and find-in-page reveal of closed content; the kit supplies a trailing-edge caret drawn from borders (survives Windows High Contrast), RTL rotation via :dir(), an always-open print restore, and a build guard that fails on a blank summary. The `summary` prop is the accessible name — write the content's name, never 'Show more'. No behavior import: there is no script.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/disclosure/Disclosure.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/disclosure/Disclosure.astro"
+    },
+    {
+      "path": "registry/src/astro/disclosure/disclosure.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/disclosure/disclosure.css"
+    },
+    {
+      "path": "registry/src/astro/disclosure/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/disclosure/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core for the --blocks-* token and base stylesheets (there is no behavior module — the component is zero-JS by design): import \"@blocks-md/core/styles/blocks.css\" once, before any component CSS, so the cascade-layer order (blocks.tokens < blocks.base < blocks.components) is declared first and the focus ring and tokens are available. The three files must stay siblings — Disclosure.astro imports ./disclosure.css and ./guards.ts by relative path. Full doc: docs/components/disclosure.md."
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@blocks-md/core",
+  "version": "0.0.0",
+  "description": "Design tokens, base layer, and framework-neutral behaviors for blocks — the accessible component kit for the content layer.",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "src",
+    "AGENTS.md"
+  ],
+  "sideEffects": [
+    "**/*.css",
+    "./src/behaviors/tabs.ts"
+  ],
+  "exports": {
+    "./styles/blocks.css": "./src/styles/blocks.css",
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./styles/base.css": "./src/styles/base.css",
+    "./behaviors/*": "./src/behaviors/*.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

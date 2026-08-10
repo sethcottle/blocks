@@ -1,0 +1,134 @@
+---
+/*
+  Disclosure demo — exercises every state the component has:
+
+  - closed on arrival (the default, and the point of the component)
+  - open on arrival (the platform's own `open` attribute)
+  - block content in the body: paragraphs, a code block, a list
+  - a nested disclosure (the long version's own long version)
+  - several instances side by side, proving each <details> carries its own
+    state (the platform guarantees isolation; the demo makes it observable)
+  - find-in-page reveal: a sentinel word lives inside a closed disclosure so
+    the browser's own search can be seen opening the block around it
+
+  The summaries all follow the doc's rule: they name what is inside, never
+  what the control does. There is no "Show more" anywhere on this page, and
+  the build guard would refuse a blank one.
+*/
+
+import Demo from "../layouts/Demo.astro";
+import Disclosure from "../../../../registry/src/astro/disclosure/Disclosure.astro";
+---
+
+<Demo
+  title="Disclosure"
+  lede="A zero-JavaScript expandable section built on native <details>/<summary>. The browser supplies the keyboard, the role, the state, and find-in-page reveal — the kit adds a drawn caret, a print restore, and a guard that refuses a blank summary."
+>
+  <section class="demo-section" aria-labelledby="default-heading">
+    <h2 id="default-heading">Closed on arrival</h2>
+    <p class="demo-note">
+      The default state. <kbd>Tab</kbd> to the summary, toggle with <kbd>Enter</kbd> or
+      <kbd>Space</kbd> — all browser-supplied. The caret angle and the content's presence carry
+      the open state; colour never does.
+    </p>
+
+    <Disclosure summary="The full nginx config the paragraph above only quotes">
+      <p>
+        A disclosure body takes arbitrary block content: paragraphs, code, lists, tables, even
+        another disclosure. The summary owns the full-width row, so the focus ring and the
+        pointer target span the whole box.
+      </p>
+      <pre><code>server &lbrace;
+  listen 443 ssl http2;
+  server_name blocks.md;
+
+  location / &lbrace;
+    root /srv/blocks/dist;
+    try_files $uri $uri/index.html =404;
+  &rbrace;
+&rbrace;</code></pre>
+      <p>Things worth noticing while it is open:</p>
+      <ul>
+        <li>the caret sits on the trailing edge, drawn from two borders, not pasted SVG</li>
+        <li>the body wrapper carries the content padding; the summary carries its own</li>
+        <li>printing this page prints the disclosure open, caret at its open angle</li>
+      </ul>
+    </Disclosure>
+  </section>
+
+  <section class="demo-section" aria-labelledby="open-heading">
+    <h2 id="open-heading">Open on arrival</h2>
+    <p class="demo-note">
+      <code>open</code> is the platform's own attribute, so this is the same element in its
+      other state — the browser keeps <code>aria-expanded</code> in step on its own. Use it for
+      content that is the main line of the argument and is only being offered a way out of the
+      way again.
+    </p>
+
+    <Disclosure summary="Methodology" open>
+      <p>
+        Every ratio quoted in the kit's stylesheets was computed with the WCAG 2.x
+        relative-luminance formula, for both themes, and recorded at the token that carries it.
+        Estimates never ship; when oklch gamut mapping is involved, both mapping methods are
+        computed and the lower ratio is the one recorded.
+      </p>
+    </Disclosure>
+  </section>
+
+  <section class="demo-section" aria-labelledby="nested-heading">
+    <h2 id="nested-heading">Nested</h2>
+    <p class="demo-note">
+      A disclosure inside a disclosure: the long version's own long version. Each summary is a
+      separate tab stop with its own state; opening the outer one never opens the inner one.
+    </p>
+
+    <Disclosure summary="Why the caret is drawn rather than the platform's marker">
+      <p>
+        The platform marker is locked to the leading edge — no property moves it to the other
+        end. Answering “put it on the right, like an accordion” therefore means drawing one,
+        and drawing it as a pseudo-element keeps it out of content where a copy-paste could
+        trim it.
+      </p>
+      <Disclosure summary="The objection that was right, and what actually answers it">
+        <p>
+          The case for the native marker was never looks — it was that pasted SVG inside a
+          hand-written <code>&lt;summary&gt;</code> eventually gets trimmed off a copied block,
+          leaving a bold sentence with no affordance. That predicted pasted markup correctly.
+          It is not an argument against a caret, only against a caret made of markup, which is
+          why the kit's caret is a pseudo-element hung off the class.
+        </p>
+      </Disclosure>
+    </Disclosure>
+  </section>
+
+  <section class="demo-section" aria-labelledby="isolation-heading">
+    <h2 id="isolation-heading">Instance isolation</h2>
+    <p class="demo-note">
+      Three siblings, three independent states. Open the middle one, print the page, reload —
+      each <code>&lt;details&gt;</code> answers only for itself, because the state lives on the
+      element, not in a script.
+    </p>
+
+    <Disclosure summary="What the 2019 rewrite kept">
+      <p>The content model, the URL scheme, and the decision to render everything server-side.</p>
+    </Disclosure>
+    <Disclosure summary="What the 2019 rewrite dropped">
+      <p>The client-side router, both state libraries, and the build step that watched the build step.</p>
+    </Disclosure>
+    <Disclosure summary="What the 2019 rewrite should have dropped sooner">
+      <p>The carousel. Nobody ever saw slide three. A peregrine falcon saw slide three once, in testing.</p>
+    </Disclosure>
+  </section>
+
+  <section class="demo-section" aria-labelledby="find-heading">
+    <h2 id="find-heading">Find-in-page reveal</h2>
+    <p class="demo-note">
+      The word <em>peregrine</em> appears exactly twice on this page, and one of them is inside
+      the closed disclosure just above. Search for it (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd
+        >F</kbd
+      >): the browser expands the block around the match. A hand-rolled div-and-button
+      disclosure silently loses this, and the failure looks exactly like the word not being on
+      the page.
+    </p>
+  </section>
+</Demo>

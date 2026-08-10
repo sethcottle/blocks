@@ -1,0 +1,37 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tabs",
+  "type": "registry:component",
+  "title": "Tabs",
+  "description": "Progressive-enhancement tabs for Astro content. Served HTML is a run of headed <section>s (complete without JavaScript); the @blocks-md/core runtime builds the APG tablist at page load from the panel headings, so tab/panel ARIA wiring cannot be mistyped. Automatic activation, roving tabindex, wrap-around arrows, Home/End, hidden=until-found panels with beforematch, print restore, forced-colors support. Use <Tabs label=\"...\"> + <Tab label=\"...\"> in MDX; hand-write <blocks-tabs> in plain markdown and validate it with assertTabsSource from guards.ts, rendering <TabsRuntime /> when it returns true. label is the question the tabs answer (\"Platform\"), never the answers; each panel needs at least two siblings and a heading, enforced as build errors.",
+  "categories": ["navigation", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/tabs/Tabs.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/tabs/Tabs.astro"
+    },
+    {
+      "path": "registry/src/astro/tabs/Tab.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/tabs/Tab.astro"
+    },
+    {
+      "path": "registry/src/astro/tabs/TabsRuntime.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/tabs/TabsRuntime.astro"
+    },
+    {
+      "path": "registry/src/astro/tabs/tabs.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/tabs/tabs.css"
+    },
+    {
+      "path": "registry/src/astro/tabs/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/tabs/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order tabs.css relies on. Import Tabs.astro/Tab.astro explicitly in each MDX file that uses them (they are deliberately not global components). For plain-markdown pages, call assertTabsSource(entry.body, filePath, \"md\") in the page template — it enforces the accessibility build guards and returns whether to render <TabsRuntime />. Full doc: docs/components/tabs.md."
+}

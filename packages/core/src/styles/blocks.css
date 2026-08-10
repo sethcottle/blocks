@@ -1,0 +1,19 @@
+/*
+  @blocks-md/core — single-import entry stylesheet.
+
+  The @layer statement below is the kit's cascade contract and must stay the
+  first rule wherever blocks CSS loads: it fixes the order
+  tokens < base < components once, and — because everything the kit ships
+  lives inside these layers — guarantees that any unlayered consumer rule
+  beats all of it, regardless of specificity (conventions §2). Component
+  stylesheets declare `@layer blocks.components { … }` and rely on this
+  ordering rather than restating it.
+
+  (An @layer statement is the one rule allowed to precede @import, which is
+  exactly what it exists for.)
+*/
+
+@layer blocks.tokens, blocks.base, blocks.components;
+
+@import "./tokens.css";
+@import "./base.css";

@@ -1,0 +1,489 @@
+/*
+  blocks — footnote-preview: the reference in the sentence, the note list at
+  the end, and the panel that brings one to the other.
+
+  Every element styled here except the panel was emitted by the GFM footnote
+  pipeline (remark-gfm in .mdx, Astro's native .md processor — they emit byte
+  identical markup, including the `user-content-` id prefix and the
+  data-footnote-* attributes), so no component owns the markup and the
+  selectors are the pipeline's own attributes. That is also why they work with
+  JavaScript disabled: the attributes are in the served HTML, not stamped by a
+  script. The behavior additionally stamps `data-blocks-part` names on these
+  elements for themers, but nothing here depends on them — a rendering rule
+  that waited for JavaScript would break the served state.
+
+  Everything lives in @layer blocks.components (ordered by blocks.css), so any
+  unlayered consumer rule wins regardless of specificity.
+
+  NO prefers-reduced-motion BLOCK, by design (conventions §3): every duration
+  here comes from --blocks-transition-quick, which tokens.css collapses to
+  `0s steps(1, end)` inside its own reduced-motion query. There is no motion
+  left to suppress.
+
+  Nothing here hard-codes a colour or a duration. Load-bearing colour tokens
+  carry system-colour fallbacks so partial token adoption degrades to the
+  forced-colours palette rather than to invisible text (conventions §2).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE REFERENCE
+
+     A superscript number, which the pipeline wraps in <sup>. The source
+     system's prose stylesheet collapsed every <sup> to `line-height: 0`; the
+     kit does not own the consumer's prose, so the one sup this component
+     cares about is collapsed here instead — a superscript that opens up the
+     line it sits in is a layout tax on every sentence with a note. Engines
+     without :has() keep their UA default, which is the pre-existing state,
+     not a regression.
+
+     It keeps the underline the consumer's content links carry. A superscript
+     is already distinguished from body text by position and size, so the
+     underline is not the only cue the way it is for an inline link, but
+     removing it would make this the one link in the reading column that is
+     identified by colour and position alone and the exception is not worth
+     the tidiness (WCAG 1.4.1).
+
+     TARGET SIZE. At 0.75em of a 17px prose size the glyph is about 13px,
+     well under the 24px of WCAG 2.2 SC 2.5.8. That success criterion excepts
+     targets in a sentence or block of text, which is exactly and only where
+     a footnote reference occurs, so this passes as authored. The padding
+     below is comfort rather than compliance: it widens the hit area without
+     touching layout, because horizontal padding on an inline box does not
+     affect its line box.
+     ======================================================================== */
+
+  sup:has(> a[data-footnote-ref]) {
+    line-height: 0;
+  }
+
+  a[data-footnote-ref] {
+    padding-inline: 0.2em;
+    /* The number is the whole of the visible link text, so tabular figures
+       keep a two digit reference the same width as a one digit one when a
+       paragraph is re-flowed. */
+    font-variant-numeric: tabular-nums;
+    /* Coming back from a note should not land the reference hard against
+       the viewport edge (or under a consumer's pinned header). The note list
+       items get the same clearance below, so the round trip is symmetric. */
+    scroll-margin-block: var(--blocks-space-16);
+  }
+
+  /*
+    Coming back from a note marks where you left.
+
+    Pure CSS on :target, so it works with the script blocked: the backref
+    sets the fragment, the browser matches it here, and the reference the
+    reader jumped from is flagged in the paragraph they are being returned
+    to. Without this a backref drops you into a wall of prose with no
+    indication of which sentence you left, which is the half of the round
+    trip that usually gets skipped.
+
+    Two channels (WCAG 1.4.1). The accent is one, and the thickened rule
+    underneath is the other, so a reader who cannot separate the hues still
+    sees one reference marked. Thickness is geometry, not colour, so it also
+    survives forced colours (see the block at the end).
+
+    --blocks-accent as text: light #6123c0 on ground 8.08:1 · dark #af97ff
+    on ground 8.19:1 — AAA, text-safe (measured in tokens.css).
+  */
+  a[data-footnote-ref]:target {
+    color: var(--blocks-accent, LinkText);
+    text-decoration-color: var(--blocks-accent, LinkText);
+    text-decoration-thickness: 2px;
+  }
+
+  /* The injected hidden name span ("Footnote " before the number). base.css
+     ships .blocks-visually-hidden with the same declarations; restated here
+     on the part the behavior stamps, so the accessible name never becomes
+     visible superscript text under partial adoption of the core styles. */
+  [data-blocks-part="footnote-preview-ref-label"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ========================================================================
+     THE NOTE LIST
+     ======================================================================== */
+
+  section[data-footnotes] {
+    /* A real break, not another paragraph gap. The notes are an apparatus at
+       the end of the piece rather than its last section. The source system
+       expressed this through its prose flow hook (--flow-space); the kit
+       does not own the consumer's flow system, so the margin is stated
+       directly — an unlayered consumer flow rule wins over it by cascade
+       layering if the page has its own rhythm. */
+    margin-block-start: var(--blocks-space-16);
+    padding-block-start: var(--blocks-space-6);
+    border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  /*
+    The heading the pipeline invents, made deliberately visible.
+
+    Both pipelines emit <h2 class="sr-only" id="footnote-label">Footnotes</h2>.
+    That class is a GitHub convention; if the consuming page defines it (as
+    Tailwind does), the heading disappears. These declarations restore
+    exactly the properties a visually-hidden utility sets — including the
+    deprecated `clip`, which Tailwind's .sr-only still uses — so the heading
+    stays visible when the page's utility and this rule land in the same
+    cascade layer order. When the consumer's .sr-only is UNLAYERED it beats
+    this layered rule by design (conventions §2); the doc's Anti-patterns
+    section names that trade and the one-line override.
+
+    Visible is the right answer, not merely the current one. A reader
+    scrolling past the last paragraph needs to know why the numbering
+    restarted, and a heading only assistive technology can reach tells half
+    the audience.
+
+    It stays an <h2>, so the document outline is honest, and it is styled
+    down to a micro label so an apparatus heading does not read as another
+    section of the argument.
+
+    --blocks-ink-dim on ground: light #55555d 7.13:1 · dark #a1a1a6 7.69:1 —
+    AAA (measured in tokens.css).
+  */
+  section[data-footnotes] > h2 {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 var(--blocks-space-4);
+    padding: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+
+    font-family: var(--blocks-font-text, sans-serif);
+    font-size: var(--blocks-fs-micro);
+    font-weight: var(--blocks-weight-medium);
+    letter-spacing: var(--blocks-tracking-micro);
+    line-height: var(--blocks-lh-normal);
+    text-transform: uppercase;
+    color: var(--blocks-ink-dim, CanvasText);
+  }
+
+  /* --blocks-ink-dim on ground: 7.13:1 light · 7.69:1 dark (AAA) — measured
+     in tokens.css. The list is quieter than the article on purpose: it is
+     apparatus, and the note a reader has jumped to is re-inked below. */
+  section[data-footnotes] ol {
+    margin: 0;
+    padding-inline-start: var(--blocks-space-6);
+    font-size: var(--blocks-fs-body);
+    line-height: var(--blocks-lh-normal);
+    color: var(--blocks-ink-dim, CanvasText);
+  }
+
+  section[data-footnotes] li + li {
+    margin-block-start: var(--blocks-space-3);
+  }
+
+  /* The paragraphs inside a note carry the list's rhythm, not the article's.
+     A two paragraph note is a note, not a section. */
+  section[data-footnotes] li > * + * {
+    margin-block-start: var(--blocks-space-2);
+  }
+
+  /*
+    The note you just jumped to.
+
+    The same two channel treatment as the reference, and the same reason for
+    existing: landing at the right list item is not the same as being able to
+    see which one it is. The bar is drawn in the gutter the list padding
+    already opened, so marking a note never reflows the list.
+  */
+  section[data-footnotes] li {
+    position: relative;
+    /* Clears a consumer's pinned header and leaves the note comfortably
+       inside the viewport rather than hard against its top edge. */
+    scroll-margin-block: var(--blocks-space-16);
+  }
+
+  /* --blocks-ink-2 on ground: light #3b3b42 10.73:1 · dark #c7c7cc 11.75:1 —
+     AAA (measured in tokens.css). Channel one: the note re-inks. */
+  section[data-footnotes] li:target {
+    color: var(--blocks-ink-2, CanvasText);
+  }
+
+  /* Channel two: an accent bar in the gutter. A non-text indicator against
+     the ground plane — --blocks-accent measures 8.08:1 light · 8.19:1 dark
+     there (tokens.css), far above the 3:1 floor of WCAG 1.4.11. */
+  section[data-footnotes] li:target::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(-1 * var(--blocks-space-4));
+    inline-size: 2px;
+    border-radius: var(--blocks-radius-pill);
+    background-color: var(--blocks-accent, LinkText);
+  }
+
+  /* ========================================================================
+     THE BACK LINK
+
+     A note you cannot get back from is a trap, so this is load bearing
+     rather than decorative, and it is the one part of the apparatus a reader
+     arrives at without having chosen to.
+
+     The pipeline gives it a real accessible name already ("Back to
+     reference 1", and "Back to reference 1-2" for the second citation of a
+     shared note), so nothing here needs to supply one. What it does need is
+     to be findable and big enough to hit: the glyph alone is a 12px arrow at
+     the end of a sentence.
+
+     TARGET SIZE, computed (conventions §5): 1.5rem = 24px each way at the
+     root size, which meets WCAG 2.2 SC 2.5.8's 24px minimum as authored —
+     and the target sits in a sentence, so the inline exception would apply
+     even if it did not. The kit's 36px floor is for standalone controls;
+     an inline target cannot grow past its line without opening the line box
+     (the negative block margin below is exactly the device that prevents
+     that). Adjacent backrefs in consecutive notes are 24px tall with a
+     12px (--blocks-space-3) gap between list items: 24 + 12 = 36px between
+     target edges, so no 24px spacing circle can intersect a neighbour.
+
+     Not underlined, and that is the considered exception. The arrow is a
+     symbol rather than a word, so an underline reads as a rule under a piece
+     of punctuation; the boxed shape it gets instead is a stronger non-colour
+     cue than a line would be, and it is present at rest rather than only on
+     hover.
+
+     --blocks-ink-faint at rest on ground: light #6b6b74 5.10:1 · dark
+     #82828a 5.19:1 — AA with room (measured in tokens.css).
+     ======================================================================== */
+
+  [data-footnote-backref] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    margin-inline-start: var(--blocks-space-1);
+    /* Pulls the box back into the text rhythm so a note with a backref is
+       the same height as one without. */
+    margin-block: calc(-1 * var(--blocks-space-2));
+    vertical-align: middle;
+
+    border: var(--blocks-hairline, 1px) solid transparent;
+    border-radius: var(--blocks-radius-2);
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-small);
+    line-height: 1;
+    text-decoration: none;
+    transition:
+      color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      background-color var(--blocks-transition-quick);
+  }
+
+  /* Hover state carried by three channels: the border appears, the row
+     plane fills, and the ink darkens to full. --blocks-ink on the row
+     plane: light 16.09:1 · dark 15.86:1 — AAA (measured in tokens.css).
+     The border is --blocks-rule-strong, a divider tone (1.47:1 light /
+     1.58:1 dark against ground): decorative here, because the fill and the
+     ink change are the information. */
+  [data-footnote-backref]:hover {
+    border-color: var(--blocks-rule-strong, CanvasText);
+    background-color: var(--blocks-bg-row, Canvas);
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* The superscript the pipeline adds to the second and later backrefs of a
+     shared note ("↩ 2"). It is part of the link's name, so it is left in the
+     flow and only sized down. */
+  [data-footnote-backref] sup {
+    font-size: 0.75em;
+  }
+
+  /* ========================================================================
+     THE PREVIEW PANEL
+
+     Created by the behavior, appended to <body>, and shown with the Popover
+     API. Everything in this block is enhancement: with the script blocked or
+     the API absent, no element with this class is ever created.
+
+     THE TOP LAYER IS THE POINT, not a convenience. A popover paints above
+     everything regardless of stacking context, so this panel cannot collide
+     with a sticky side rail at any width, and it cannot be clipped by an
+     ancestor's overflow — a footnote reference inside a table whose wrapper
+     scrolls (`overflow-x: auto`) would have had its panel cut off under any
+     positioned-in-flow approach.
+
+     NO DROP SHADOW. The kit has no elevation scale to draw from, so the
+     panel separates itself from the page with a border and the raised plane
+     instead.
+
+     THE BORDER IS --blocks-ink-faint AND NOT --blocks-rule-strong, which is
+     the opposite of an ordinary bordered box, and it is a measurement rather
+     than a preference. --blocks-rule-strong is a divider tone: correct for a
+     hairline BETWEEN two blocks that are both sitting on the page, and it
+     measured 1.58:1 dark / 1.47:1 light against the ground when this panel
+     used it. Fine for a rule and wrong here, because this box is not on the
+     page, it is over it. Its edge is the only thing separating a paragraph
+     inside the panel from the paragraph behind it, which makes the edge
+     information rather than decoration and puts it under the 3:1 floor of
+     WCAG 1.4.11. --blocks-ink-faint is the quietest tone the system still
+     calls text: 5.19:1 dark / 5.10:1 light against the ground, and 4.69:1 /
+     4.66:1 against the raised plane the panel itself paints (tokens.css).
+     Above the floor with room in hand on every plane of both themes, and at
+     one pixel it still reads as a thin edge rather than as a frame.
+
+     Body text is --blocks-ink-2 on the raised plane: light 9.82:1 · dark
+     10.62:1 — AAA (measured in tokens.css).
+     ======================================================================== */
+
+  .blocks-footnote-peek {
+    /* The UA stylesheet gives a popover `inset: 0` and `margin: auto` to
+       centre it. Both have to go: the behavior positions this against its
+       reference. */
+    position: fixed;
+    inset: auto;
+    margin: 0;
+
+    /* Component-local knobs — the per-instance API (conventions §2).
+       Documented in the component doc's Theming table. */
+    inline-size: var(
+      --blocks-footnote-peek-width,
+      min(22rem, calc(100vw - 2 * var(--blocks-gutter, 1.25rem)))
+    );
+    max-block-size: var(--blocks-footnote-peek-max-block-size, 40vh);
+    overflow-y: auto;
+    padding: var(--blocks-space-4) var(--blocks-space-5);
+
+    border: var(--blocks-hairline, 1px) solid var(--blocks-ink-faint, CanvasText);
+    border-radius: var(--blocks-radius-3);
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-2, CanvasText);
+    font-family: var(--blocks-font-text, sans-serif);
+    font-size: var(--blocks-fs-body);
+    line-height: var(--blocks-lh-normal);
+    scrollbar-width: thin;
+
+    opacity: 0;
+    /*
+      `display` and `overlay` need allow-discrete or the panel would vanish
+      instantly on close and the fade would only ever be seen on open. Under
+      prefers-reduced-motion, tokens.css collapses --blocks-transition-quick
+      to `0s steps(1, end)`, so all three collapse to an instant swap with no
+      query block of our own needed (conventions §3).
+    */
+    transition:
+      opacity var(--blocks-transition-quick),
+      display var(--blocks-transition-quick) allow-discrete,
+      overlay var(--blocks-transition-quick) allow-discrete;
+  }
+
+  .blocks-footnote-peek:popover-open {
+    opacity: 1;
+  }
+
+  /* The entry value. Without it the panel is already at its final opacity
+     when it enters the top layer and there is nothing to transition from. */
+  @starting-style {
+    .blocks-footnote-peek:popover-open {
+      opacity: 0;
+    }
+  }
+
+  /* The number, so a panel that has been open across two references is
+     never ambiguous about which note is being shown. --blocks-ink-faint on
+     the raised plane: light 4.66:1 · dark 4.69:1 — AA (measured in
+     tokens.css). */
+  .blocks-footnote-peek__index {
+    display: block;
+    margin-block-end: var(--blocks-space-2);
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-micro);
+    font-weight: var(--blocks-weight-medium);
+    letter-spacing: var(--blocks-tracking-micro);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .blocks-footnote-peek__body > * + * {
+    margin-block-start: var(--blocks-space-2);
+  }
+
+  /*
+    A link inside a note reads as plain text here, and there is no rule
+    giving it back an underline on purpose.
+
+    The behavior strips `href` off the clone's anchors, which is what lets
+    the panel carry aria-hidden without hiding anything focusable. The visual
+    result is the honest one: this is a preview, not a second copy of the
+    note to act in, and an underline promising a link that no longer exists
+    would be worse than the plain text it replaces. The real note is one
+    keypress away and its links work there.
+
+    `inherit` rather than leaving it to the UA, which would otherwise paint a
+    bare <a> in its default link colour on some engines.
+  */
+  .blocks-footnote-peek a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* ========================================================================
+     [hidden] RESTATED at class/attribute specificity (conventions §1), so an
+     author `display` rule on notes or panel content can never silently
+     defeat the attribute.
+     ======================================================================== */
+
+  section[data-footnotes] [hidden],
+  .blocks-footnote-peek [hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1). The served arrangement — references in the text,
+     the full note list at the end, the heading visible — is already the
+     correct print arrangement, so there is nothing to restore. What must NOT
+     print is the panel: it is a pointer-anchored duplicate of a note the
+     list already prints, and a popover caught open mid-print would stamp a
+     second copy of the note over the article at fixed coordinates.
+     ======================================================================== */
+
+  @media print {
+    .blocks-footnote-peek {
+      display: none;
+    }
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1). What survives by construction: the
+     reference's :target thickness (geometry, not colour), the panel's edge
+     (a real border, forced to CanvasText), the backref's box (ditto), and
+     the focus ring (an outline, from base.css). What does not: forced-colors
+     strips background-color, which erases both the :target gutter bar and
+     the backref's hover fill — each the second channel of a two-channel
+     state. Both are restated in system colours, which forced-colors honours.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    /* The gutter bar next to the note a reader jumped to. Highlight is the
+       system's own selection colour, guaranteed distinct from Canvas. */
+    section[data-footnotes] li:target::before {
+      background-color: Highlight;
+    }
+
+    /* The hover fill is gone, so the border — transparent at rest, and
+       transparent borders stay transparent in forced colors — becomes the
+       hover channel instead. */
+    [data-footnote-backref]:hover {
+      border-color: Highlight;
+    }
+
+    /* Explicit, although forced colors would map the border anyway: the
+       edge is the only separation between panel text and the page behind
+       it, and this line is the record that it must never be removed. */
+    .blocks-footnote-peek {
+      border-color: CanvasText;
+    }
+  }
+}

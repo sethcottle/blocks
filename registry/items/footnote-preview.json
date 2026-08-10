@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "footnote-preview",
+  "type": "registry:component",
+  "title": "Footnote Preview",
+  "description": "Enhances the GFM footnote markup remark-gfm/Astro already emit — no wrapper markup or authoring change. Renames each footnote reference to an accessible name ('Footnote 1' as visually hidden document text, not aria-label) and shows a top-layer hover/focus popover previewing the note, with a styled note list, visible 'Footnotes' heading, backrefs, and two-channel :target marking in both jump directions. The preview panel is aria-hidden with nothing focusable inside; touch and no-JS users get standard working footnote jump links (the served HTML is complete without the script). Includes build-time guards that fail the build with file+line+fix on silently-rendering footnote mistakes (undefined reference, uncited definition, duplicate id, whitespace id, hand-written footnote HTML) and a helper that strips the generated Footnotes heading from a table of contents. Render <FootnotePreview /> once on any page whose Markdown contains footnotes; behavior logic lives in @blocks-md/core so a11y fixes arrive as npm updates.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/footnote-preview/FootnotePreview.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/footnote-preview/FootnotePreview.astro"
+    },
+    {
+      "path": "registry/src/astro/footnote-preview/footnote-preview.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/footnote-preview/footnote-preview.css"
+    },
+    {
+      "path": "registry/src/astro/footnote-preview/guards.ts",
+      "type": "registry:lib",
+      "target": "src/components/blocks/footnote-preview/guards.ts"
+    }
+  ],
+  "docs": "Import @blocks-md/core/styles/blocks.css once site-wide, then render <FootnotePreview /> on pages whose Markdown contains GFM footnotes — it renders nothing and wires everything. Recommended: call assertFootnotes(entry.body, '<path shown in errors>') from the guards file in your page frontmatter and render the component only when it returns true, so pages without footnotes ship none of the runtime; pass its headings through stripFootnoteHeading() before your table of contents. Strings default to English; to localize, replace the skin's script with your own footnotePreview({ strings }) call (see the component doc)."
+}

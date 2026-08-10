@@ -1,0 +1,57 @@
+---
+/*
+  blocks — footnote-preview, Astro skin.
+
+  This component renders NOTHING. It contributes one stylesheet and one module
+  script, and every visible part of the feature is created by the behavior at
+  the moment it is first needed. That is what makes the no-JavaScript answer
+  honest: with the script blocked there is no panel, no attribute doing
+  nothing, and no trigger, because none of them were ever in the HTML. What is
+  left is a footnote reference that is a link to a note, and a note with a
+  link back — standard GFM footnotes, which is the entire feature working.
+  That IS the progressive enhancement story (conventions §1): the served page
+  is complete, and this component only upgrades it.
+
+  WHY THIS EXISTS AT ALL, since the footnotes already work without it.
+
+  Classic sidenotes put the note in the right margin so a reader never leaves
+  the sentence. On real long-form layouts that margin is usually spent — a
+  sticky table-of-contents rail occupies it at every scroll position, not only
+  at the top, so there is no width at which both fit. So the note comes to the
+  reference instead of the reference reaching into the margin: a popover
+  paints in the TOP LAYER, above every stacking context and outside every
+  ancestor's overflow, which means the panel cannot collide with a rail and
+  cannot be clipped by the `overflow-x: auto` a prose stylesheet puts on a
+  wide table. The collision is not avoided by measurement, it is impossible by
+  construction, and that is a stronger guarantee than a breakpoint.
+
+  WHY THE RENAME HAPPENS AT RUNTIME rather than at build. Naming a component
+  against `a` in an mdx-components mapping reaches `.mdx` only; `.md` content
+  is never handed a `components` prop at all. One pass over the emitted HTML
+  reaches both formats identically. The behavior's own header records what the
+  pass changes and why it satisfies WCAG 2.5.3.
+
+  All logic lives in @blocks-md/core (behaviors/footnote-preview.ts), so
+  accessibility fixes reach this skin as versioned npm updates. This file is
+  deliberately thin: served CSS + one init call.
+
+  LOCALIZATION. The behavior's strings ("Footnote ", "Note 1") default to
+  English. A bundled Astro script cannot receive server props, so to localize,
+  drop this component's <script> in favour of your own module that calls
+  footnotePreview({ strings: { ... } }) — the full strings surface is in the
+  component doc. Everything else (this CSS import included) stays.
+*/
+
+import './footnote-preview.css';
+---
+
+<script>
+  import footnotePreview from '@blocks-md/core/behaviors/footnote-preview';
+
+  /*
+    Idempotent and duplicate-bundle-safe (state is window-keyed in core), and
+    it re-runs its markup pass after every ClientRouter swap on its own — so
+    one call is the whole wiring, however many pages render this component.
+  */
+  footnotePreview();
+</script>

@@ -1,0 +1,178 @@
+/*
+  blocks — callout. An aside inside a long read: a note, a warning, or an
+  insight.
+
+  The usual version of this component is a coloured box. This one is a box
+  whose kind is stated three ways and whose colour is almost not one of them,
+  which is the whole design. MEANING NEVER RESTS ON COLOUR (WCAG 1.4.1), so a
+  variant is carried by:
+
+    1. a drawing, inlined by Callout.astro (decorative, aria-hidden)
+    2. the variant's own word, printed, in the reader's language
+    3. a border weight, which is the only channel a colour-blind reader
+       loses, and it is the one carrying the least
+
+  Remove the colour entirely and the three variants are still three variants.
+  That is the test, and it is worth stating because the usual callout fails
+  it: an amber box and a red box with the same layout are one cue, not three.
+  This kit's default palette makes the discipline easy to keep — it holds
+  exactly one chromatic value (tokens.css), so there is no red and no amber
+  to reach for even if reaching were the right instinct.
+
+  The box is identical across the three variants; the drawing and the word
+  are what differ, and they are both content rather than styling — which is
+  why guards.ts checks for them instead of this file trying to supply them.
+
+  Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
+  blocks.components;` once, first; this file only fills its slot. Every
+  ratio quoted below was computed with the WCAG 2.x relative-luminance
+  formula against the token hexes in @blocks-md/core tokens.css — measured,
+  never estimated (conventions §2).
+*/
+
+@layer blocks.components {
+  .blocks-callout {
+    padding: var(--blocks-space-4) var(--blocks-space-5);
+    /* The enclosing hairline is a non-informational line (tokens.css:
+       --blocks-rule measures 1.24:1 light · 1.31:1 dark against the ground
+       plane). It separates; it never signifies — the icon and the word do. */
+    border: var(--blocks-hairline) solid var(--blocks-rule);
+    /* The third channel, and the weakest on purpose: if this rule vanished
+       the three variants would still be three variants. --blocks-callout-edge
+       is the component's per-instance API (conventions §2). The currentColor
+       fallback keeps a visible edge under partial token adoption; edge
+       colours are non-text and owe no 4.5:1, but each variant's pair is
+       measured below anyway. */
+    border-inline-start: 2px solid var(--blocks-callout-edge, var(--blocks-rule-strong, currentColor));
+    border-radius: var(--blocks-radius-3);
+    /* Body text — --blocks-ink-2 on --blocks-bg-raised:
+       light #3b3b42 on #f1f1ee — 9.82:1   AAA
+       dark  #c7c7cc on #17171a — 10.62:1  AAA
+       System-colour fallbacks keep the pair correct if the token layer is
+       absent (conventions §2). */
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink-2, CanvasText);
+    /* A step below the prose around it, so the aside reads as an aside. */
+    font-size: var(--blocks-fs-body);
+  }
+
+  .blocks-callout--note {
+    /* The resting weight of the ramp. --blocks-rule-strong is another
+       non-informational line (1.47:1 light · 1.58:1 dark against ground). */
+    --blocks-callout-edge: var(--blocks-rule-strong);
+  }
+
+  /* A warning gets the loudest neutral the ramp has rather than a red, which
+     the default palette does not contain. Paired with the triangle and the
+     word, it reads as the heavier of the three without anything
+     hue-dependent carrying it. --blocks-ink-2 on the raised plane:
+     light 9.82:1 · dark 10.62:1. */
+  .blocks-callout--warning {
+    --blocks-callout-edge: var(--blocks-ink-2);
+  }
+
+  /* The one variant that touches the accent, because an insight is the
+     author speaking rather than the document warning. --blocks-accent on the
+     raised plane: light #6123c0 — 7.39:1 · dark #af97ff — 7.41:1. Over
+     double the 3:1 non-text minimum (WCAG 1.4.11), though nothing leans on
+     it: the drawing and the word arrive first. */
+  .blocks-callout--insight {
+    --blocks-callout-edge: var(--blocks-accent);
+  }
+
+  .blocks-callout__label {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-2);
+    /* The source site zeroed <p> margins in its prose reset. The kit's base
+       layer deliberately ships no page typography (conventions §4), so the
+       UA's 1em block margins are dealt with here — without the leading zero
+       the label floats off the top of the box. */
+    margin-block: 0 var(--blocks-space-3);
+    /* Label — --blocks-ink on --blocks-bg-raised:
+       light #16161a on #f1f1ee — 15.95:1  AAA
+       dark  #ededef on #17171a — 15.30:1  AAA */
+    color: var(--blocks-ink, CanvasText);
+    /* The source inherited its single site-wide face. The kit renders inside
+       prose it does not own, and an uppercase tracked micro label set in a
+       consumer's display serif stops reading as chrome — so the label asks
+       for the kit's text role explicitly. */
+    font-family: var(--blocks-font-text);
+    /* --blocks-fs-micro is documented in tokens.css as "uppercase tracked
+       labels only, never prose" — this is that use. The transform is
+       cosmetic: the document text underneath is "Note"/"Warning"/"Insight",
+       so screen readers announce a word, not initials. */
+    font-size: var(--blocks-fs-micro);
+    font-weight: var(--blocks-weight-semibold);
+    letter-spacing: var(--blocks-tracking-micro);
+    text-transform: uppercase;
+  }
+
+  /* Slightly above the cap height of the label beside it, so the pair reads
+     as one line rather than as a glyph with a caption. em, so it tracks the
+     label if the type scale moves. Sized here and not by any icon
+     stylesheet: the drawing is inlined by the component, and a glyph must
+     not depend on a sheet arriving for an unrelated reason. */
+  .blocks-callout__mark {
+    flex: none;
+    inline-size: 1.15em;
+    block-size: 1.15em;
+  }
+
+  /* The body sets its own rhythm. Prose stylesheets space the direct
+     children of the article, and these paragraphs sit two levels down, so
+     without this a two-paragraph callout would run together. */
+  .blocks-callout__body > * + * {
+    margin-block-start: 1em;
+  }
+
+  /* The first line should not float and the last should not sit on the
+     border. Margins inside the slot are the author's; this is the box making
+     room for whatever arrives. (The source relied on a site-wide margin
+     reset for the :first-child half; the kit cannot.) */
+  .blocks-callout__body > :first-child {
+    margin-block-start: 0;
+  }
+
+  .blocks-callout__body > :last-child {
+    margin-block-end: 0;
+  }
+
+  /* [hidden] restated at class specificity so an author display rule can
+     never silently defeat it (conventions §1.3). The callout itself never
+     hides anything — this covers slotted markup. */
+  .blocks-callout [hidden] {
+    display: none;
+  }
+
+  @media print {
+    /* The served arrangement IS the printed arrangement: this component has
+       no enhancement and never hides content, so conventions §1.4 is
+       satisfied with nothing to restore. One print-specific fact is handled
+       instead: most engines strip backgrounds on paper, so the raised plane
+       is declared away rather than left to the printer's mood — the body
+       pair only improves for it (light --blocks-ink-2 #3b3b42 on white:
+       11.11:1, up from 9.82:1 on the plane it left). The variant still
+       prints three times over: drawing, word, border weight. */
+    .blocks-callout {
+      background-color: transparent;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Verified rather than patched: backgrounds flatten to Canvas, both
+       borders repaint in CanvasText, the drawing follows currentColor into
+       CanvasText, and the word is document text — so every variant keeps
+       its icon, its word, and its 2px-versus-hairline weight difference
+       (border-width survives forced colours untouched). No
+       forced-color-adjust: none anywhere; overriding the reader's palette
+       would break Windows High Contrast themes for zero gain. The one
+       restatement pins the edge so a consumer's
+       `--blocks-callout-edge: transparent` — which forced colours honours —
+       cannot delete the weight channel in the mode where the palette
+       distinctions are already gone. */
+    .blocks-callout {
+      border-inline-start-color: CanvasText;
+    }
+  }
+}

@@ -1,0 +1,325 @@
+/*
+  The tab set: one row of choices, one panel at a time, and a document that is
+  complete before any of that exists.
+
+  This sheet styles two authoring surfaces with one set of classes: the Astro
+  skin (Tabs.astro / Tab.astro) and the hand-written HTML form for
+  components-free markdown. Both emit exactly the classes below, so a set that
+  works in one works in the other, character for character in the rendered
+  HTML. The component doc carries both forms side by side.
+
+  FOUR STATES, and only one of them involves a tab.
+
+    served                a run of <section>s, each under a real heading, all visible
+    [data-blocks-ready]   one row of tabs, one panel
+    @media print          back to the served arrangement, deliberately
+    forced colors         the same states, carried by system colours
+
+  The served state is the important one and it is the default here rather than
+  a fallback: nothing in this file hides a panel, and the only rules that hide
+  anything restate `hidden` — an attribute only the runtime writes — under
+  selectors the runtime's markup produces. A stylesheet that arrives without
+  its script therefore shows everything (conventions §1).
+
+  PRINT GETS THE NO-JAVASCRIPT DOCUMENT, which is not a coincidence and not two
+  features. A printed page cannot be clicked, so a printed tab set showing one
+  of three panels has silently dropped two thirds of the article. The block at
+  the bottom of this file unhides the panels and their headings, which is
+  exactly the arrangement the page was served in.
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing tokens carry system-colour fallbacks so partial adoption
+  degrades to legible rather than to invisible (conventions §2).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE BOX
+
+     <blocks-tabs> is a custom element, so it has no default display of its
+     own and would otherwise lay out inline. Element selectors for the root
+     rather than a class: a markdown author writes this by hand, and a class
+     that has to be remembered to make the layout work is a class that will
+     eventually be forgotten. The element name cannot be, because the script
+     is bound to it.
+
+     The source site spaced this component through its own prose flow system
+     (`.prose > * + *` with a --flow-space custom property). A kit cannot name
+     the consumer's flow system, so the root carries a default block margin
+     through a component knob instead. Block margins collapse, so a consumer
+     flow system that grants a larger gap wins by collapse, and one that
+     manages spacing with padding or gap simply sets the knob to 0.
+     ======================================================================== */
+
+  blocks-tabs {
+    display: block;
+    margin-block: var(--blocks-tabs-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /* ========================================================================
+     THE TAB ROW
+
+     Built by @blocks-md/core/behaviors/tabs and present in no other state, so
+     every rule here is describing something the script put on the page.
+     ======================================================================== */
+
+  .blocks-tabs__list {
+    display: flex;
+    /* Wrap rather than scroll. A horizontal scroller would need a focus
+       reveal on the inline axis, an overflow affordance, and a keyboard route
+       to the part of it that is off screen — a carousel reimplemented for a
+       row of three words. Wrapping needs none of that and cannot hide a
+       tab. */
+    flex-wrap: wrap;
+    gap: var(--blocks-tabs-gap, var(--blocks-space-1, 0.25rem));
+    margin-block-end: var(--blocks-space-6, 1.5rem);
+    /* The row sits on a rule the selected tab's mark then breaks.
+       Non-informational (light 1.24:1 · dark 1.31:1 against the ground
+       plane), so it is exempt from contrast the way a dotted leader is: the
+       selection is stated twice already, by the mark and by the text colour,
+       and this line carries none of it (conventions §5: meaning always has a
+       second channel — never a line alone). */
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  .blocks-tabs__tab {
+    position: relative;
+    /* 46.5px tall at a 16px root, shown per conventions §5:
+       --blocks-fs-body is 0.9375rem = 15px, --blocks-lh-normal (1.5) puts the
+       line box at 22.5px, and --blocks-space-3 adds 12px on each side:
+       22.5 + 12 + 12 = 46.5px. That clears the 44px of WCAG 2.5.5 (enhanced)
+       rather than the 24px of the 2.5.8 minimum, which is the right target
+       for a control sitting inside running prose, where a mis-tap costs the
+       reader their place on the page. Everything scales with the root size,
+       so a reader who has enlarged their text gets a bigger control too. */
+    padding: var(--blocks-space-3, 0.75rem) var(--blocks-space-4, 1rem);
+    border: 0;
+    background: none;
+    /* Rest state. --blocks-ink-dim, measured (WCAG 2.x relative luminance):
+       light #55555d — ground 7.13:1 · raised 6.53:1   (AAA on ground, AA+ on raised)
+       dark  #a1a1a6 — ground 7.69:1 · raised 6.95:1 */
+    color: var(--blocks-ink-dim, CanvasText);
+    font: inherit;
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    /* Constant across states. Bolding the selected tab would be a third cue
+       and would also reflow the row every time the selection moved, which on
+       a wrapped row can move a tab to another line under the reader's
+       pointer. */
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+    letter-spacing: var(--blocks-tracking-normal, 0em);
+    cursor: pointer;
+    transition: color var(--blocks-transition-quick);
+  }
+
+  /*
+    THE SELECTED MARK.
+
+    A 2px bar under the selected tab, drawn over the row's hairline. This is
+    the cue, and the colour change from --blocks-ink-dim to --blocks-ink is
+    the second one. Neither is a hue: convert the page to greyscale and the
+    bar is still there or still not there, which is what WCAG 1.4.1 is asking
+    for. The accent supplies the bar's colour but carries none of its meaning
+    — and still clears the 3:1 non-text minimum of WCAG 1.4.11 with room to
+    spare (light #6123c0 — ground 8.08:1; dark #af97ff — ground 8.19:1).
+
+    On a ::after rather than a border-block-end on the tab itself, so that the
+    mark can be inset from the tab's padding and so that turning it on and off
+    cannot change the tab's height.
+  */
+  .blocks-tabs__tab::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--blocks-space-3, 0.75rem);
+    /* Over the row's hairline rather than above it, so the two read as one
+       line being broken rather than as two stacked rules. */
+    inset-block-end: calc(var(--blocks-hairline, 1px) * -1);
+    block-size: var(--blocks-tabs-mark-size, 2px);
+    background-color: transparent;
+    transition: background-color var(--blocks-transition-quick);
+  }
+
+  /* Selected text. --blocks-ink, measured:
+     light #16161a — ground 17.43:1 · raised 15.95:1   AAA
+     dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+  .blocks-tabs__tab[aria-selected="true"] {
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  .blocks-tabs__tab[aria-selected="true"]::after {
+    background-color: var(--blocks-accent, Highlight);
+  }
+
+  /* Hover is an affordance and never a state. An unselected tab under the
+     pointer gets the text colour of a selected one and no mark, so the mark
+     stays the one thing that says which panel is showing. */
+  .blocks-tabs__tab:hover {
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* No :focus rule of any kind here. base.css draws one visible ring for the
+     whole kit and this must not quietly opt out of it (AGENTS.md
+     non-negotiable 1). No reduced-motion query either: both transitions above
+     are composed from tokens, and tokens.css collapses every one of them
+     centrally (conventions §3). */
+
+  /* ========================================================================
+     THE PANELS
+     ======================================================================== */
+
+  /*
+    NOTHING SETS `display` ON A PANEL, and that is a rule rather than an
+    omission.
+
+    The runtime hides panels with the `hidden` attribute, which the UA
+    stylesheet implements at (0,1,0). An author class rule of the same
+    specificity emitted later in the cascade beats it, so a
+    `.blocks-tabs__panel { display: block }` written for tidiness would
+    silently stop `hidden` working and show every panel at once forever. The
+    two rules below restate the UA behaviour at class specificity
+    (conventions §1) so no rule inside the kit's layers can outrank it by
+    accident. One honest limit: an UNLAYERED consumer rule beats every layered
+    one by the kit's own cascade contract, so a consumer `display` rule on
+    panels can still defeat `hidden` — which is why the component doc lists
+    exactly that as an anti-pattern instead of pretending the layer closed it.
+
+    Two rules because until-found needs the UA pair mirrored exactly: a panel
+    hidden as `until-found` must keep its box (`content-visibility: hidden`),
+    not lose it (`display: none`), or find-in-page would have nothing to
+    search. The `i` flag matches the UA sheet's case-insensitive attribute
+    match. Headings are hidden with the bare boolean only, so the plain
+    restatement covers them.
+  */
+  .blocks-tabs__panel[hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  .blocks-tabs__panel[hidden="until-found" i] {
+    content-visibility: hidden;
+  }
+
+  .blocks-tabs__heading[hidden] {
+    display: none;
+  }
+
+  /*
+    The panel sets its own rhythm, because a consumer's prose flow system
+    (typically `.prose > * + *`) spaces DIRECT children of the prose root and
+    a panel's paragraphs are two levels down — without this a panel with two
+    paragraphs and a code fence in it would run together. The block-level list
+    mirrors what a markdown pipeline can emit, because a code fence is the
+    thing tab panels exist to hold. (The source site's own custom elements
+    were dropped from the list; consumers can extend it through the
+    --blocks-tabs-flow knob on their own elements.)
+  */
+  .blocks-tabs__panel > * + * {
+    margin-block-start: var(--blocks-tabs-flow, 1.35em);
+  }
+
+  .blocks-tabs__panel > :is(pre, blockquote, figure, table, hr, ul, ol, dl, details) {
+    --blocks-tabs-flow: var(--blocks-space-8, 2rem);
+  }
+
+  .blocks-tabs__panel > :is(pre, blockquote, figure, table, hr, ul, ol, dl, details) + * {
+    --blocks-tabs-flow: var(--blocks-space-8, 2rem);
+  }
+
+  /* Last, so it also wins for a fence opening straight after the panel's
+     heading, which is the arrangement almost every tab set will have in the
+     served state. */
+  .blocks-tabs__panel > :is(h2, h3, h4, h5, h6) + * {
+    --blocks-tabs-flow: var(--blocks-space-3, 0.75rem);
+  }
+
+  /*
+    THE SERVED STATE: panels stacked, each under its heading.
+
+    Scoped to :not([data-blocks-ready]) rather than left unconditional,
+    because once the picker exists a panel can be shown that is not the first
+    one, and an unconditional `.blocks-tabs__panel + .blocks-tabs__panel`
+    margin would push the second and third panels down by a gap that has
+    nothing above it.
+
+    Spacing only, with no rule or box between them. A border here would be
+    drawn and then removed within a frame or two of the script running on most
+    visits, and a line that flickers is worse than a gap that closes.
+  */
+  blocks-tabs:not([data-blocks-ready]) > .blocks-tabs__panel + .blocks-tabs__panel {
+    margin-block-start: var(--blocks-space-10, 2.5rem);
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the tabs are real <button>s,
+     so they render in ButtonText; the row's hairline is a border, and borders
+     survive with their colour forced to CanvasText; the focus ring is an
+     outline drawn by base.css and outlines survive the same way.
+
+     What it takes away is exactly the two selection cues: author text colours
+     collapse (ink-dim and ink both force to ButtonText), and author
+     backgrounds are forced with only their alpha kept — an opaque accent bar
+     becomes an invisible Canvas-on-Canvas bar. That would leave the selected
+     tab with no cue at all, which is the failure this block exists to close.
+
+     SelectedItem is honoured because explicitly specified system colours are
+     exempt from forcing, and it is the palette's own word for "the chosen
+     one of a set" — the same colour the platform paints selected list rows —
+     so the state is carried by the presence of the bar (shape) in the
+     system's selection colour, with no forced-color-adjust escape hatch
+     needed. The hover affordance is deliberately left collapsed: hover is
+     never a state here, and inventing a High Contrast hover colour would add
+     a cue the default design does not have.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-tabs__tab[aria-selected="true"]::after {
+      background-color: SelectedItem;
+    }
+  }
+
+  /* ========================================================================
+     PRINT
+
+     Everything, under its own heading, which is the document the page was
+     served as. A printed tab strip is three words that cannot be pressed
+     sitting above one of three panels, and the other two are simply gone from
+     the paper.
+
+     No !important anywhere (conventions §1): each selector below repeats
+     [hidden] to sit at or above its on-screen counterpart's specificity, so
+     print wins by the cascade's ordinary rules — the same mechanism the
+     restatement note above warns about being triggered by accident, used
+     deliberately.
+     ======================================================================== */
+
+  @media print {
+    .blocks-tabs__list {
+      display: none;
+    }
+
+    /* (0,3,0), covering both hidden forms in one rule: one attribute over
+       the until-found mirror at (0,2,0), so it wins on specificity, and a
+       tie with the plain restatement at (0,3,0) resolved by this rule coming
+       later in the same file — deterministic, unlike the cross-file order
+       the restatement note warns about. content-visibility restored too:
+       display alone would not undo the until-found box's hidden contents. */
+    .blocks-tabs__panel[hidden][hidden] {
+      display: block;
+      content-visibility: visible;
+    }
+
+    /* `block` and not `revert`. `revert` rolls the declaration back to the
+       previous cascade origin, which is the user agent sheet, and the user
+       agent sheet is where `[hidden] { display: none }` lives, so it would
+       resolve to the very rule being overridden. Every heading level is a
+       block element, so naming the value is both correct and shorter. */
+    .blocks-tabs__heading[hidden][hidden] {
+      display: block;
+    }
+
+    blocks-tabs > .blocks-tabs__panel + .blocks-tabs__panel {
+      margin-block-start: var(--blocks-space-10, 2.5rem);
+    }
+  }
+}

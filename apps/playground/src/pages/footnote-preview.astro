@@ -1,0 +1,221 @@
+---
+/*
+  Footnote-preview demo.
+
+  The component renders nothing and owns no markup, so this page hand-authors
+  the DOM the GFM footnote pipeline emits — the exact shape the component doc
+  states as the rendering contract (docs/components/footnote-preview.md,
+  "What the pipeline must emit"), byte-faithful down to the quirks:
+
+  - references: <sup><a href="#user-content-fn-N" id="user-content-fnref-N"
+    data-footnote-ref aria-describedby="footnote-label">N</a></sup>
+  - the second citation of a shared note gets the -2 id suffix
+    (user-content-fnref-2-2) and its backref carries "↩<sup>2</sup>"
+  - the notes: <section data-footnotes class="footnotes"> holding
+    <h2 class="sr-only" id="footnote-label">Footnotes</h2> and an <ol> of
+    <li id="user-content-fn-N">, each ending in a backref whose class really
+    is the pipeline's odd class="data-footnote-backref"
+
+  Hand-authored HERE because this page IS the rendered output — there is no
+  markdown source for a pipeline to transform. In real content this markup is
+  generated, never written: assertFootnotes() refuses hand-written footnote
+  HTML in a source body precisely because it would collide with the generated
+  list's ids.
+
+  States exercised:
+  - a plain one-reference note (fn-1)
+  - a note cited twice from different paragraphs (fn-2) — two references,
+    two backrefs, panel opens from both
+  - a long multi-paragraph note (fn-3) — taller than the panel's 40vh cap,
+    so the panel scrolls internally, and scrolling INSIDE it must not close
+    it (the capture-listener exemption)
+  - a note containing a real link (fn-4) — live in the list, stripped to
+    plain text in the aria-hidden panel clone
+  - both directions of the :target marking, script or no script: reference →
+    note re-inks the note and draws the gutter bar; backref → reference
+    marks the reference with accent + thickness
+*/
+
+import Demo from "../layouts/Demo.astro";
+import FootnotePreview from "../../../../registry/src/astro/footnote-preview/FootnotePreview.astro";
+---
+
+<Demo
+  title="Footnote preview"
+  lede="Upgrades the GFM footnotes the Markdown pipeline already emits: accessible “Footnote 1” names as document text, and a top-layer hover/focus panel that previews the note without leaving the sentence. With JavaScript off, the footnotes below are plain working jump links — which is the feature, not its fallback."
+>
+  <section class="demo-section" aria-labelledby="prose-heading">
+    <h2 id="prose-heading">Prose with footnotes</h2>
+    <p class="demo-note">
+      Hover a reference, or <kbd>Tab</kbd> to it, and the note appears beside it in the top
+      layer. <kbd>Esc</kbd> dismisses without moving focus; <kbd>Enter</kbd> follows the link
+      to the note list, where the note you land on is marked on arrival. On touch, a tap goes
+      straight to the note, as a link should.
+    </p>
+
+    <p>
+      The panel paints in the top layer, so it cannot be clipped by an ancestor's overflow and
+      cannot collide with a sticky rail — the collision is impossible by construction rather
+      than avoided by measurement.<sup
+        ><a
+          href="#user-content-fn-1"
+          id="user-content-fnref-1"
+          data-footnote-ref
+          aria-describedby="footnote-label">1</a
+        ></sup
+      > That guarantee is what the source site's margin sidenotes could never make, because the
+      margin was already spent on a table-of-contents rail at every scroll position.<sup
+        ><a
+          href="#user-content-fn-2"
+          id="user-content-fnref-2"
+          data-footnote-ref
+          aria-describedby="footnote-label">2</a
+        ></sup
+      >
+    </p>
+
+    <p>
+      A screen reader announces each reference as “Footnote 1, link” — the name is a visually
+      hidden span of document text, not an <code>aria-label</code>, so it survives machine
+      translation and composes into the accessible name. The pipeline's
+      <code>aria-describedby</code> is removed in the same pass, because keeping it would
+      announce “Footnote 1, Footnotes”.<sup
+        ><a
+          href="#user-content-fn-3"
+          id="user-content-fnref-3"
+          data-footnote-ref
+          aria-describedby="footnote-label">3</a
+        ></sup
+      >
+    </p>
+
+    <p>
+      A note may cite the same source a second time — this sentence reuses note 2, so its
+      reference carries the pipeline's <code>-2</code> id suffix and the note grows a second
+      backref.<sup
+        ><a
+          href="#user-content-fn-2"
+          id="user-content-fnref-2-2"
+          data-footnote-ref
+          aria-describedby="footnote-label">2</a
+        ></sup
+      > And a note may contain a link of its own: live in the list at the end of the page,
+      stripped to plain text in the preview panel, so the <code>aria-hidden</code> subtree
+      never holds anything the keyboard can land on.<sup
+        ><a
+          href="#user-content-fn-4"
+          id="user-content-fnref-4"
+          data-footnote-ref
+          aria-describedby="footnote-label">4</a
+        ></sup
+      >
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="nojs-heading">
+    <h2 id="nojs-heading">What to verify here</h2>
+    <ul>
+      <li>
+        <strong>JavaScript disabled:</strong> no panel, no dead trigger, no attribute doing
+        nothing — the references are plain jump links, the backrefs jump back, and both
+        directions mark their target on arrival (pure CSS <code>:target</code>).
+      </li>
+      <li>
+        <strong>Note 3, with a pointer:</strong> the note is deliberately longer than the
+        panel's height cap, so the panel scrolls internally — and scrolling inside it must not
+        close it. Any document scroll still does, because a fixed panel does not travel with
+        its anchor.
+      </li>
+      <li>
+        <strong>The “Footnotes” heading below:</strong> the pipeline ships it
+        <code>class="sr-only"</code>; the kit makes it visible, styled down to a micro label,
+        because a reader scrolling past the last paragraph needs to know why the numbering
+        restarted — and it stays an <code>&lt;h2&gt;</code> so the outline is honest.
+      </li>
+      <li>
+        <strong>Escape:</strong> closes the panel without moving focus, and the same reference
+        will not re-open it until focus leaves and returns.
+      </li>
+    </ul>
+  </section>
+
+  {/* ------------------------------------------------------------------ */}
+  {/* The generated note list, exactly as both GFM pipelines emit it.     */}
+  {/* ------------------------------------------------------------------ */}
+  <section data-footnotes class="footnotes">
+    <h2 class="sr-only" id="footnote-label">Footnotes</h2>
+    <ol>
+      <li id="user-content-fn-1">
+        <p>
+          A popover paints above every stacking context and outside every ancestor's overflow —
+          the two failure modes that clip an in-flow panel. <a
+            href="#user-content-fnref-1"
+            data-footnote-backref
+            aria-label="Back to reference 1"
+            class="data-footnote-backref">↩</a
+          >
+        </p>
+      </li>
+      <li id="user-content-fn-2">
+        <p>
+          The rail occupies the margin at every scroll position, not only at the top, so there
+          is no width at which both a sidenote and the rail fit. <a
+            href="#user-content-fnref-2"
+            data-footnote-backref
+            aria-label="Back to reference 2"
+            class="data-footnote-backref">↩</a
+          >
+          <a
+            href="#user-content-fnref-2-2"
+            data-footnote-backref
+            aria-label="Back to reference 2-2"
+            class="data-footnote-backref">↩<sup>2</sup></a
+          >
+        </p>
+      </li>
+      <li id="user-content-fn-3">
+        <p>
+          This note is long on purpose: it has to outgrow the panel's
+          <code>max-block-size</code> (40vh by default) so the internal scroll can be exercised.
+          A GFM footnote definition accepts arbitrary block content — multiple paragraphs, code,
+          lists — by indenting the continuation lines, and a preview that could not scroll would
+          silently truncate exactly the notes that carry the most.
+        </p>
+        <p>
+          The failure this guards against was measured in the source implementation: a
+          capture-phase scroll listener exists so that scrolls inside nested containers (a wide
+          table's wrapper, say) close the panel, because a fixed panel does not travel with its
+          anchor. But the capture listener also sees the panel's own internal scroll, and
+          closing there made every note taller than the panel vanish at the first wheel tick —
+          for precisely the readers who most needed the overflow.
+        </p>
+        <p>
+          So the exemption is scoped, not general: scrolls whose target lies inside the panel
+          are ignored; every other scroll — document, container, anything — still closes it.
+          Wheel over this note in the panel and it scrolls in place; wheel over the page and
+          the panel is gone. <a
+            href="#user-content-fnref-3"
+            data-footnote-backref
+            aria-label="Back to reference 3"
+            class="data-footnote-backref">↩</a
+          >
+        </p>
+      </li>
+      <li id="user-content-fn-4">
+        <p>
+          The stripping is what makes <code>aria-hidden</code> honest: an anchor with no
+          <code>href</code> is neither focusable nor a link. The live version of this link —
+          <a href="/disclosure/">the disclosure demo</a> — works here in the list, one keypress
+          away. <a
+            href="#user-content-fnref-4"
+            data-footnote-backref
+            aria-label="Back to reference 4"
+            class="data-footnote-backref">↩</a
+          >
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <FootnotePreview />
+</Demo>

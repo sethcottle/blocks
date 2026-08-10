@@ -1,0 +1,72 @@
+# Release — changesets version-or-publish. ***INERT SKELETON***
+#
+# This workflow is deliberately manual-only (workflow_dispatch, no push
+# trigger) because the @blocks-md npm org does not exist yet (DECISIONS.md #6:
+# the scope is a placeholder until registered). Running it before activation
+# will fail at publish time by design — nothing can be released accidentally.
+#
+# Activation checklist (in order; see DECISIONS.md #5 — trusted publishing is
+# configured BEFORE the first release, because provenance/trust is harder to
+# retrofit than to start with):
+#   1. Register the @blocks-md org on npm (verify the name is still free;
+#      if renamed, find-replace the scope per DECISIONS.md #6).
+#   2. On npmjs.com, configure a Trusted Publisher for @blocks-md/core:
+#      GitHub repo `sethcottle/blocks`, workflow `release.yml`, no environment.
+#      Trusted publishing uses the OIDC token granted by `id-token: write`
+#      below — no NPM_TOKEN secret exists or should ever be added.
+#   3. Add @changesets/cli to the root devDependencies and commit an initial
+#      `.changeset/config.json` (baseBranch "main", access "public").
+#   4. Replace the `on:` block with:
+#        on:
+#          push:
+#            branches: [main]
+#      so every merge to main versions-or-publishes automatically.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: version or publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # changesets action commits version bumps and tags
+      pull-requests: write # …and opens/updates the "Version Packages" PR
+      id-token: write # npm trusted publishing (OIDC) + Sigstore provenance
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm check
+
+      - name: Build publishable packages
+        run: pnpm build
+
+      - name: Create release PR or publish to npm
+        uses: changesets/action@v1
+        with:
+          publish: pnpm changeset publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Explicit provenance: trusted publishing generates Sigstore
+          # provenance by default, but stating it here means a fallback to
+          # token auth could never silently publish without attestation.
+          NPM_CONFIG_PROVENANCE: "true"

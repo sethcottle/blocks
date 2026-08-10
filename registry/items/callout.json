@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "callout",
+  "type": "registry:component",
+  "title": "Callout",
+  "description": "Static aside for long-form prose with three variants (note, warning, insight), each signalled through three channels — an inlined decorative icon, a printed word in document text, and a border weight — never colour alone (WCAG 1.4.1). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Includes build guards that refuse a callout stripped of its icon, its label, or its variant class.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/callout/Callout.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/callout/Callout.astro"
+    },
+    {
+      "path": "registry/src/astro/callout/callout.css",
+      "type": "registry:component",
+      "target": "src/components/blocks/callout/callout.css"
+    },
+    {
+      "path": "registry/src/astro/callout/guards.ts",
+      "type": "registry:component",
+      "target": "src/components/blocks/callout/guards.ts"
+    }
+  ],
+  "docs": "Callout has no behavior module — the @blocks-md/core dependency is for its stylesheets: callout.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML. The three variant icons are inlined in Callout.astro (Phosphor info/warning/lightbulb, MIT), so no icon package is installed. If your project lets authors hand-write callout HTML in plain markdown, call assertCalloutMarkup(body, file) from guards.ts in your content loader so a callout missing its icon, visible label, or variant class fails the build with a corrective message. Full copy blocks and the anatomy live in docs/components/callout.md."
+}

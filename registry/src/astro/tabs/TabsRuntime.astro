@@ -1,0 +1,27 @@
+---
+/*
+  The tab set's script, for content that cannot render a component.
+
+  <Tabs> carries this same import itself, and Astro bundles a component's
+  <script> once per page however many instances render it. Plain `.md`
+  content has no components at all, so a page template that renders markdown
+  renders this instead — and only when guards.ts (assertTabsSource) has found
+  a <blocks-tabs> in the source. A page with no tab set ships none of it.
+
+  This renders NOTHING. Every visible part of a tab set is either already in
+  the document (the panels and their headings, which is the whole content) or
+  built by the script (the tab list). There is no markup here to keep in step
+  with Tabs.astro, because the two components emit the same element and the
+  element is what the script looks for.
+
+  Deliberately its own file rather than part of a catch-all "markdown
+  runtime": a page with some other enhanced component and no tabs should not
+  download tab code, and a bundle that grows every time another component
+  learns a hand-written form is how conditional loading stops paying for
+  itself.
+*/
+---
+
+<script>
+  import "@blocks-md/core/behaviors/tabs";
+</script>

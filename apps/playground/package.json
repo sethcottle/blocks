@@ -1,0 +1,21 @@
+{
+  "name": "@blocks-md/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Astro app for developing and visually verifying blocks components — one demo page per component, exercising its states (AGENTS.md: keyboard-only, screen reader, reduced motion, print, forced colors, JS disabled).",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@blocks-md/core": "workspace:*",
+    "astro": "^7.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "typescript": "^5.9.0"
+  }
+}

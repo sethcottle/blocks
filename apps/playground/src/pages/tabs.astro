@@ -1,0 +1,137 @@
+---
+/*
+  Tabs demo — exercises:
+
+  - a three-way set (Platform) whose panels mix plain prose, a list, and a
+    panel containing a link — which exercises the APG panel-tabindex rule
+    both ways: the panel with a link gets no tabindex of its own, the plain
+    ones get tabindex="0" so keyboard readers can reach their content
+  - a second, two-way set on the same page, proving instance isolation:
+    separate roving tabindex, separate generated ids, selecting in one set
+    never touches the other
+  - the hand-written `.md` authoring form — raw <blocks-tabs> markup plus
+    <TabsRuntime /> — rendered from the same page, upgraded by the same
+    runtime, because both authoring paths emit the same element
+  - the served state: with JavaScript disabled this page is three runs of
+    headed sections, every panel visible, in source order — nothing hidden,
+    nothing to recover
+
+  Heading levels are set to match the sections the sets sit in (each set is
+  under an h2, so panels open with the default h3): the outline is the whole
+  of the no-script experience, and a skipped level would be a hole in it.
+
+  Guard notes: every set has a label (the QUESTION, not the answers), every
+  panel has a labelled heading, every set has at least two tabs. The build
+  guards refuse anything less, and this demo satisfies them rather than
+  routing around them.
+*/
+
+import Demo from "../layouts/Demo.astro";
+import Tab from "../../../../registry/src/astro/tabs/Tab.astro";
+import Tabs from "../../../../registry/src/astro/tabs/Tabs.astro";
+import TabsRuntime from "../../../../registry/src/astro/tabs/TabsRuntime.astro";
+---
+
+<Demo
+  title="Tabs"
+  lede="Progressive-enhancement tabs whose served HTML is a run of headed sections. The tablist is built at runtime from the panel headings, so a tab and its panel cannot disagree — and with the script blocked, nothing was ever hidden."
+>
+  <section class="demo-section" aria-labelledby="platform-heading">
+    <h2 id="platform-heading">A three-way set</h2>
+    <p class="demo-note">
+      Automatic activation with a roving tabindex: <kbd>Tab</kbd> enters the row once,
+      <kbd>←</kbd>/<kbd>→</kbd> move and select in the same step (wrapping at the ends),
+      <kbd>Home</kbd>/<kbd>End</kbd> jump to the ends. <kbd>↑</kbd>/<kbd>↓</kbd> are
+      deliberately untouched — they still scroll the page. Hidden panels are
+      <code>hidden="until-found"</code>: search for the word <em>ptarmigan</em> and the browser
+      reveals the panel around it, tab row following along.
+    </p>
+
+    <Tabs label="Platform">
+      <Tab label="iOS">
+        <p>
+          Install from TestFlight, then enable the share extension under Settings. This panel
+          is plain prose with nothing focusable in it, so the runtime gives the panel itself
+          <code>tabindex="0"</code> — otherwise its content would be unreachable between the
+          tab row and the rest of the page.
+        </p>
+      </Tab>
+      <Tab label="Android">
+        <p>Sideload the beta APK or wait for the Play listing. Three things to check first:</p>
+        <ul>
+          <li>Android 13 or later</li>
+          <li>notifications allowed for the sync worker</li>
+          <li>battery optimisation off for background refresh</li>
+        </ul>
+        <p>The hidden word for the find-in-page test lives here: ptarmigan.</p>
+      </Tab>
+      <Tab label="Web">
+        <p>
+          Nothing to install — <a href="/">the overview page</a> links every demo. This panel
+          contains a link, so the runtime adds no <code>tabindex</code> to the panel: the link
+          is already a tab stop, and a second stop in front of it would be an empty one.
+        </p>
+      </Tab>
+    </Tabs>
+  </section>
+
+  <section class="demo-section" aria-labelledby="rewrite-heading">
+    <h2 id="rewrite-heading">A second set on the same page</h2>
+    <p class="demo-note">
+      Instance isolation: this set has its own generated ids, its own roving tabindex, and its
+      own selection. Arrow through one row, then the other — neither touches its neighbour's
+      state, because each <code>&lt;blocks-tabs&gt;</code> upgrades itself in
+      <code>connectedCallback</code> with no shared state beyond the window-keyed id sequence.
+    </p>
+
+    <Tabs label="Before or after the rewrite">
+      <Tab label="Before">
+        <p>One 400-line component, four states that could disagree, and a bug tracker that proved they did.</p>
+      </Tab>
+      <Tab label="After">
+        <p>One writer function per fact. The two-tab-stops drift bug is not fixed — it is unrepresentable.</p>
+      </Tab>
+    </Tabs>
+  </section>
+
+  <section class="demo-section" aria-labelledby="handwritten-heading">
+    <h2 id="handwritten-heading">The hand-written form</h2>
+    <p class="demo-note">
+      Plain <code>.md</code> content has no components, so it hand-writes the same rendered
+      HTML — the copy block from the component doc, verbatim — and the page template renders
+      <code>&lt;TabsRuntime /&gt;</code> when the source contains a set
+      (<code>assertTabsSource</code> answers that at build time). The runtime cannot tell the
+      two authoring paths apart, because there is nothing to tell apart: same element, same
+      classes, character for character.
+    </p>
+
+    <blocks-tabs data-blocks-part="tabs" label="Authoring path">
+      <section class="blocks-tabs__panel" data-blocks-part="tabs-panel">
+        <h3 class="blocks-tabs__heading" data-blocks-part="tabs-heading">Components</h3>
+        <p>
+          MDX imports <code>&lt;Tabs&gt;</code> and <code>&lt;Tab&gt;</code> explicitly.
+          Props are guarded at build time, so a blank label fails the file that set it.
+        </p>
+      </section>
+      <section class="blocks-tabs__panel" data-blocks-part="tabs-panel">
+        <h3 class="blocks-tabs__heading" data-blocks-part="tabs-heading">Hand-written</h3>
+        <p>
+          Markdown writes this exact markup. <code>assertTabsSource</code> refuses a set that
+          lost its label, a panel that lost its heading, or a set with one tab.
+        </p>
+      </section>
+    </blocks-tabs>
+    <TabsRuntime />
+  </section>
+
+  <section class="demo-section" aria-labelledby="served-heading">
+    <h2 id="served-heading">The served state</h2>
+    <p class="demo-note">
+      Disable JavaScript and reload: every set above becomes a run of sections, each under its
+      own real heading, all visible in source order — reachable with a screen reader's heading
+      rotor and listed in the outline. Print does the same, deliberately: a printed page cannot
+      be clicked, so the print stylesheet restores the served arrangement rather than stamping
+      one panel of three onto paper.
+    </p>
+  </section>
+</Demo>

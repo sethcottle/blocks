@@ -1,0 +1,133 @@
+/*
+  @blocks-md/core — base layer.
+
+  Exactly the primitives components rely on, and nothing page-level: no body
+  typography, no heading scale, no link policy — the consuming document owns
+  its own prose (conventions §4). Every selector sits at zero specificity —
+  wrapped in :where(), except where noted — and the whole file lives in
+  @layer blocks.base, so unlayered consumer CSS wins regardless.
+
+  Nothing in this file hard-codes a colour, a duration, or a font stack.
+  Load-bearing tokens carry system-colour fallbacks so the primitives stay
+  correct under partial token adoption (conventions §2).
+*/
+
+@layer blocks.base {
+  /* Pseudo-elements are not valid inside :where()/:is() — a forgiving parser
+     would silently drop them from the list — so ::before/::after stand
+     alone. Bare `*` is zero-specificity already. */
+  :where(*),
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  /* Media is block-level and bounded by its container. height: auto keeps
+     the aspect ratio honest when markup carries width/height attributes —
+     which it must: intrinsic dimensions are a build guard (conventions §8),
+     because an image without them is a layout shift waiting on the network. */
+  :where(img, picture, video, canvas, svg) {
+    display: block;
+    max-width: 100%;
+  }
+
+  :where(img, video) {
+    height: auto;
+  }
+
+  /* List reset only where the author already said "this is not a list of
+     items to count": the explicit role keeps Safari/VoiceOver announcing
+     list semantics, which `list-style: none` on a bare <ul> would strip. */
+  :where(ul[role="list"], ol[role="list"]) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Form controls take the surrounding type instead of the UA default, so a
+     button inside a component never introduces a second font system. */
+  :where(input, button, textarea, select) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  :where(button) {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* ========================================================================
+     FOCUS — never suppressed, on either theme (AGENTS.md non-negotiable 1).
+
+     --blocks-focus is near white on dark and near black on light, measured
+     at 16.93:1 and 17.43:1 against their grounds — far above the 3:1
+     minimum for a non-text indicator (WCAG 1.4.11).
+
+     The box-shadow fills the 2px gap the offset opens up, in the ground
+     colour. Outlines paint over box-shadows, so the ring itself is
+     untouched and what is left is a clean ground-coloured moat between the
+     element and its ring. That is what keeps the indicator readable when
+     the focused element is sitting on the hover plane or on a per-instance
+     accent, and it satisfies WCAG 2.2's focus-appearance expectations
+     without a per-component override. Components may adjust outline-offset
+     only.
+
+     The CanvasText/Canvas fallbacks hand the ring to the system palette if
+     the token layer is absent, so partial adoption can never cost the ring.
+     ======================================================================== */
+
+  :where(:focus-visible) {
+    outline: 2px solid var(--blocks-focus, CanvasText);
+    outline-offset: 2px;
+    border-radius: var(--blocks-radius-1, 2px);
+    box-shadow: 0 0 0 4px var(--blocks-bg-ground, Canvas);
+  }
+
+  /* Only remove the default ring where a visible one is being drawn
+     instead. */
+  :where(:focus:not(:focus-visible)) {
+    outline: none;
+  }
+
+  /* --blocks-ink on --blocks-selection-bg: 14.39:1 light · 11.51:1 dark.
+     No text-shadow, which would otherwise survive selection and muddy it.
+     Highlight/HighlightText hand selection back to the system palette under
+     partial token adoption. (A bare pseudo-element selector cannot be
+     wrapped in :where(); the cascade layer keeps it overridable anyway.) */
+  ::selection {
+    background-color: var(--blocks-selection-bg, Highlight);
+    color: var(--blocks-selection-fg, HighlightText);
+    text-shadow: none;
+  }
+
+  /* ========================================================================
+     UTILITIES
+     ======================================================================== */
+
+  /* Years, counts, and spec tables line up only if the figures are the same
+     width in every row. */
+  :where(.blocks-tabular) {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Visually hidden, still read. Meaning is document text, never ARIA-only
+     (conventions §5) — this class is how that text hides. clip-path rather
+     than the deprecated clip; white-space: nowrap stops adjacent hidden
+     words being run together by some screen readers once the box collapses
+     to 1px. */
+  :where(.blocks-visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}

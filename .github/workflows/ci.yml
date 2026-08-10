@@ -1,0 +1,48 @@
+# CI — type-safety, playground build, lint.
+#
+# pnpm version comes from the root package.json "packageManager" field (single
+# source of truth — pnpm/action-setup reads it when no version input is given).
+# Node 24 matches the engines floor in package.json (engine-strict is on).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check / build / lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck (astro check + tsc across the workspace)
+        run: pnpm check
+
+      - name: Build playground
+        run: pnpm --filter @blocks-md/playground build
+
+      # Non-blocking for now: Biome's a11y rules are on and some findings are
+      # queued for cleanup. Remove continue-on-error once the tree is clean so
+      # lint regressions block merges like every other check.
+      - name: Biome
+        run: pnpm lint
+        continue-on-error: true

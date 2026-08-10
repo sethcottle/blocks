@@ -1,0 +1,151 @@
+---
+/*
+  A block of content folded away behind a line saying what it is: the full
+  config a paragraph only quotes, the long version of an argument, the part of
+  a case study that is interesting to three people.
+
+  THIS COMPONENT SHIPS NO JAVASCRIPT, and that is the entire design.
+
+  <details> and <summary> are the only widget in HTML that is already the
+  whole widget. The browser supplies the keyboard (Enter and Space on a
+  focusable summary), the role and the state (`aria-expanded` flips on the
+  summary, which no attribute here has to write or keep in step), the click
+  target, and the open and closed rendering. There is nothing left over that
+  a script would be adding, so there is no script — no behavior module in
+  @blocks-md/core, no `data-blocks-ready` gate, because the gate exists to
+  keep CSS from hiding what only a script can reveal (conventions §1.2) and
+  nothing here is revealed by a script.
+
+  It also supplies one thing no hand-rolled disclosure has ever supplied:
+  FIND IN PAGE OPENS IT. Ctrl+F for a word buried in a closed disclosure
+  scrolls to it and expands the block around it, in every current engine, for
+  free. A div-and-a-button version of this component silently hides that text
+  from the browser's own search, and nobody notices, because the failure
+  looks exactly like the word not being on the page.
+
+  THE CARET IS ON THE TRAILING EDGE, and it is drawn rather than the
+  platform's. That is the one decision here worth arguing, and the source
+  system's comment used to argue the other way, so the argument is carried
+  rather than replaced.
+
+  The platform marker is on the leading edge and there is no way to move it.
+  Not `list-style-position`, which chooses inside or outside and not which
+  end. Not a `::marker` property, which takes a small fixed set by spec and
+  none of them is placement. Not a logical property, because the marker's end
+  is the start of the line in every left-to-right writing mode by definition.
+  Answering "put it on the right, like an accordion" therefore means drawing
+  one. There is no version of this that keeps the platform mark and moves it.
+
+  THE OBJECTION THAT WAS RIGHT, and what actually answers it. The case for
+  the native marker was never that it looked better. It was that markdown
+  documents hand-write this markup, so an affordance made of pasted SVG
+  inside the <summary> is four hundred bytes that somebody eventually trims
+  off a copied block, and by then `list-style: none` has thrown the real
+  marker away and the disclosure is a bold sentence with no affordance at
+  all. That is a correct prediction about pasted markup and it is why this
+  component still has no SVG in it.
+
+  What it is not is an argument against a caret, only against a caret made of
+  MARKUP. disclosure.css draws this one as a pseudo-element hung off the
+  class, from two borders of a rotated box, so: the hand-written form is
+  still the same three lines, there is still nothing inside the <summary> for
+  anyone to trim, the suppression and the replacement are the same rule so no
+  edit can leave a summary with neither, and a summary that somehow loses its
+  own class is still caught by a `.blocks-disclosure > summary` selector. The
+  affordance is not reachable from content, which is what the old comment
+  actually wanted.
+
+  What is genuinely given up is the platform's writing-mode handling, which
+  the old comment claimed for free and this one has to pay for:
+  disclosure.css names the right-to-left rotations itself with `:dir(rtl)`,
+  and carries the caveat that a Lightning CSS build turns that direction test
+  into a language test on the way out. Both written down over those rules
+  rather than left to be discovered.
+
+  It still prints, it still rotates between the two states, and it still
+  carries the state by angle rather than by colour.
+
+  ANIMATION: NONE, deliberately.
+
+  Animating a <details> is genuinely awkward. The honest version needs
+  ::details-content, interpolate-size: allow-keywords, and
+  transition-behavior: allow-discrete, which is a stack that is not evenly
+  supported, so the component would animate in some engines and jump in
+  others. Everything before that stack is a hack: a transition on max-height
+  has to guess a number, and guessing low crops the content. A jump cut is
+  the correct answer here.
+
+  The caret turning is not an exception to that. It is a 120ms rotation on a
+  12px mark, not a reveal, and the content underneath it still jump cuts.
+  Every transition in disclosure.css composes from the --blocks-* motion
+  tokens, so all of them are already zero under prefers-reduced-motion
+  without a query of their own (conventions §3). The caret's ANGLE is not: it
+  is the open state, so it is not composed with --blocks-motion-scale and it
+  still lands in both positions when motion is off.
+
+  BOTH AUTHORING PATHS. Astro/MDX uses this component. Markdown documents
+  hand-write the identical markup — the copy block lives in
+  docs/components/disclosure.md — and guards.ts refuses a summary that has
+  nothing to say on the component path. A site rendering raw markdown should
+  port the source-side scan described there so a hand-written block that lost
+  its <summary> or its body wrapper fails the build too.
+*/
+
+import { assertStructureText } from "./guards";
+
+import "./disclosure.css";
+
+interface Props {
+  /**
+   * The visible line, and the control's accessible name. Write what is
+   * inside rather than what the control does: "The full nginx config" rather
+   * than "Show more". A page of "Show more" is a page whose controls list is
+   * useless, and it is the same defect as a row of "click here".
+   */
+  summary: string;
+  /**
+   * Open on arrival. The default is closed, which is the whole point of the
+   * component; this is for the case where the content is the main line of
+   * the argument and folding is being offered as a way to get it out of the
+   * way again.
+   */
+  open?: boolean;
+  class?: string;
+}
+
+const { summary, open = false, class: className }: Props = Astro.props;
+
+assertStructureText(
+  "Disclosure",
+  "summary",
+  summary,
+  'It is the visible line and the control\'s accessible name, so a blank one leaves the browser to supply a label in its own language: Chrome writes "Details" on a page that is not about details.',
+);
+---
+
+{/*
+  `open` is the platform's own attribute, so the open-by-default variant is
+  not a variant at all: it is the same element in its other state, and the
+  browser keeps `aria-expanded` in step from there without anything here
+  participating.
+
+  The body wrapper is not cosmetic. The summary carries its own padding so
+  that the row a pointer lands on, and the row the focus ring is drawn
+  around, is the full width of the box rather than the width of the words.
+  That means the padding for the content cannot also live on the <details>,
+  so it lives here.
+
+  data-blocks-part on every themeable element (conventions §5): the caret is
+  a pseudo-element of the summary and is reached through
+  [data-blocks-part="disclosure-summary"]::after.
+*/}
+<details
+  class:list={["blocks-disclosure", className]}
+  open={open}
+  data-blocks-part="disclosure-root"
+>
+  <summary class="blocks-disclosure__summary" data-blocks-part="disclosure-summary">
+    {summary}
+  </summary>
+  <div class="blocks-disclosure__body" data-blocks-part="disclosure-body"><slot /></div>
+</details>

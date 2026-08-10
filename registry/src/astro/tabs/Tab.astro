@@ -1,0 +1,74 @@
+---
+/*
+  One panel of a <Tabs>, and the heading that names it.
+
+  The heading is not decoration and it is not a fallback nicety. It is the
+  SOURCE OF THE TAB'S NAME: @blocks-md/core/behaviors/tabs reads its text to
+  build the button, and hides it immediately afterwards, because at that point
+  the button is the same word rendered as a control instead of as structure.
+  So the label a reader sees on the tab and the label a reader sees with the
+  script blocked are one string in one prop, and there is no second place for
+  them to drift.
+
+  WHY IT IS A REAL HEADING AND NOT A <p class="looks-like-a-heading">. With no
+  script this component's output is the entire experience: a run of sections,
+  each announced by its own heading, reachable with the H key and listed in a
+  screen reader's heading rotor. That is a good way to read three variants of
+  a flow. It is only a worse way than tabs because it is longer, and length is
+  the one thing a reader can deal with by scrolling.
+
+  <section> rather than <div>, because the runtime turns this element into the
+  tabpanel and a tabpanel is a region of content that has a name. Before the
+  script it is a section with an accessible name from its heading; after it, a
+  tabpanel with an accessible name from its tab. Neither state has an unnamed
+  container in it.
+*/
+
+import { assertHeadingLevel, assertStructureText } from "./guards";
+
+/* Imported here as well as in Tabs.astro. A <Tab> cannot legally appear
+   without a <Tabs> around it, so this is never the only importer and never
+   adds a sheet the page was not already getting. It is here so that the two
+   files can be read independently without one of them looking like it forgot
+   its styles. */
+import "./tabs.css";
+
+interface Props {
+  /**
+   * What this panel is, in the fewest words that still distinguish it: "iOS",
+   * "Android", "Before". It is the tab's visible text, and with no script it
+   * is the heading's. Required, because the runtime has nothing to name a
+   * button with otherwise and refuses to build the picker at all.
+   */
+  label: string;
+  /**
+   * The heading level this panel opens with when the tab strip is not there.
+   * Default 3, which is one step below the `##` sections long-form markdown
+   * is usually written in. Set it to match the section the tab set actually
+   * sits in: a heading that skips a level is a hole in the document outline,
+   * and the outline is the whole of the no-script experience.
+   */
+  level?: 2 | 3 | 4 | 5 | 6;
+  class?: string;
+}
+
+const { label, level = 3, class: className }: Props = Astro.props;
+
+assertStructureText(
+  "Tab",
+  "label",
+  label,
+  "It is the tab's visible text and, with no script running, the panel's heading. The runtime reads it out of the heading to build the button, so a blank one means no picker is built at all.",
+);
+assertHeadingLevel(label, level);
+
+/* A lookup rather than a template string, so the value is a literal union and
+   the dynamic tag stays typed. */
+const HEADINGS = { 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
+const Heading = HEADINGS[level];
+---
+
+<section class:list={["blocks-tabs__panel", className]} data-blocks-part="tabs-panel">
+  <Heading class="blocks-tabs__heading" data-blocks-part="tabs-heading">{label}</Heading>
+  <slot />
+</section>
