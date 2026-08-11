@@ -176,13 +176,18 @@ outline. Enhanced: an APG tabs pattern — `role="tablist"` (named by `label`),
 `aria-labelledby`. Neither state contains an unnamed container. A panel gets
 `tabindex="0"` only when nothing inside it is already focusable (APG's rule —
 a panel wrapping a scrollable code fence already has a tab stop, and a second
-one in front of it is an empty stop between the tabs and the content).
+one in front of it is an empty stop between the tabs and the content) **and
+only while it is the shown panel**: the panel stop roves with the selection,
+because a `hidden="until-found"` element still generates a box and stays
+focusable, so a stop left on a hidden panel would be a zero-height tab stop in
+front of content nobody can reach.
 
 **Activation is automatic**: arrows move focus and selection in the same step.
 Every panel is already in the document, so APG's "display instantly" condition
 is met literally; and because selection and focus are one fact, a single
-writer (`select()`) updates `aria-selected`, the roving tabindex, and `hidden`
-together — the classic two-tab-stops drift bug cannot occur.
+writer (`select()`) updates `aria-selected`, the tabs' roving tabindex, the
+panels' roving tabindex, and `hidden` together — the classic two-tab-stops
+drift bug cannot occur.
 
 **Keyboard:**
 

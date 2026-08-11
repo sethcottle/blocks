@@ -283,13 +283,28 @@ export class BlocksTabs extends BaseElement {
 
     let current = 0;
 
+    /*
+      WHICH PANELS GET A TAB STOP OF THEIR OWN, answered once for the life of
+      the widget. APG's rule is to make a panel focusable only when nothing
+      inside it already is (see FOCUSABLE above for what counts and why a
+      highlighted code fence is the case that motivates it), and the answer
+      cannot go stale here because a panel's contents do not change.
+
+      Computed up front rather than inline below, because select() needs the
+      same answer: the stop ROVES, and roving it means knowing which panels
+      were ever entitled to one.
+    */
+    const panelIsStop = panels.map((panel) => !panel.querySelector(FOCUSABLE));
+
     const select = (index: number, moveFocus: boolean): void => {
       /*
-        One function writes `aria-selected`, the roving tabindex, and `hidden`,
-        for both the tab being left and the tab being entered. Under automatic
-        activation the selected tab and the focused tab are the same tab, so
-        there is no second code path that could leave the two out of step and
-        put a second tabindex="0" in the row.
+        One function writes `aria-selected`, the tabs' roving tabindex, the
+        panels' roving tabindex, and `hidden`, for both the tab being left and
+        the tab being entered. Under automatic activation the selected tab and
+        the focused tab are the same tab, so there is no second code path that
+        could leave the two out of step and put a second tabindex="0" in the
+        row — and the panel stop rides the same write, so it cannot be left
+        behind on a panel that is no longer showing.
 
         The undefined guards exist for noUncheckedIndexedAccess: every index
         that reaches here came from indexOf or modulo arithmetic over these
@@ -310,11 +325,23 @@ export class BlocksTabs extends BaseElement {
              because the `hidden` IDL property can only write the boolean
              form. */
           prevPanel.setAttribute("hidden", "until-found");
+          /* THE PANEL STOP ROVES WITH THE SELECTION, and it must, because
+             until-found is not display: none. An until-found element's
+             CONTENTS are skipped (`content-visibility: hidden`), but the
+             element ITSELF still generates a box and stays focusable — so a
+             panel left at tabindex="0" while hidden is a live tab stop with a
+             zero-height box and nothing a reader can reach inside it.
+             Measured before this rove existed, Chrome 148 on the playground's
+             tabs page: tabbing off the first tab row landed on all three
+             hidden panels (656x0 each) on the way down. Only panels that
+             qualified above are touched; the rest never had a stop to move. */
+          if (panelIsStop[current]) prevPanel.tabIndex = -1;
         }
 
         nextTab.setAttribute("aria-selected", "true");
         nextTab.tabIndex = 0;
         nextPanel.removeAttribute("hidden");
+        if (panelIsStop[index]) nextPanel.tabIndex = 0;
 
         current = index;
       }
@@ -335,14 +362,17 @@ export class BlocksTabs extends BaseElement {
       panel.setAttribute("aria-labelledby", tab.id);
 
       /*
-        A tab stop on the panel ONLY when nothing inside it already has one.
-        APG's rule, and it is worth following exactly rather than applying
+        A tab stop on the panel ONLY when nothing inside it already has one
+        (panelIsStop above), and only on the panel currently SHOWN. The first
+        half is APG's rule, worth following exactly rather than applying
         unconditionally: a panel holding a code fence already has a tab stop
         (the fence's own, which exists so its scroller is reachable), and
         adding a second one in front of it puts an empty stop between the tabs
-        and the thing the reader was tabbing towards.
+        and the thing the reader was tabbing towards. The second half is the
+        rove select() maintains — exactly one panel in this set is ever in the
+        tab order, for the reason recorded there.
       */
-      if (!panel.querySelector(FOCUSABLE)) panel.tabIndex = 0;
+      if (panelIsStop[index]) panel.tabIndex = index === 0 ? 0 : -1;
 
       if (index !== 0) panel.setAttribute("hidden", "until-found");
 
