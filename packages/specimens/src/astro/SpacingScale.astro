@@ -1,0 +1,65 @@
+---
+/*
+  The spacing scale at true size.
+
+  Each bar is `inline-size: var(--blocks-space-n)`, so the drawing IS the
+  token and not a rendering of a number this component read. The printed
+  figures are computed at build time from the token file and sit beside the
+  bar, which is the rule every specimen here follows: the visual and the label
+  are both present, and neither is load-bearing on its own (WCAG 1.4.1 — the
+  bar's colour signals nothing, its width is the fact, and the width is also
+  written down).
+
+  A ZERO STEP IS A REAL ROW. It draws no bar, which is correct and would
+  otherwise be an empty line that reads as a rendering failure. The track
+  keeps a rule at its start, so the row still shows where the measurement
+  begins, and the printed 0 says the rest. Skipping the step instead would be
+  the specimen editing the scale.
+
+  THE GRID SENTENCE IS DERIVED. The source system's note ended "every step is
+  a whole number of the 4px grid" — the one hand-written claim in a system
+  whose whole premise is that claims are derived, and the audit's single
+  bug-risk on this component. The number is now the greatest common divisor of
+  the steps themselves, and when the scale does not sit on a whole-pixel grid
+  the sentence does not appear at all.
+*/
+
+import { assertSpacingScale, assertThemes } from "../guards.ts";
+import { DEFAULTS, renderSpecimen, type SpaceSpec } from "../render.ts";
+import { resolveContext, type SpecimenSourceProps } from "./context.ts";
+
+import "../styles/specimen.css";
+
+interface Props extends SpecimenSourceProps {
+  /**
+   * A token name prefix, without the namespace. Any family whose values are
+   * lengths works, though the bars are sized to the column they are given, so
+   * a family measured in whole columns rather than in spacing steps is the
+   * wrong shape for this drawing.
+   */
+  group?: string;
+  /** Which themes to state facts for. Both, in reading order, by default. */
+  themes?: readonly ("light" | "dark")[];
+  /** A sentence introducing the specimen. */
+  caption?: string;
+  class?: string;
+}
+
+const { group, themes, caption, class: className, ...sourceProps }: Props = Astro.props;
+
+assertSpacingScale({ caption });
+const resolved = assertThemes(themes, "<SpacingScale>");
+
+const spec: SpaceSpec = {
+  kind: "space",
+  group: group ?? DEFAULTS.space.group,
+  ...(resolved !== undefined ? { themes: resolved } : {}),
+  ...(caption !== undefined ? { caption } : {}),
+  ...(className !== undefined ? { className } : {}),
+};
+
+/* One emitter for both authoring paths. ColourRamp.astro has the reasoning. */
+const html = renderSpecimen(spec, resolveContext(sourceProps));
+---
+
+<Fragment set:html={html} />

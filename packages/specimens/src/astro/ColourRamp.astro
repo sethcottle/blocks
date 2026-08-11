@@ -1,0 +1,120 @@
+---
+/*
+  A colour ramp, rendered from the design system rather than from a picture of
+  it.
+
+  THE CLAIM THIS COMPONENT MAKES is that it cannot be out of date. Every
+  swatch is filled with `var(--token)`, so the rectangle on screen is the
+  colour the rest of the site paints, and every number beside it is computed
+  at build time from the same declaration in the same file the browser reads.
+  There is no hex in this component, in its stylesheet, or in the page that
+  calls it. A screenshot of a palette starts going stale the moment it is
+  taken; this cannot.
+
+  THE RATIO IS THE POINT, not the decoration. A swatch set that shows colour
+  and no contrast is a mood board. Each row prints the resolved value, the
+  measured ratio against the plane the swatch is actually sitting on, and the
+  WCAG grade as a word, so the row is legible to somebody who cannot see the
+  swatch at all. colour.ts has the derivation, and the reason two answers can
+  exist for one declaration: an out-of-sRGB `oklch()` is measured under BOTH
+  live gamut behaviours and the LOWER ratio is what ships (conventions §2,
+  DECISIONS entry 3).
+
+  BOTH THEMES BY DEFAULT. A resolved value is a different string in light and
+  in dark, and the theme can change long after the page was built, so the
+  block carries both and the cascade in specimen.css displays the one that
+  matches. The head says which theme the numbers describe, in words, and that
+  sentence changes with them. `themes={["dark"]}` states one theme
+  unconditionally instead — the escape hatch for a page that pins a theme, and
+  the one arrangement with no CSS dependency at all. specimen.css documents
+  the caveat in full.
+
+  NEW TOKENS ARRIVE BY THEMSELVES. `group` is a prefix, so adding
+  `--blocks-ink-softer` to the token file puts it in this ramp on the next
+  build with nothing edited here and nothing edited in the page. `tokens` is
+  the escape hatch for a set that is not a prefix.
+*/
+
+import type { Use } from "../colour.ts";
+import { assertColourRamp, assertThemes } from "../guards.ts";
+import { type ColourSpec, DEFAULTS, renderSpecimen } from "../render.ts";
+import { resolveContext, type SpecimenSourceProps } from "./context.ts";
+
+import "../styles/specimen.css";
+
+interface Props extends SpecimenSourceProps {
+  /**
+   * A token name prefix, without the namespace. `ink` collects
+   * `--blocks-ink`, `--blocks-ink-2`, `--blocks-ink-dim`, and
+   * `--blocks-ink-faint`, in the order the token file declares them, which is
+   * the order of the ramp.
+   */
+  group?: string;
+  /**
+   * An explicit ordered list instead, without the namespace. For a set that
+   * is not a prefix. Nothing added to the token file joins a list, which is
+   * the trade for being able to name any four colours in the file.
+   */
+  tokens?: string[];
+  /**
+   * The token the swatches sit on and are measured against, without the
+   * namespace. The card is painted with it whenever the card's own labels
+   * stay above 4.5:1 on it — measured, in every theme — so the number
+   * describes the surface the reader is looking at.
+   */
+  on?: string;
+  /**
+   * What the ramp is for, which is the only thing here that is not derived,
+   * because it cannot be. 1.31:1 is a failure for body text and is correct
+   * for a hairline divider, and the token file already draws that line in
+   * prose.
+   */
+  use?: Use;
+  /** Which themes to state facts for. Both, in reading order, by default. */
+  themes?: readonly ("light" | "dark")[];
+  /** A sentence introducing the specimen. */
+  caption?: string;
+  class?: string;
+}
+
+const {
+  group,
+  tokens,
+  on,
+  use,
+  themes,
+  caption,
+  class: className,
+  ...sourceProps
+}: Props = Astro.props;
+
+/* Build errors with the fix in the message, at the file that set them
+   (conventions §8). An empty ramp is the one refusal that matters most: it
+   renders an empty box, and an empty box looks finished. */
+assertColourRamp({ group, tokens, caption });
+const resolved = assertThemes(themes, "<ColourRamp>");
+
+const spec: ColourSpec = {
+  kind: "colour",
+  ...(group !== undefined ? { group } : {}),
+  ...(tokens !== undefined ? { tokens } : {}),
+  on: on ?? DEFAULTS.colour.on,
+  use: use ?? DEFAULTS.colour.use,
+  ...(resolved !== undefined ? { themes: resolved } : {}),
+  ...(caption !== undefined ? { caption } : {}),
+  ...(className !== undefined ? { className } : {}),
+};
+
+/*
+  set:html, and it is the mechanism rather than a shortcut.
+
+  The same function emits this block for pipelines that have no components,
+  where `assertSpecimenMarkup` compares what an author pasted against what the
+  system currently says. Writing the markup twice — once as a template here
+  and once as a string there — would put the drift back inside the component
+  built to prevent it. One emitter, two callers, and the bytes cannot differ.
+*/
+const html = renderSpecimen(spec, resolveContext(sourceProps));
+---
+
+<Fragment set:html={html} />

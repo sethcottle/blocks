@@ -43,28 +43,33 @@ travels with it.
 | disclosure | 0 | 2 | low | **shipped** |
 | callout | 0 | 3 | low | **shipped** |
 | footnote-preview | 0 | 5 | medium | **shipped** |
-| narration | 0 | — (audit pending) | medium (est.) | **in flight** |
-| annotated-image | 1 | 5 | medium | planned |
-| before-after | 1 | 4 | medium | planned |
-| outcome | 1 | 5 | low | planned |
-| playground | 1 | 5 | high | planned |
+| narration | 0 | — (audit pending) | medium (est.) | **shipped** |
+| annotated-image | 1 | 5 | medium | **shipped** |
+| before-after | 1 | 4 | medium | **shipped** |
+| outcome | 1 | 5 | low | **shipped** |
+| playground | 1 | 5 | high | **shipped** |
 | figure | 2 | 4 | medium | **shipped** |
 | gallery | 2 | 1 (source) | low | **shipped** |
 | lightbox | 2 | 4 | medium | **shipped** |
 | carousel | 2 | 4 | high | **shipped** |
 | video | 2 | 4 | medium | **shipped** |
 | embed-facade (+ adapters) | 2 | 5 (Figma) / 4 (YouTube) | high | **shipped** (YouTube, Vimeo, Loom, CodePen, Maps, Figma, generic iframe) |
-| table-of-contents | 3 | 3 | medium | planned |
-| breadcrumbs | 3 | 1 | low | planned |
-| page-nav | 3 | 2 | low | planned |
-| pull-quote | 3 | 3 | low | planned |
-| meta-list | 3 | 2 | medium | planned |
-| link-list | 3 | 2 | medium | planned |
-| prose hardening (table/pre/link) | 3 | 1–3 | low–medium | planned |
-| @blocks-md/rehype + /remark | 4 | — (moat) | high | planned |
-| colour-ramp | 4 | 5 | high | planned |
-| type-scale | 4 | 4 | medium | planned |
-| spacing-scale | 4 | 3 | medium | planned |
+| table-of-contents | 3 | 3 | medium | **shipped** |
+| breadcrumbs | 3 | 1 | low | **shipped** |
+| page-nav | 3 | 2 | low | **shipped** |
+| pull-quote | 3 | 3 | low | **shipped** |
+| meta-list | 3 | 2 | medium | **shipped** |
+| link-list | 3 | 2 | medium | **shipped** |
+| prose hardening (table/pre/link) | 3 | 1–3 | low–medium | **shipped** |
+| call-to-action | 3.5 | — | low–medium | **shipped** |
+| product-card | 3.5 | — | medium | **shipped** |
+| product-shelf | 3.5 | — | medium | **shipped** |
+| subscribe | 3.5 | — | medium | **shipped** |
+| @blocks-md/rehype | 4 | — (moat) | high | **shipped** (5 plugins) |
+| @blocks-md/remark | 4 | — (moat) | medium | **shipped** (5 directives, 9 lint rules) |
+| colour-ramp | 4 | 5 | high | **shipped** |
+| type-scale | 4 | 4 | medium | **shipped** |
+| spacing-scale | 4 | 3 | medium | **shipped** |
 | backlog (shelf, index-row, hint, filter-list, reveal, …) | — | 1–4 | varies | unscheduled |
 
 ---
@@ -724,7 +729,28 @@ Requirements:
   any variant. If a consumer wants Mailchimp, they point the form action at it.
 - Consent/marketing copy, all labels, and all statuses are strings props.
 
-## Wave 4 — The markdown moat
+## Wave 4 — The markdown moat — SHIPPED (2026-08-11)
+
+**Shipped:** all three packages, with the requirements below met.
+`@blocks-md/rehype` (five plugins: `rehypeFootnotePreview`, `rehypeTabs`,
+`rehypeFigure`, `rehypeLightbox`, `rehypeProse`; 143 tests),
+`@blocks-md/remark` (five directives + nine lint rules; 101 tests), and
+`@blocks-md/specimens` (colour-ramp, type-scale, spacing-scale, plus the
+CSS custom-property parser, the dependency-free WCAG/oklch maths with the
+dual-gamut worst case, and the drift guard; 200 tests). The decisions are
+recorded in DECISIONS entry 18. The moat is demonstrated end to end on the
+playground's `/markdown/` page — one plain `.md` file through a real unified
+pipeline, rendered by the kit's own stylesheets and enhanced by the kit's own
+behaviours — and `/tokens/` renders the specimens against the real tokens.css.
+The spacing-scale bug-risk the audit named is closed: the 4px grid is derived
+from the values and asserted in a test, not written in prose.
+
+**What remains after this wave:** publishing (npm org + trusted publishing with
+Sigstore provenance, per DECISIONS #5 — configured before the first release),
+and the docs site on blocks.md, whose token pages this wave's specimens exist
+to power. Neither is component work; both are release plumbing. The AT-testing
+program, React skins, theme packs and `@blocks-md/mcp` continue as
+cross-cutting tracks below.
 
 **Rationale:** the research's sharpest structural finding — "every surveyed kit
 assumes you author JSX/Svelte templates by hand; none address the actual

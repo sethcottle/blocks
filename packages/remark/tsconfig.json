@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    /* Relative imports carry their real `.ts` extension so the same files run
+       under Node's type stripping (`node --test test/`) with no build step and
+       no loader. `allowImportingTsExtensions` is what lets tsc read them; it
+       is legal only alongside `noEmit`, which is why the emitting build has
+       its own config (tsconfig.build.json) with `rewriteRelativeImportExtensions`. */
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "test"]
+}

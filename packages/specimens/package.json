@@ -1,0 +1,52 @@
+{
+  "name": "@blocks-md/specimens",
+  "version": "0.0.0",
+  "description": "Design-token specimens that cannot drift — colour ramps, type scales, and spacing scales rendered from the same custom properties the components paint with, with WCAG contrast ratios recomputed from the token file on every build.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "design-tokens",
+    "design-system",
+    "documentation",
+    "accessibility",
+    "wcag",
+    "contrast",
+    "astro"
+  ],
+  "files": [
+    "src",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts",
+    "./styles/specimen.css": "./src/styles/specimen.css",
+    "./astro/ColourRamp.astro": "./src/astro/ColourRamp.astro",
+    "./astro/TypeScale.astro": "./src/astro/TypeScale.astro",
+    "./astro/SpacingScale.astro": "./src/astro/SpacingScale.astro"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "test": "node --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "@blocks-md/core": "*"
+  },
+  "peerDependenciesMeta": {
+    "@blocks-md/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@blocks-md/core": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

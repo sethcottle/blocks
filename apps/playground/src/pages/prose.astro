@@ -40,14 +40,16 @@
   or a label. That is a build error by design — an unnamed data table
   refusing to build is the component working.
 
-  KNOWN, AND NOT THIS PAGE'S BUG: in a production build this page currently
-  ships with no script at all, so nothing is measured and every scroll
-  region keeps the served tab stop. That is DECISIONS.md entry 9 happening
-  again — `@blocks-md/core`'s `sideEffects` list has to name
-  "./src/behaviors/prose.ts", because the components' `<script>` is a bare
-  import whose entire point is the customElements.define at import time, and
-  a bundler told the module is pure drops it silently. `astro dev` does not
-  tree-shake, so the behaviour is verifiable there until the list is fixed.
+  FIXED, AND KEPT HERE AS THE REGRESSION TEST IT BECAME: this page once
+  shipped a production build with no script at all, so nothing was measured
+  and every scroll region kept the served tab stop — DECISIONS.md entry 9
+  happening a second time, because `@blocks-md/core`'s `sideEffects` list did
+  not name "./src/behaviors/prose.ts" and a bundler told a module is pure
+  drops it silently. The list names it now. The check that proves it is a
+  grep of the built page: `dist/prose/index.html` must reference a module
+  script (it references two — ProseTable's and ProsePre's). `astro dev` does
+  not tree-shake, so a dev server can never catch this regression; only the
+  build can.
 */
 
 import ProseLink from "../../../../registry/src/astro/prose/ProseLink.astro";

@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    /* Relative imports carry their `.ts` extension so `node --test
+       test/*.test.ts` runs the suite through Node's own type stripping with
+       no build step and no loader. tsconfig.build.json rewrites those
+       specifiers to `.js` on emit (TypeScript 5.7's
+       rewriteRelativeImportExtensions), so the published JavaScript is
+       ordinary ESM. */
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test"]
+}

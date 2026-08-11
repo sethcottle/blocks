@@ -1,0 +1,424 @@
+---
+/*
+  The markdown moat, end to end.
+
+  Every other page in this playground renders Astro components by hand. This
+  one renders NO kit component at all. It takes an ordinary `.md` file, runs
+  it through an ordinary unified pipeline with `@blocks-md/remark` and
+  `@blocks-md/rehype` in it, and puts the HTML string that comes out into the
+  page. Everything the reader sees on the right — the callout, the figure, the
+  tab set, the named scroll regions, the footnote preview — was produced by
+  plugins from markdown syntax, and is then picked up by the SAME stylesheets
+  and the SAME `@blocks-md/core` behaviours the hand-authored pages use.
+
+  That is the claim this page exists to make checkable: the pipeline emits the
+  served contract, not a lookalike. If a plugin's output drifted from what a
+  component's behaviour binds to, the drift would be visible here — a tab set
+  with no picker, a scroll region with no name, a footnote reference named
+  twice — rather than in a consumer's site six months later.
+
+  THE PIPELINE IS RUN AT BUILD TIME, in this frontmatter, and ships zero
+  JavaScript for the transform. `astro build` writes the finished HTML into
+  dist/markdown/index.html. Astro's own `markdown.remarkPlugins` /
+  `markdown.rehypePlugins` config would work identically for `.md` files in
+  src/pages or a content collection — the plugin list below is exactly what
+  goes in it — but running unified directly is what lets this page show the
+  SOURCE beside the OUTPUT, which is the whole point of the demonstration.
+  (astro.config.mjs is also deliberately integration-free, for the reason its
+  own comment gives, and a markdown config there would apply to every page.)
+
+  WHAT EACH DELIBERATE OPTION IS FOR
+
+  - `remarkBlocksLint` runs FIRST, before the directives compile, because it
+    reads directives as directives. Its default severity is "error": the first
+    fault throws and the build stops with the file, the line, and the fix.
+    Break the callout in pipeline-demo.md (drop its `type`, or leave the
+    summary of a disclosure blank) and this page refuses to build. That is the
+    guard-parity rule — the pipeline is as strict as the Astro skins.
+  - `no-bare-image` is turned OFF, and only because `rehypeFigure` is in this
+    pipeline. The rule refuses `![alt](src)` for a real reason (markdown image
+    syntax cannot carry width and height, so the browser cannot reserve the
+    box and the page reflows when the file decodes) — and rehypeFigure removes
+    that reason by MEASURING the file on disk. Two passes enforcing the same
+    invariant would refuse the very thing the other one fixes. Turning the
+    rule off without rehypeFigure downstream would be weakening a guard.
+  - `allowDangerousHtml` + `rehype-raw`: a GFM table cannot carry a caption,
+    and an unnamed data table is a build error (`blocks:prose:table-unnamed`)
+    rather than something the plugin guesses at. So the wide table is written
+    as HTML with a real `<caption>`, which is precisely the fix the
+    `table-caption` lint rule prints. rehype-raw is what turns those raw
+    strings back into a tree the kit's passes can see.
+  - `rehypeLightbox` runs with `figures: "all"` because this document has one
+    figure and the point is to show the trio contract working from markdown:
+    rehypeFigure builds the figure, rehypeLightbox stamps `data-zoom` on it
+    and appends the one `<blocks-lightbox>` element, and the behaviour finds
+    both. The kit default is `"marked"` — opt in per image.
+  - `footnoteLabelTagName` is left alone. The pipeline's `<h2>Footnotes</h2>`
+    is what footnote-preview.css selects (`section[data-footnotes] > h2`) to
+    make that heading visible; demoting it to an `<h3>` for a tidier outline
+    on THIS page would take the styling with it. Emit the served contract.
+  - `unhideHeading: true` strips the `sr-only` class both GFM pipelines put on
+    that heading. Nothing in this playground defines `.sr-only`, so it changes
+    nothing visible here — it closes the trap the component doc names, where a
+    consumer's UNLAYERED `.sr-only` utility (every Tailwind project has one)
+    beats the layered rule above and hides the heading from sighted readers
+    while it still announces to screen readers.
+
+  WHY THE RUNTIME IMPORTS BELOW ARE UNCONDITIONAL, and the one gap worth
+  knowing about. `remarkBlocks` records what the document used on the vfile
+  (`file.data.blocks`), so a page with no tab set can ship none of the tabs
+  behaviour. On this document that list says `components: ["callout"]`,
+  `runtime: []` — correct for what remark saw, because the tab set here is not
+  a `::::tabs` directive: it is a run of three code fences that `rehypeTabs`
+  groups later, downstream of remark and invisible to it. A pipeline that
+  gates its script tags on that list ALONE while also grouping fences would
+  serve a tab set with no picker (which is complete and correct — that is the
+  contract — but the enhancement would never arrive, and nothing would say
+  so). So this page loads the behaviours it knows the pipeline produced.
+
+  THE MARKDOWN FRAGMENT is written at `###`/`####` because it is rendered
+  inside this page's own outline, under the `<h2>` of the output column. The
+  one heading that does not follow that rule is the footnotes label, for the
+  reason above.
+*/
+
+import { join } from "node:path";
+
+import {
+  rehypeFigure,
+  rehypeFootnotePreview,
+  rehypeLightbox,
+  rehypeProse,
+  rehypeTabs,
+} from "@blocks-md/rehype";
+import { remarkBlocks, remarkBlocksLint } from "@blocks-md/remark";
+import rehypeRaw from "rehype-raw";
+import rehypeStringify from "rehype-stringify";
+import remarkDirective from "remark-directive";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+
+import ProseTable from "../../../../registry/src/astro/prose/ProseTable.astro";
+import Demo from "../layouts/Demo.astro";
+
+/* `?raw` makes the markdown file a tracked dependency of this page, so editing
+   the content re-renders in dev. */
+import source from "../markdown/pipeline-demo.md?raw";
+
+/*
+  Where a root-relative `src` is looked up on disk — the plugin's own default
+  (`["public"]` against `process.cwd()`), written out so the join is visible.
+
+  NOT `new URL("../../public", import.meta.url)`, which is the obvious thing to
+  reach for and is wrong here: Astro bundles this frontmatter into the server
+  entry under `dist/`, so at render time `import.meta.url` points inside the
+  output directory and the lookup becomes `dist/public/…`. The plugin caught it
+  — "The file was not found. Looked at: …/dist/public/placeholder-600x400.svg"
+  — which is the guard doing exactly its job, and is why the message names the
+  path it tried. `process.cwd()` is what Astro itself defaults `root` to, so
+  this resolves the same way the config does.
+
+  Nothing is ever fetched. A remote `src` owes explicit width and height,
+  because a build that reaches out depends on somebody else's uptime, fails
+  offline, and pings a third party on every rebuild.
+*/
+const publicDir = join(process.cwd(), "public");
+
+const rendered = await unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkDirective)
+  .use(remarkBlocksLint, { rules: { "no-bare-image": "off" } })
+  .use(remarkBlocks)
+  .use(remarkRehype, { allowDangerousHtml: true })
+  .use(rehypeRaw)
+  .use(rehypeFootnotePreview, { unhideHeading: true })
+  .use(rehypeTabs, { headingLevel: 4 })
+  .use(rehypeFigure, { resolveFrom: [publicDir] })
+  .use(rehypeLightbox, { figures: "all" })
+  .use(rehypeProse, { site: "https://blocks.md" })
+  .use(rehypeStringify, { allowDangerousHtml: true })
+  .process({ value: source, path: "src/markdown/pipeline-demo.md" });
+
+const html = String(rendered);
+
+/* What remark saw, printed on the page rather than described: the list is a
+   real API a consumer gates script tags on, and its scope is worth reading. */
+const used = rendered.data.blocks ?? { components: [], runtime: [] };
+
+/* The stylesheets. In a consumer project these arrive with the registry
+   components; here they are imported from the registry source directly,
+   exactly as the hand-authored demo pages do. Nothing on this page renders a
+   component, so nothing else would pull them in. */
+import "../../../../registry/src/astro/callout/callout.css";
+import "../../../../registry/src/astro/figure/figure.css";
+import "../../../../registry/src/astro/footnote-preview/footnote-preview.css";
+import "../../../../registry/src/astro/lightbox/lightbox.css";
+import "../../../../registry/src/astro/prose/prose-link.css";
+import "../../../../registry/src/astro/prose/prose-pre.css";
+import "../../../../registry/src/astro/prose/prose-table.css";
+import "../../../../registry/src/astro/tabs/tabs.css";
+
+const pipelineSource = `import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+import remarkDirective from "remark-directive";
+import remarkRehype from "remark-rehype";
+import rehypeRaw from "rehype-raw";
+import rehypeStringify from "rehype-stringify";
+import { remarkBlocks, remarkBlocksLint } from "@blocks-md/remark";
+import {
+  rehypeFigure,
+  rehypeFootnotePreview,
+  rehypeLightbox,
+  rehypeProse,
+  rehypeTabs,
+} from "@blocks-md/rehype";
+
+const file = await unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkDirective)
+  .use(remarkBlocksLint, { rules: { "no-bare-image": "off" } })
+  .use(remarkBlocks)
+  .use(remarkRehype, { allowDangerousHtml: true })
+  .use(rehypeRaw)
+  .use(rehypeFootnotePreview, { unhideHeading: true })
+  .use(rehypeTabs, { headingLevel: 4 })
+  .use(rehypeFigure, { resolveFrom: [publicDir] })
+  .use(rehypeLightbox, { figures: "all" })
+  .use(rehypeProse, { site: "https://blocks.md" })
+  .use(rehypeStringify, { allowDangerousHtml: true })
+  .process(markdown);`;
+
+const upgrades = [
+  {
+    plugin: "remarkBlocks",
+    from: ":::callout{type=warning}",
+    to: 'the callout\'s inlined mark, its printed word, and its body wrapper — byte-identical to what <Callout type="warning"> serves',
+  },
+  {
+    plugin: "rehypeFootnotePreview",
+    from: "[^shape] and its definition",
+    to: 'a reference named "Footnote 1" in visually hidden document text, its aria-describedby dropped and data-blocks-ready claimed so the runtime names it once, not twice',
+  },
+  {
+    plugin: "rehypeFigure",
+    from: '![alt](/placeholder-600x400.svg "caption")',
+    to: 'a <figure> with width="600" height="400" MEASURED from the file on disk, the title consumed as a real <figcaption>, and loading/decoding set',
+  },
+  {
+    plugin: "rehypeTabs",
+    from: "three adjacent code fences (js, python, sh)",
+    to: "<blocks-tabs> holding three headed sections, all visible, with NO tablist in the served HTML — the picker is built at runtime from those headings",
+  },
+  {
+    plugin: "rehypeLightbox",
+    from: "the figure above",
+    to: "data-zoom on the figure plus the one <blocks-lightbox> element; the trigger and dialog are created by the behaviour, never served",
+  },
+  {
+    plugin: "rehypeProse",
+    from: 'the HTML table, each code block, and the target="_blank" link',
+    to: "named scroll regions whose keyboard tab stop ships and is subtracted when the content fits, and a new-tab link that says so in both channels",
+  },
+];
+---
+
+<Demo
+  title="Markdown pipeline"
+  lede="One ordinary .md file, one ordinary unified pipeline, and the kit's own stylesheets and behaviours picking up the result. No component is rendered on this page."
+  wide
+>
+  <section class="demo-section">
+    <h2>The pipeline</h2>
+    <p class="demo-note">
+      Run in this page's frontmatter at build time. The same list goes in
+      <code>markdown.remarkPlugins</code> / <code>markdown.rehypePlugins</code> in
+      <code>astro.config.mjs</code>, or in any unified pipeline anywhere — Eleventy, Next, a
+      script that writes HTML to a file.
+    </p>
+    <pre><code>{pipelineSource}</code></pre>
+    <p>
+      What <code>remarkBlocks</code> recorded on the vfile for this document:
+      <code>components: [{used.components.join(", ")}]</code>,
+      <code>runtime: [{used.runtime.join(", ")}]</code>. That is a real API for
+      conditional script loading, and its scope is what remark saw — the tab set below is a
+      run of code fences that <code>rehypeTabs</code> groups later, so it is not in the list.
+      This page therefore loads the behaviours unconditionally.
+    </p>
+  </section>
+
+  <section class="demo-section">
+    <h2>What each pass turned into what</h2>
+    {/* The kit's own component, not a bare <table>: this one is three columns
+        of sentences and it widened the whole document at a 400px viewport
+        (measured — the page scrolled sideways, and every scroll region inside
+        it stopped overflowing because there was nothing left to overflow
+        against). ProseTable is the fix the kit already ships, and using it
+        here rather than writing a wrapper is the point of having it. */}
+    <ProseTable caption="Each plugin, the markdown it reads, and the served markup it writes">
+      <thead>
+        <tr>
+          <th scope="col">Pass</th>
+          <th scope="col">Reads</th>
+          <th scope="col">Writes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          upgrades.map((row) => (
+            <tr>
+              <th scope="row"><code>{row.plugin}</code></th>
+              <td>{row.from}</td>
+              <td>{row.to}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </ProseTable>
+  </section>
+
+  <div class="split">
+    <section class="split-pane">
+      <h2 id="markdown-source-name">The markdown</h2>
+      <p class="demo-note">
+        <code>src/markdown/pipeline-demo.md</code>, verbatim. Plain markdown: no MDX, no
+        component imports, no JSX.
+      </p>
+      {/* A real scroll container, so it carries a tab stop and a name by
+          reference to its own heading — the same shape prose-pre serves,
+          written out by hand because this box is app chrome rather than
+          content the pipeline produced. */}
+      <pre
+        class="split-source"
+        tabindex="0"
+        role="group"
+        aria-labelledby="markdown-source-name"><code>{source}</code></pre>
+    </section>
+
+    <section class="split-pane">
+      <h2>What the pipeline emits</h2>
+      <p class="demo-note">
+        Live. Tab through it, turn JavaScript off, print it — it is the same document the
+        hand-authored demo pages serve.
+      </p>
+      <article class="rendered" set:html={html} />
+    </section>
+  </div>
+
+  <section class="demo-section">
+    <h2>What to test by hand</h2>
+    <ul>
+      <li>
+        <strong>With JavaScript disabled</strong>, reload. The tab set is three headed
+        sections, all visible, in source order; the figure has its caption; the footnote is a
+        working jump link with a link back; the table and the code blocks are named,
+        keyboard-reachable scroll regions. Nothing is missing, which is the contract.
+      </li>
+      <li>
+        <strong>With it enabled</strong>, the tab set grows a picker built from those same
+        headings, hovering or focusing the footnote reference opens the preview panel in the
+        top layer, the figure gains a zoom trigger, and a scroll region that does not
+        actually overflow loses its tab stop.
+      </li>
+      <li>
+        <strong>With a screen reader</strong>, the footnote reference announces
+        "Footnote 1, link" rather than "1, link" — and announces it exactly once, because the
+        pipeline claimed <code>data-blocks-ready</code> and the runtime skips what it finds
+        already named.
+      </li>
+      <li>
+        <strong>Break the markdown</strong> and rebuild: remove <code>type</code> from the
+        callout, or the <code>&lt;caption&gt;</code> from the table, or the alt text from the
+        image. Each one stops the build with the file, the line, and the fix — the same
+        refusals the Astro skins make, in the pipeline.
+      </li>
+    </ul>
+  </section>
+</Demo>
+
+<script>
+  /*
+    The behaviours, imported the way the components import them. Each is a bare
+    import whose entire point is the customElements.define at load (footnote-preview
+    is the one init-function shape), and each is named in @blocks-md/core's
+    `sideEffects` so a bundler cannot decide the module is pure and drop it —
+    DECISIONS entry 9, which was first found on exactly this kind of page.
+  */
+  import footnotePreview from "@blocks-md/core/behaviors/footnote-preview";
+  import "@blocks-md/core/behaviors/tabs";
+  import "@blocks-md/core/behaviors/prose";
+  import "@blocks-md/core/behaviors/lightbox";
+
+  footnotePreview();
+</script>
+
+<style is:global>
+  /*
+    App chrome for the split view. It styles the two panes and nothing inside
+    the rendered article: no `display` rule on a `.blocks-*` element, no
+    `[hidden]` override, no focus suppression (Demo.astro's header comment
+    explains why an unlayered app stylesheet must hold that line).
+  */
+
+  .split {
+    margin-block-start: var(--blocks-space-12);
+    display: grid;
+    /* minmax(0, 1fr), not the implicit `auto` track: a grid item's automatic
+       minimum size is its MIN-CONTENT size, and `white-space: pre` gives the
+       source block a min-content width of its longest line. On the implicit
+       track that blew the whole document out to ~1400px at a 400px viewport —
+       the page scrolled sideways and every scroll region inside it stopped
+       overflowing, because there was no longer anything to overflow. Measured
+       in Chrome at 398×371 before and after. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blocks-space-10);
+    align-items: start;
+  }
+
+  /* bp */
+  @media (min-width: 76rem) {
+    .split {
+      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+      gap: var(--blocks-space-10) var(--blocks-space-12);
+    }
+
+    /* The source is long and the output is longer; pinning the source keeps
+       the two readable together on a tall screen. `align-self: start` above
+       is what makes a sticky grid item work. */
+    .split > .split-pane:first-child {
+      position: sticky;
+      inset-block-start: var(--blocks-space-4);
+    }
+  }
+
+  .split-pane > h2 {
+    margin: 0 0 var(--blocks-space-2);
+    font-size: var(--blocks-fs-title);
+    font-weight: var(--blocks-weight-semibold);
+    letter-spacing: var(--blocks-tracking-tight);
+    line-height: var(--blocks-lh-snug);
+  }
+
+  /*
+    A max-height rather than a full-height column, so the source scrolls
+    inside its pane on a short screen. It is a real scroll container and it is
+    keyboard reachable: `main pre` in Demo.astro already sets overflow-x, and
+    a scroller nothing can reach with a keyboard is the WCAG 2.1.1 failure the
+    prose component exists to fix — so this one carries its own tab stop and
+    is named by reference to its own heading, in the markup above.
+  */
+  .split-source {
+    max-height: 70vh;
+    overflow: auto;
+    white-space: pre;
+    tab-size: 2;
+  }
+
+  .rendered > :first-child {
+    margin-block-start: 0;
+  }
+</style>

@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    /* The published artefact. Unlike @blocks-md/core — whose consumers are
+       bundlers, so it ships raw `.ts` through its exports map — this package
+       is imported by Node itself (remark-cli, `.remarkrc.mjs`, eleventy,
+       an Astro config's plugin array), and Node refuses to strip types from
+       anything inside node_modules. So this one compiles. */
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    /* Sources import siblings as `./x.ts` so they run unbuilt under Node's
+       type stripping; this rewrites those specifiers to `./x.js` on the way
+       out, which is what the emitted ESM needs. */
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src"]
+}

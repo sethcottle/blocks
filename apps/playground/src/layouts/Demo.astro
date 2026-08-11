@@ -91,6 +91,13 @@ const pages = [
   { href: "/product-card/", label: "Product card" },
   { href: "/product-shelf/", label: "Product shelf" },
   { href: "/subscribe/", label: "Subscribe" },
+  /* Package demos, not components: these two pages render no kit component at
+     all. The markdown page runs a real unified pipeline through
+     @blocks-md/remark and @blocks-md/rehype and lets the shipped stylesheets
+     and behaviours pick the result up; the tokens page renders
+     @blocks-md/specimens against the kit's own tokens.css. */
+  { href: "/markdown/", label: "Markdown pipeline" },
+  { href: "/tokens/", label: "Tokens" },
 ];
 
 /* Trailing slashes differ between dev ("/tabs") and a static file server
@@ -119,7 +126,11 @@ const current = normalize(Astro.url.pathname);
       {/* The explicit {" "} survives the compiler's inter-element whitespace
           collapsing — same device Callout.astro documents for its label. */}
       <p class="wordmark"><a href="/">blocks</a>{" "}<span class="wordmark-suffix">playground</span></p>
-      <nav aria-label="Component demos">
+      {/* "Demo pages" rather than "Component demos": the list ends with two
+          pages that demo PACKAGES (the markdown pipeline, the token
+          specimens) and render no component, so the landmark's name has to
+          cover them or it is describing a list that no longer exists. */}
+      <nav aria-label="Demo pages">
         <ul role="list" class="demo-nav">
           {
             pages.map((page) => (

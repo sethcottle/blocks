@@ -791,3 +791,122 @@ call-to-action card; disabling the subscribe submit button, making the
 callback path a replacement for `action`, dropping the real `<label>` for a
 placeholder, adding a honeypot field, or switching the form to GET; and
 removing product-shelf or subscribe from core's `sideEffects`.
+
+## 18. Wave 4: the markdown pipeline packages (2026-08-11)
+
+Three packages — `@blocks-md/rehype` (five upgrade plugins),
+`@blocks-md/remark` (five directives + nine lint rules) and
+`@blocks-md/specimens` (three token specimens) — extracted through the same
+per-chain extract → adversarial review → fix pipeline as the component waves.
+This is the first wave that ships npm packages rather than Astro skins, so the
+rules below are about a different surface, and they are the ones a later pass
+must treat as chosen.
+
+- **Why the wave exists (the moat).** Every surveyed kit assumes you
+  hand-author JSX or Svelte templates; none of them meet an author in the
+  remark/rehype pipeline, which is where editorial sites actually live. The
+  kit's components are *designed* to be produced this way — served HTML is
+  complete without JavaScript by contract (entry 4), so a plugin that emits it
+  is safe on any static site, and the behaviour that upgrades it further is a
+  versioned npm dependency the page opts into. "Consumable from a markdown
+  pipeline" is a core requirement no competitor has, and the guards
+  architecture (conventions §8) is what makes it more than a codemod.
+
+- **Emit the served contract — plugins write what the shipped behaviours bind
+  to, never a lookalike.** The plugins' output is not "markup like the
+  component's"; it is the component's, byte for byte, and the packages' tests
+  assert that (`with class alone the output is byte-identical to
+  <Tabs class label>`). Two consequences that are not negotiable:
+  **rehypeTabs never emits a tablist** — the served state is a run of headed
+  sections, all visible, and the picker is built at runtime from those
+  headings (entry 8, restated because a build-time tablist is the obvious
+  "optimisation" and it deletes the no-JS document); and
+  **rehypeFootnotePreview claims `data-blocks-ready` on every reference it
+  names**, because the runtime's idempotence runs through that attribute — a
+  reference named at build time and not marked would be named a second time
+  and announce "Footnote Footnote 1". The coupling is the mark, not a
+  convention. Verified end to end on the playground's `/markdown/` page: the
+  pipeline-built tab set enhances into a tablist named "Language", and the
+  pipeline-built footnote opens a preview panel captioned from the
+  `data-blocks-footnote-marker` the plugin stamped.
+
+- **Guard parity: a pipeline refusal is as strict as the skin's guard.** Every
+  invariant the Astro components refuse at build time is refused here, through
+  `file.fail`, with the file, the line, the fix and a greppable rule id —
+  alt-or-decorative, intrinsic dimensions, a named tab set, a named data
+  table, no-alt-no-zoom, and nine markdown-level rules whose default severity
+  is `error`, not `warn`. A rule may be turned off only when another pass in
+  the same pipeline enforces the same invariant more precisely: the playground
+  turns `no-bare-image` off **because `rehypeFigure` is downstream measuring
+  the file**, which removes the reason the rule exists. Turning it off without
+  that downstream pass is weakening a guard, and so is softening the lint
+  default to `warn` to get a build green.
+
+- **The remote-image limitation is deliberate and stated, not worked around.**
+  `rehypeFigure` measures intrinsic dimensions by reading the file on disk and
+  **never fetches a remote URL** — a build that reaches out depends on somebody
+  else's uptime, fails offline, and pings a third party on every rebuild. So a
+  remote `src` owes explicit `width` and `height`, and without them it is a
+  build error naming the path that was tried. The same reasoning is why the
+  probe list is a fixed set of formats read from the header bytes rather than
+  a decoder dependency.
+
+- **The specimen principle: documentation is derived, never copied.** A swatch
+  is filled with `var(--token)` so a parser bug is *visible* rather than
+  plausible; a type sample is set at `var(--blocks-fs-…)` so a reader who
+  raised their font size sees their own scale; a spacing bar's width IS the
+  token; and every ratio is recomputed on every build from the same file the
+  browser reads, publishing the **lower** of the two live gamut behaviours
+  (conventions §2). `use` (`text` / `non-text` / `decorative`) is the one input
+  that cannot be derived, because 1.31:1 is a failure for body text and is
+  correct for a hairline divider — and getting it wrong is not cosmetic: the
+  playground's first token page graded `--blocks-rule` as non-text and printed
+  "below 3:1" beside a line tokens.css calls "exempt from text contrast because
+  they carry none". The ramps are therefore split by PURPOSE, not by "which
+  colours exist".
+
+- **One recorded disagreement, left recorded.** `colour.ts` and tokens.css give
+  different §13 answers for the same illustrative colour: `oklch(0.72 0.3 293)`
+  maps to `#AB89FF` (6.61:1 on the dark raised plane) under §13's
+  just-noticeable-difference clause, which the package implements, and to
+  `#AA8DFF` (6.78:1) under a plain constant-lightness chroma reduction, which
+  the tokens.css comment quotes. Independently recomputed this wave and both
+  arithmetics check out for the hex each names. The PUBLISHED number is
+  unaffected — the per-channel clamp `#B466FF` is the lower in both readings
+  and agrees to the hundredth at 5.35:1 — so the divergence is confined to the
+  informational half of one comment, and `colour.ts` says so in its own header.
+  Resolving it silently in either direction would lose that note.
+
+- **Mechanical follow-through.** The three packages follow `packages/core`'s
+  shape (`@blocks-md/<x>`, 0.0.0, ESM, MIT, exports map, `files`,
+  `publishConfig.access: public`, a `check` script running `tsc --noEmit -p .`),
+  declare every unified/unist/hast/mdast utility they import, and export named
+  plugins only — a pipeline reads better when the plugin in it says what it is.
+  `@blocks-md/rehype` and `@blocks-md/remark` publish compiled `dist` (their
+  `.ts` import specifiers are rewritten on emit); `@blocks-md/specimens` ships
+  source, because its Astro components are source by nature and `src/node.ts`
+  is the only module that touches Node. The playground gained two pages that
+  render NO kit component — `/markdown/` and `/tokens/` — and the nav landmark
+  was renamed from "Component demos" to "Demo pages" to stay true.
+
+**Known gap, recorded rather than patched:** `remarkBlocks` writes
+`file.data.blocks.runtime` so a consumer can load a behaviour only on pages
+that need it, and its scope is what *remark* saw. A tab set produced by
+`rehypeTabs` from a run of code fences is downstream of remark and therefore
+absent from that list, so a pipeline that runs both and gates its script tags
+on the list alone serves a tab set whose picker never arrives. It is not a
+broken page — the served run of headed sections is the contract — which is
+exactly why it is worth writing down: the failure is silent. The playground's
+`/markdown/` page loads the behaviours unconditionally and says why. The fix
+belongs in a pass that can own both packages' vfile shape at once.
+
+Must not quietly undo: emitting a build-time tablist from `rehypeTabs`, or any
+plugin output that diverges from the component's served markup; dropping
+`data-blocks-ready` from a reference `rehypeFootnotePreview` has named;
+softening the lint default from `error` to `warn`, or turning a rule off
+without the downstream pass that enforces the same invariant; making
+`rehypeFigure` fetch a remote image, or letting a remote `src` through without
+explicit dimensions; grading decorative lines as `non-text` in a specimen (or
+adding a fourth `use` that guesses); replacing a derived specimen number with a
+typed one; and resolving the recorded §13 disagreement by deleting one side of
+it.

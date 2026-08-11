@@ -167,6 +167,26 @@ const components = [
       "The in-article offer in three shapes — newsletter, subscribe-to-unlock, and get-the-report. A real form that posts to your endpoint with JavaScript disabled; gated content that is genuinely absent from the DOM rather than hidden in it; no third-party script, widget, or pixel in any variant.",
   },
 ];
+
+/* The two pages that demo PACKAGES rather than components. Neither renders a
+   kit component: one runs a real markdown pipeline and lets the shipped
+   stylesheets and behaviours pick up what the plugins emitted, the other
+   renders token specimens from the kit's own tokens.css. Descriptions are the
+   agent-facing one-liners from docs/packages/<name>.md, condensed. */
+const packages = [
+  {
+    href: "/markdown/",
+    name: "Markdown pipeline",
+    description:
+      "@blocks-md/remark + @blocks-md/rehype end to end: one ordinary .md file, one ordinary unified pipeline, and the kit's components picked up from the HTML it emitted — a :::callout directive, a footnote pair, an image measured into a figure, a run of code fences grouped into a tab set, and a wide table hardened into a named scroll region.",
+  },
+  {
+    href: "/tokens/",
+    name: "Tokens",
+    description:
+      "@blocks-md/specimens against the kit's real tokens.css — swatches filled with var(--token), WCAG ratios (dual-gamut worst case) and pixel translations recomputed at build time, and the spacing grid derived rather than asserted.",
+  },
+];
 ---
 
 <Demo
@@ -195,6 +215,28 @@ const components = [
               <a href={component.href}>{component.name}</a>
             </h3>
             <p>{component.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="demo-section" aria-labelledby="packages-heading">
+    <h2 id="packages-heading">Package demos</h2>
+    <p class="demo-note">
+      Neither of these pages renders a kit component. They exist to prove the two claims a
+      component page cannot: that the markdown pipeline emits markup the shipped behaviours
+      actually recognise, and that the token documentation is derived from the token file
+      rather than copied out of it.
+    </p>
+    <ul role="list" class="component-index">
+      {
+        packages.map((entry) => (
+          <li>
+            <h3>
+              <a href={entry.href}>{entry.name}</a>
+            </h3>
+            <p>{entry.description}</p>
           </li>
         ))
       }

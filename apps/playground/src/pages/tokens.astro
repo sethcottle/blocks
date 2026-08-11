@@ -1,0 +1,184 @@
+---
+/*
+  The token specimens, rendered against the kit's REAL token file.
+
+  Nothing on this page is typed. Every swatch is filled with `var(--blocks-…)`,
+  so the rectangle is the colour the components paint; every number beside it —
+  resolved hex, WCAG ratio, pixel translation, the spacing grid step — is
+  recomputed at build time from `packages/core/src/styles/tokens.css`, the same
+  file `blocks.css` loads into this page. That is the specimen principle: a
+  parser bug is VISIBLE (the printed hex disagrees with the colour next to it)
+  rather than plausible, and a token that moves takes its documentation with it.
+
+  THE INDEPENDENT CHECK worth knowing about: tokens.css carries a measured
+  ratio in a comment beside every colour pair (conventions §2), and
+  `packages/specimens/test/tokens-css.test.ts` PARSES those comments out of the
+  file and recomputes each one. Two statements about the same declaration, from
+  two different code paths. If they ever disagree, one of them is wrong and
+  both are published — so the disagreement is a test failure rather than a
+  reader's problem. They agree today; the run is in this wave's report.
+
+  BOTH THEMES ARE IN THE DOCUMENT and CSS shows the one that matches, with
+  `display: none` rather than a visually-hidden class, so a screen reader hears
+  one value rather than two contradictory ones. The caveat the package states
+  rather than papers over: CSS has no selector for a computed `color-scheme`,
+  so the PRINTED half follows the OS preference — which is the kit default, and
+  what this playground does. The swatches themselves are always right either
+  way, because `light-dark()` follows `color-scheme`. A site that pins a theme
+  against the OS marks its scope with `data-blocks-specimen-theme`.
+
+  WHY `use` IS SET PER RAMP AND IS NOT DERIVED: it is the one thing here that
+  cannot be. 1.31:1 is a failure for body text and is correct for a hairline
+  divider, and only the token file's prose knows which a token is for. So the
+  ramps are split by PURPOSE — text ink, the accent as link ink, the decorative
+  lines, the focus ring — rather than by "which colours exist". Getting that
+  split wrong is not cosmetic: the first draft of this page put the rules and
+  the focus ring in one `use="non-text"` ramp, which printed "below 3:1" beside
+  every hairline. tokens.css calls those lines "exempt from text contrast
+  because they carry none"; the specimen was grading them as failures of a job
+  they were never given, which is the exact mistake colour.ts's own header
+  warns about.
+*/
+
+import ColourRamp from "@blocks-md/specimens/astro/ColourRamp.astro";
+import SpacingScale from "@blocks-md/specimens/astro/SpacingScale.astro";
+import TypeScale from "@blocks-md/specimens/astro/TypeScale.astro";
+
+import Demo from "../layouts/Demo.astro";
+import { tokenSource } from "../token-source";
+---
+
+<Demo
+  title="Tokens"
+  lede="The kit's own design tokens, specimened by @blocks-md/specimens from the same file the browser reads — swatches filled with var(--token), every ratio recomputed at build time."
+>
+  <section class="demo-section">
+    <h2>The text ramp</h2>
+    <p class="demo-note">
+      Measured against <code>--blocks-bg-raised</code>, the plane the cards are painted with,
+      so the number describes the surface you are looking at. <code>group="ink"</code> is a
+      prefix: adding a token to the ramp in <code>tokens.css</code> puts it here on the next
+      build with nothing edited on this page.
+    </p>
+    <ColourRamp
+      source={tokenSource}
+      group="ink"
+      on="bg-raised"
+      use="text"
+      caption="The four steps of text ink, in the order tokens.css declares them."
+    />
+  </section>
+
+  <section class="demo-section">
+    <h2>Accent</h2>
+    <p class="demo-note">
+      Graded as text, because the accent's job in the content layer is link ink and it has to
+      clear 4.5:1 to do it. An <code>oklch()</code> outside sRGB is measured under BOTH live
+      gamut behaviours — the CSS Color 4 chroma reduction and the per-channel clamp engines
+      actually ship — and the LOWER ratio is what the row prints.
+    </p>
+    <ColourRamp
+      source={tokenSource}
+      tokens={["accent"]}
+      on="bg-ground"
+      use="text"
+      caption="The accent, on the page's own plane."
+    />
+  </section>
+
+  <section class="demo-section">
+    <h2>Lines</h2>
+    <p class="demo-note">
+      Graded <code>decorative</code>, and that is the token file's own word: these are
+      "non-informational lines… exempt from text contrast because they carry none". Grading
+      them as non-text would print "below 3:1" beside every one and read as a failure of a job
+      they were never given — the meaning they sit next to always has a second channel
+      (conventions §5), which is what makes the exemption true rather than convenient.
+    </p>
+    <ColourRamp
+      source={tokenSource}
+      tokens={["rule", "rule-strong", "leader", "leader-active"]}
+      on="bg-ground"
+      use="decorative"
+      caption="Hairlines and dotted leaders — furniture, not information."
+    />
+  </section>
+
+  <section class="demo-section">
+    <h2>The focus ring</h2>
+    <p class="demo-note">
+      The one line in the kit that IS information, so it is graded as non-text against WCAG
+      1.4.11's 3:1 and has to clear it. This is the split <code>use</code> exists for: the same
+      arithmetic, two different questions, and only the token file knows which one a token is
+      answering.
+    </p>
+    <ColourRamp
+      source={tokenSource}
+      tokens={["focus"]}
+      on="bg-ground"
+      use="non-text"
+      caption="The focus ring, against the page plane."
+    />
+  </section>
+
+  <section class="demo-section">
+    <h2>The type scale</h2>
+    <p class="demo-note">
+      Each sample is set at <code>font-size: var(--blocks-fs-…)</code>, so a reader who raised
+      their browser font size sees their own scale rather than a picture of somebody else's.
+      Both ends of every <code>clamp()</code> are printed, and the pixel figures say they are
+      at a 16px root rather than pretending to be the truth.
+    </p>
+    <TypeScale
+      source={tokenSource}
+      group="fs"
+      face="font-text"
+      lineHeight="lh-normal"
+      caption="Every step of the size ramp, drawn at its own size."
+    />
+  </section>
+
+  <section class="demo-section">
+    <h2>The spacing scale</h2>
+    <p class="demo-note">
+      The bar's width IS the token, and the value is printed beside it, so the row is never
+      size-only. The grid step is <em>derived</em> from the values rather than asserted — if
+      the scale stopped being a 4px grid, the sentence would stop saying it was.
+    </p>
+    <SpacingScale
+      source={tokenSource}
+      group="space"
+      caption="The spacing scale, in rem, with the grid step derived from the values themselves."
+    />
+  </section>
+
+  <section class="demo-section">
+    <h2>What to test by hand</h2>
+    <ul>
+      <li>
+        <strong>Switch your OS between light and dark.</strong> Every swatch repaints (that is
+        <code>light-dark()</code> following <code>color-scheme</code>) and the printed values
+        and ratios switch with it, because both halves are in the document and CSS shows one.
+      </li>
+      <li>
+        <strong>Read a row without looking at the swatch.</strong> Resolved value, measured
+        ratio, and the WCAG grade as a word — the row has to be complete for somebody who
+        cannot see the colour at all.
+      </li>
+      <li>
+        <strong>With a screen reader</strong>, one theme's facts should be announced, not two.
+        The inactive half leaves the accessibility tree by <code>display: none</code>, not by a
+        visually-hidden class.
+      </li>
+      <li>
+        <strong>Forced colors.</strong> Only the swatches opt out of forcing, because there the
+        colour is the content; every label follows the forced palette.
+      </li>
+      <li>
+        <strong>Change a token in <code>packages/core/src/styles/tokens.css</code></strong> and
+        watch this page follow it — including the ratio, and including the comment check in
+        the specimens test suite, which will fail if the comment beside it was not updated too.
+      </li>
+    </ul>
+  </section>
+</Demo>

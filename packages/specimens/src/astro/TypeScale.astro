@@ -1,0 +1,86 @@
+---
+/*
+  The type scale, drawn at its real sizes.
+
+  Each step is set with `font-size: var(--blocks-fs-step)` and nothing in this
+  component or its stylesheet converts that to anything. The pixel figures in
+  the label are a translation for the reader, computed at build time from the
+  token file, and they are stated as being at a 16px root rather than as the
+  truth: A READER WHO HAS RAISED THEIR BROWSER'S FONT SIZE GETS LARGER TEXT
+  AND THE SAME TOKENS, so what they see is their own scale, and a specimen
+  that printed a flat "17px" would be describing a page that only exists at
+  one setting.
+
+  A FLUID STEP IS NOT GIVEN A SINGLE SIZE. A `clamp()` has no computed size
+  until there is a viewport. The row prints both ends and says the size moves,
+  because the alternative is picking a viewport and printing a number that is
+  wrong everywhere else.
+
+  THREE FAMILIES, NOT ONE. The token file keeps size, line height, and face
+  separate, and encodes no pairing between them. So the specimen asks for the
+  line height and the face rather than inventing a pairing: a scale drawn in
+  the wrong face at the wrong leading is a picture of a system nobody built.
+  Both are printed, so the row says what it is showing.
+
+  CROSS-THEME CONSISTENCY IS VERIFIED, NOT ASSUMED. A step, a line height, or
+  a missing face that differs between themes fails the build with both values
+  in the message — because one label cannot describe two sizes, and the row
+  would silently start lying the moment the theme changed.
+*/
+
+import { assertThemes, assertTypeScale } from "../guards.ts";
+import { DEFAULTS, renderSpecimen, type TypeSpec } from "../render.ts";
+import { resolveContext, type SpecimenSourceProps } from "./context.ts";
+
+import "../styles/specimen.css";
+
+interface Props extends SpecimenSourceProps {
+  /** A token name prefix, without the namespace. The size family. */
+  group?: string;
+  /** A typeface token, without the namespace. */
+  face?: string;
+  /** A line-height token, without the namespace. */
+  lineHeight?: string;
+  /**
+   * The words every step is drawn in. Real words rather than a pangram: a
+   * specimen is read at a glance, and a phrase says more about a face in five
+   * words than a Latin paragraph does in fifty.
+   */
+  sample?: string;
+  /** Which themes to state facts for. Both, in reading order, by default. */
+  themes?: readonly ("light" | "dark")[];
+  /** A sentence introducing the specimen. */
+  caption?: string;
+  class?: string;
+}
+
+const {
+  group,
+  face,
+  lineHeight,
+  sample,
+  themes,
+  caption,
+  class: className,
+  ...sourceProps
+}: Props = Astro.props;
+
+assertTypeScale({ sample, caption });
+const resolved = assertThemes(themes, "<TypeScale>");
+
+const spec: TypeSpec = {
+  kind: "type",
+  group: group ?? DEFAULTS.type.group,
+  face: face ?? DEFAULTS.type.face,
+  lineHeight: lineHeight ?? DEFAULTS.type.lineHeight,
+  sample: sample ?? DEFAULTS.type.sample,
+  ...(resolved !== undefined ? { themes: resolved } : {}),
+  ...(caption !== undefined ? { caption } : {}),
+  ...(className !== undefined ? { className } : {}),
+};
+
+/* One emitter for both authoring paths. ColourRamp.astro has the reasoning. */
+const html = renderSpecimen(spec, resolveContext(sourceProps));
+---
+
+<Fragment set:html={html} />
