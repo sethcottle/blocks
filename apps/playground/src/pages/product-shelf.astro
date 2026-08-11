@@ -1,0 +1,175 @@
+---
+/*
+  Product shelf demo — exercises:
+
+  - the served state: a heading, a focusable named scroll region, a real list
+    of cards. Turn JavaScript off and everything below still works, minus the
+    two pointer buttons and the fades
+  - the conditional tab stop: the last shelf holds two cards, which fit at
+    most widths, so it has no tab stop at all — narrow the window until they
+    do not and it gains one
+  - the named region: the tab stop is named by the shelf's own <h2>, and
+    described by one visually hidden sentence
+  - the sentence enhancement adds: with the script running, the description
+    gains "Home and End jump to its ends." — which is only true then
+  - Home/End, the inline focus reveal, the edge fades, the pointer steps
+  - a visually hidden name (label=) for a shelf the prose already introduces
+
+  What this page deliberately does NOT do: give the shelf two names, ask for
+  headingLevel="none", or empty the scroll hint. All are build errors.
+*/
+
+import ProductCard from "../../../../registry/src/astro/product-card/ProductCard.astro";
+import ProductShelf from "../../../../registry/src/astro/product-shelf/ProductShelf.astro";
+import Demo from "../layouts/Demo.astro";
+
+const power = [
+  {
+    name: "Anker 737 Power Bank",
+    url: "https://example.com/anker-737",
+    reason: "24,000 mAh with a 140W USB-C port.",
+    price: "£129",
+  },
+  {
+    name: "Nitecore NB10000 Gen 3",
+    url: "https://example.com/nb10000",
+    reason: "Carbon fibre, 150g, and it survived a year in a jacket pocket.",
+    price: "£69",
+  },
+  {
+    name: "Shargeek 170",
+    reason: "No link: the UK importer stopped stocking it.",
+    price: "£139",
+  },
+  {
+    name: "Anker Nano 30W",
+    url: "https://example.com/nano-30w",
+    reason: "The one that lives in the bag and never comes out.",
+    price: "£29",
+  },
+  {
+    name: "Ugreen Nexode 100W",
+    url: "https://example.com/nexode-100w",
+    reason: "Four ports, one brick, no negotiation surprises.",
+    price: "£75",
+  },
+  {
+    name: "Cable Matters 240W USB-C",
+    url: "https://example.com/240w-cable",
+    reason: "Rated for the wattage printed on it, which is rarer than it should be.",
+    price: "£19",
+  },
+];
+---
+
+<Demo
+  title="Product shelf"
+  lede="A row of recommendations on a native horizontal scroller: one tab stop, named by the shelf's own heading, and removed again when the cards fit."
+>
+  <section class="demo-section" aria-labelledby="basic-heading">
+    <h2 id="basic-heading">The shelf</h2>
+    <p class="demo-note">
+      Six products, every one of them an affiliate link with its own disclosure. The shelf does not
+      disclose for its cards, deliberately: a single line at the top is not where somebody arriving
+      at the fourth card is looking, and the reader has to be able to take in the disclosure and
+      the link together.
+    </p>
+
+    <ProductShelf heading="Power">
+      {
+        power.map((item) => (
+          <ProductCard
+            as="li"
+            headingLevel={3}
+            name={item.name}
+            url={item.url}
+            reason={item.reason}
+            relationship={item.url ? "affiliate" : undefined}
+            price={item.price}
+            priceAsOf="4 August 2026"
+            image="/placeholder-600x400.svg"
+          />
+        ))
+      }
+    </ProductShelf>
+
+    <p class="demo-note">
+      <strong>Keyboard.</strong> Tab to the shelf itself — the viewport is the tab stop, because
+      most cards on a real shelf are not links. From there the arrow keys scroll it natively (that
+      is the platform's, not this component's) and Home and End jump to its ends (those are the
+      runtime's, because they are block-axis keys the browser hands to the document on an
+      inline-axis scroller). Keep tabbing and each card's link takes focus in turn, scrolled clear
+      of the fade by exactly one <code>scroll-padding-inline</code> — Chromium reveals an
+      inline-axis element only when it is ENTIRELY out of view, and a fractional per-view means a
+      card is never entirely out of view.
+    </p>
+    <p class="demo-note">
+      <strong>The description.</strong> With the script running, the tab stop is described as
+      “Scrolls sideways. While it is focused, the arrow keys scroll it. Home and End jump to its
+      ends.” Block the script and the last sentence is gone — because it would not be true. The
+      served document promises only what the platform delivers on its own.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="label-heading">
+    <h2 id="label-heading">A shelf the prose already names</h2>
+    <p class="demo-note">
+      This paragraph introduces the desk shelf, so printing “Desk” again above it would be the same
+      word twice. <code>label</code> renders the identical heading element with
+      <code>.blocks-visually-hidden</code>: the outline still has it, the scroll region is still
+      named by it, and nothing is drawn.
+    </p>
+
+    <ProductShelf label="Desk">
+      {
+        [
+          { name: "Roost V3", url: "https://example.com/roost", reason: "Folds flat." },
+          { name: "Uplift V2", reason: "No link; bought locally." },
+          { name: "Anglepoise Type 75", url: "https://example.com/type-75", reason: "One bulb, forty years." },
+          { name: "Grovemade Desk Pad", url: "https://example.com/desk-pad", reason: "Wool, not felt." },
+          { name: "Topo Comfort Mat", url: "https://example.com/topo", reason: "For the standing half of the day." },
+        ].map((item) => (
+          <ProductCard
+            as="li"
+            headingLevel={3}
+            name={item.name}
+            url={item.url}
+            reason={item.reason}
+            relationship={item.url ? "gifted" : undefined}
+          />
+        ))
+      }
+    </ProductShelf>
+  </section>
+
+  <section class="demo-section" aria-labelledby="fits-heading">
+    <h2 id="fits-heading">A shelf whose cards fit</h2>
+    <p class="demo-note">
+      Two cards, which fit at most widths. Tab through this section: the shelf is <em>not</em> a
+      tab stop, because a stop that scrolls nothing is keyboard noise in the middle of an article —
+      and its group role, its name and its operating hint went with it, because a group that
+      explains a stop which does not exist is worse than silence. Narrow the window until the
+      second card is clipped and all four come back. They are never removed while the shelf holds
+      focus: focus it, then narrow the window, and the demotion waits for you to leave.
+    </p>
+
+    <ProductShelf heading="Bags" headingLevel={2}>
+      <ProductCard
+        as="li"
+        headingLevel={3}
+        name="Aer Travel Pack 3"
+        url="https://example.com/travel-pack-3"
+        reason="Carry-on sized, and it opens flat."
+        relationship="affiliate"
+      />
+      <ProductCard
+        as="li"
+        headingLevel={3}
+        name="Bellroy Tokyo Totepack"
+        url="https://example.com/totepack"
+        reason="The one that does not look like a camera bag."
+        relationship="affiliate"
+      />
+    </ProductShelf>
+  </section>
+</Demo>

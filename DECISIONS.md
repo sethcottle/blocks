@@ -675,3 +675,119 @@ components; letting link-list render host text that assistive technology
 cannot reach; adding a live region to the scrollspy; making the prose tab
 stop additive (enhancement-added) rather than subtractive; or removing a
 scroll region's name while it holds focus.
+
+## 17. Wave 3.5 editorial conversion decisions (2026-08-11)
+
+Four components — call-to-action, product-card, product-shelf, subscribe —
+extracted through the per-chain extract → adversarial review → fix pipeline.
+This wave is the one that tests the charter's edge, so the boundary is
+recorded here before the component-level decisions.
+
+- **The charter boundary this wave tests.** These are the blocks an article
+  uses to move a reader somewhere, and every one of them is the kind of
+  component that elsewhere ships a vendor SDK. blocks ships the
+  **presentation**, the **accessibility contract**, and the **honesty
+  contract** — and nothing else. No backend, no analytics call, no identity
+  flow, no payment step, no third-party script, no tracking pixel. Every
+  component in the wave is **inert until a consumer points it at their own
+  destination**: `action` is required on subscribe precisely because the kit
+  has no endpoint to default to, prices and availability are consumer strings
+  the kit never fetches, and a card's link goes wherever the author typed. A
+  component here that quietly made a network request, or that showed one
+  class of reader something it hid from another, would be a defect no matter
+  how well it was coded. Two consequences already enforced: `price` owes a
+  `priceAsOf` (a number the kit cannot refresh is a claim about a moment, so
+  the card prints the moment), and subscribe's `handler` is an **enhancement
+  over `action`, never a replacement** — a missing handler at submit time
+  posts the served form rather than swallowing the reader's press.
+- **The affiliate/sponsored/gifted disclosure is a build guard, and the guard
+  is about POSITION as much as presence.** A card marked with a relationship
+  and no disclosure does not build. The disclosure is the **first element in
+  the card — before the picture, before the name, before the link** — and it
+  is the link's `aria-describedby` target, both enforced (`assertProductCard`
+  on the component path, `assertProductCardMarkup` on the hand-written one,
+  which refuses a disclosure that has gone missing, gone last, or gone
+  hidden). Reading order serves the reader going down the page; the
+  association serves the one who arrived at the link by Tab or through a link
+  rotor. A disclosure met *after* the link has already failed at its only job
+  — the FTC standard is proximity and unavoidability, not existence — so a
+  card cannot be arranged the other way round, because the template does not
+  offer the other order. There is a default sentence per relationship and
+  **no empty default**: the honest thing has to be what happens when the
+  author types nothing. `relationship="affiliate"` is a claim about a LINK
+  and is therefore a build error on a card with no url; `sponsored` and
+  `gifted` are claims about the arrangement and are legal without one. This
+  is a shape check, not legal advice, and the doc says so.
+- **Gating is honest or it is not shipped: gated content is ABSENT from the
+  DOM, never hidden in it.** `<Subscribe variant="unlock">` renders its
+  children only when the server-supplied `unlocked` is true; when it is
+  false the slot is not rendered and the text is nowhere in the HTML — not
+  in a `[hidden]` element, not in a `<template>`, not in a data attribute.
+  Visually hidden gated text is bypassable with devtools and shows a crawler
+  what it hides from a reader, which is cloaking rather than a paywall. This
+  is the one place the kit's own progressive-enhancement invariant would
+  read the wrong way if applied mechanically: the withheld content is not
+  content this document has, so §1 is satisfied by the served document being
+  complete and TRUE. `unlock` therefore cannot be `submit="async"` (the
+  answer changes what the server would render, so the reader gets a real
+  navigation), the open gate renders no wrapper, card or badge at all, and
+  the hand-written markdown path refuses the unlock variant outright —
+  a markdown body has already been rendered by the time anything reads it.
+- **No whole-card link, and the evidence is the source's own GearCard.** The
+  audit measured what the pattern costs: an `<a>` wrapped around a card
+  concatenates name + reason + host + the new-tab note into ONE accessible
+  name — a paragraph where a link rotor wants a phrase — takes the words away
+  as words (nothing inside a link can be selected without dragging it), and
+  collapses a block a sighted reader scans in three parts into one tab stop.
+  So the card is not a control: in product-card the NAME is the link, inside
+  its own heading, and its accessible name is the product plus the
+  destination host and nothing else; in call-to-action the heading and the
+  sentence are string PROPS rather than slots, so there is no shape of the
+  props and no slot through which a second control could arrive — one
+  focusable element per card, by construction, verifiable by reading the
+  file. The trade the source made to justify the whole-card link is kept
+  anyway (the focus ring is drawn on the name and the card lifts with it
+  through `:focus-within`), and the other two audited defects went with it:
+  the reason is **not** line-clamped (there is deliberately no clamp knob —
+  a reason that overruns is content to fix, not text to hide) and the host is
+  in the accessible name or rendered for nobody (entry 16's link-list
+  resolution, applied again).
+- **subscribe is a no-JS-first form, and enhancement only adds.** A real
+  `<form action method="post">` with a real `<label for>` bound to
+  `type="email"` + `autocomplete="email"` + `inputmode="email"`; POST only,
+  because a GET form puts the address in the query string. With no script it
+  validates (the browser's constraint validation, with the field's own
+  messages carried as document data on the input so a fallback falls back to
+  the BROWSER's localized string, not to English from a bundle) and submits
+  (the browser's navigation) to the consumer's endpoint. Enhancement adds
+  inline messages associated by `aria-describedby` and flagged with
+  `aria-invalid`, and one served polite live region that both outcomes reach
+  — success and failure alike. **The submit button is never disabled, in any
+  state**, and is never the error channel. `hiddenFields` is the only field
+  API: no honeypot, because an invisible required field is a trap for the
+  screen-reader and autofill users it catches first.
+- **Mechanical follow-through.** product-shelf and subscribe are bare-import
+  `customElements.define` modules, so both are listed in core's
+  `sideEffects` (entry 9's rule); call-to-action and product-card ship no
+  behavior and correctly are not, and `behaviors/scroll-region.ts` — the
+  shared base class carousel, prose and product-shelf now extend — is not,
+  because it defines no element and is consumed by name. registry.json stays
+  the items/*.json files minus `$schema`, alphabetical, regenerated
+  mechanically. Demo images are the shared `/placeholder-600x400.svg` at
+  600×400 (AGENTS.md rule 8), and every `action` on the playground's
+  subscribe page points at a path on this origin that does not exist: the
+  page's own registered submit callbacks — one that resolves ok, one that
+  fails — are what make both status states reachable without an endpoint and
+  without anything leaving the page.
+
+Must not quietly undo: shipping a backend, an analytics call, an identity
+flow, a payment step, or a third-party script/pixel in any component of this
+wave; moving a disclosure after the link, dropping its `aria-describedby`,
+hiding it from any class of reader, or adding an empty default that satisfies
+the presence check; rendering gated content into the DOM and hiding it with
+CSS, `[hidden]`, or a `<template>`; making any card clickable as a whole,
+re-introducing a line clamp on the reason, or adding a second control to a
+call-to-action card; disabling the subscribe submit button, making the
+callback path a replacement for `action`, dropping the real `<label>` for a
+placeholder, adding a honeypot field, or switching the form to GET; and
+removing product-shelf or subscribe from core's `sideEffects`.

@@ -1,0 +1,419 @@
+/*
+  blocks — call to action. One card, one decision.
+
+  Every visual decision here is presentation only. The badge word, the
+  heading, the sentence, the control's label, the destination host and the
+  new-tab announcement are all document content — a reader with this
+  stylesheet missing gets a heading, a paragraph, and a working link or form,
+  which is the same offer in a plainer arrangement.
+
+  WHAT THIS FILE DELIBERATELY DOES NOT DO is make the card look clickable.
+  There is no hover state on the root, no cursor: pointer outside the control,
+  no lift, no shadow that follows a pointer. All of those are the visual half
+  of the whole-card-link antipattern: they promise a target the card does not
+  have, and a reader who believes them clicks the sentence and nothing
+  happens. The one control is the one thing that looks like one.
+
+  Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
+  blocks.components;` once, first; this file only fills its slot.
+
+  CONTRAST. Every ratio quoted below was computed with the WCAG 2.x
+  relative-luminance formula on the token hexes in @blocks-md/core tokens.css
+  — measured, never estimated (conventions §2) — and stated for BOTH themes.
+  The card paints its own plane, so unlike a component that lands on whatever
+  is underneath, every pair here is a pair against that plane and there is
+  exactly one of them to check.
+
+  FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1): a 2px
+  outline at 2px offset. The ring lands on the card's plane rather than on the
+  control's fill — --blocks-focus on --blocks-bg-raised is 15.95:1 light ·
+  15.30:1 dark — which is why nothing here adjusts its offset.
+*/
+
+@layer blocks.components {
+  .blocks-call-to-action {
+    /* Grid rather than flow, so the parts' margins cannot collapse into each
+       other or out through the card's padding. Each part below then owns
+       exactly one side of its spacing and the rhythm is readable in one
+       place. */
+    display: grid;
+    padding: var(--blocks-call-to-action-padding, var(--blocks-space-5, 1.25rem));
+    /* A <div> arrives with no margins and the kit ships no page typography, so
+       the root normalises its own onto a knob (DECISIONS entry 8). Collapsing
+       block margins mean a consumer's flow gap still wins where it is
+       larger. */
+    margin-block: var(--blocks-call-to-action-margin-block, var(--blocks-space-8, 2rem));
+    /* The enclosing hairline is non-informational furniture (tokens.css:
+       --blocks-rule measures 1.24:1 light · 1.31:1 dark against the ground
+       plane). It separates the card from the prose; it never signifies —
+       the heading and the sentence do. */
+    border: var(--blocks-hairline, 1px) solid
+      var(--blocks-call-to-action-edge, var(--blocks-rule, CanvasText));
+    border-radius: var(--blocks-call-to-action-radius, var(--blocks-radius-3, 8px));
+    /* Body text — --blocks-ink-2 on --blocks-bg-raised:
+       light #3b3b42 on #f1f1ee — 9.82:1   AAA
+       dark  #c7c7cc on #17171a — 10.62:1  AAA
+       System-colour fallbacks keep the pair correct if the token layer is
+       absent (conventions §2). */
+    background-color: var(--blocks-call-to-action-bg, var(--blocks-bg-raised, Canvas));
+    color: var(--blocks-ink-2, CanvasText);
+    /* A step below the prose around it, so the card reads as an aside rather
+       than as the article continuing in a box. */
+    font-size: var(--blocks-fs-body, 0.9375rem);
+  }
+
+  /*
+    THE BADGE. A word in a pill, and the word is the whole of the signal:
+    remove the colour and the border and the text still says "Free" (WCAG
+    1.4.1). It is first in the DOM and first on screen, so reading order and
+    visual order agree (WCAG 1.3.2) — and that is also why guards.ts refuses a
+    sentence here: a reader moving by heading lands on the heading and never
+    meets this line.
+
+    Text — --blocks-ink-2 on the card plane: light 9.82:1 · dark 10.62:1, AAA
+    at a size that owes 4.5:1.
+
+    Edge — --blocks-ink-faint on the card plane: light #6b6b74 on #f1f1ee
+    4.66:1 · dark #82828a on #17171a 4.69:1. It is a shape, not an indicator,
+    so it owes nothing; it clears the 3:1 non-text bar anyway, because a pill
+    a reader cannot see is a rectangle of wasted space rather than a quiet
+    one.
+  */
+  .blocks-call-to-action__badge {
+    display: inline-flex;
+    align-items: center;
+    /* Shrink-wrapped rather than stretched across the card: a full-width
+       badge is a banner. */
+    justify-self: start;
+    min-block-size: 1.375rem;
+    padding-inline: var(--blocks-space-2, 0.5rem);
+    margin-block: 0 var(--blocks-space-2, 0.5rem);
+    border: var(--blocks-hairline, 1px) solid
+      var(--blocks-call-to-action-badge-edge, var(--blocks-ink-faint, CanvasText));
+    border-radius: var(--blocks-radius-pill, 999px);
+    color: var(--blocks-ink-2, CanvasText);
+    /* The kit renders inside prose it does not own, and an uppercase tracked
+       micro label set in a consumer's display serif stops reading as chrome —
+       so it asks for the kit's text role explicitly (the callout's argument). */
+    font-family: var(--blocks-font-text);
+    /* --blocks-fs-micro is documented in tokens.css as "uppercase tracked
+       labels only, never prose" — this is that use. The transform is
+       cosmetic: the document text underneath is whatever the author wrote, so
+       assistive technology announces a word rather than initials. */
+    font-size: var(--blocks-fs-micro, 0.6875rem);
+    font-weight: var(--blocks-weight-semibold, 600);
+    letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-transform: uppercase;
+  }
+
+  /* --blocks-ink on the card plane:
+     light #16161a on #f1f1ee — 15.95:1  AAA
+     dark  #ededef on #17171a — 15.30:1  AAA */
+  .blocks-call-to-action__heading {
+    margin-block: 0;
+    color: var(--blocks-ink, CanvasText);
+    font-family: var(--blocks-font-text);
+    font-size: var(--blocks-call-to-action-heading-size, var(--blocks-fs-prose, 1.0625rem));
+    font-weight: var(--blocks-weight-semibold, 600);
+    letter-spacing: var(--blocks-tracking-tight, -0.011em);
+    line-height: var(--blocks-lh-snug, 1.28);
+    /* The heading is a phrase, not a paragraph: `pretty` keeps a single word
+       off the last line without the kit deciding where the break goes. */
+    text-wrap: pretty;
+  }
+
+  /* --blocks-ink-2 on the card plane: light 9.82:1 · dark 10.62:1, AAA.
+     Inherited from the root rather than restated, so a consumer who retints
+     the card retints the sentence with it. */
+  .blocks-call-to-action__description {
+    margin-block: var(--blocks-space-2, 0.5rem) 0;
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /*
+    THE GAP ABOVE THE CONTROL, owned by whichever element the card's grid
+    actually holds: the <form> in the submit variant, the <a> itself in the
+    link variant. (The form is otherwise a wrapper with no appearance of its
+    own — it exists so the submit variant has something real to submit to, see
+    CallToAction.astro.)
+
+    The RULE is load bearing, and its absence was measurable: grid items'
+    margins do not collapse, and the description above owns only its top side,
+    so a link card's control sat flush against the sentence while a submit
+    card's stood 1rem clear — one component printing two rhythms, and visible
+    only wherever a consumer's own paragraph margins were not quietly supplying
+    the gap.
+
+    The CHILD COMBINATOR is load bearing too: the submit variant's <button>
+    carries __action as well, nested inside the form, which already owns this
+    side. Without it that control would take the gap twice. Its parent is
+    written as :where(), which contributes no specificity, so this placement
+    rule stays level with the control's own rule below (0,1,0) instead of
+    outranking it — a consumer overriding one still overrides both at the same
+    weight.
+  */
+  .blocks-call-to-action__form,
+  :where(.blocks-call-to-action) > .blocks-call-to-action__action {
+    justify-self: start;
+    margin-block-start: var(--blocks-call-to-action-action-gap, var(--blocks-space-4, 1rem));
+  }
+
+  /*
+    THE ONE CONTROL. A link and a submit button are styled by the same class
+    because they are the same affordance wearing two mechanisms; which one a
+    card uses is a question about what happens next, not about what it looks
+    like.
+
+    TARGET SIZE, computed rather than assumed (conventions §5), at the kit's
+    default root size:
+
+      BLOCK AXIS
+        label 15px (--blocks-fs-body) × 1.5 (--blocks-lh-normal)  = 22.5px
+        + padding-block 0.75rem (--blocks-space-3) at both ends   = 24px
+        + border 1px at both ends                                 =  2px
+        ----------------------------------------------------------------
+                                                                    48.5px
+
+      INLINE AXIS
+        padding-inline 1.25rem (--blocks-space-5) at both sides   = 40px
+        + border 1px at both sides                                =  2px
+        + the label, which guards.ts refuses to let be empty      ≥ ~8px
+        ----------------------------------------------------------------
+                                                                   ≥ 50px
+
+    Both axes clear the 44×44 ideal of WCAG 2.5.5 as well as the 24×24
+    minimum of 2.5.8, so the spacing exception is never needed — which is
+    just as well, because there is exactly ONE target in a card and its
+    nearest neighbour is whatever the page put outside: the card's own
+    2rem block margin plus its 1.25rem padding keep that at least 52px away.
+    The min-block-size floor holds the block axis at 44px if a consumer
+    scales the label type down.
+  */
+  .blocks-call-to-action__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Wraps rather than overflows: a long label plus a long host on a narrow
+       screen becomes two lines inside the control, which only makes the
+       target taller. */
+    flex-wrap: wrap;
+    gap: 0 var(--blocks-space-1, 0.25rem);
+    /* Placement in the card's grid — justify-self and the block-start gap —
+       lives in one rule above, so both variants read from the same place. */
+    max-inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: var(--blocks-space-3, 0.75rem) var(--blocks-space-5, 1.25rem);
+    border: var(--blocks-hairline, 1px) solid
+      var(--blocks-call-to-action-action-edge, var(--blocks-accent, ButtonText));
+    border-radius: var(--blocks-radius-2, 4px);
+    /* --blocks-accent-on (the ground plane) on --blocks-accent:
+       light #fbfbfa on #6123c0 — 8.08:1  AAA
+       dark  #0a0a0b on #af97ff — 8.19:1  AAA
+       A consumer who retints this pair owes their own measurement; the token
+       names are the per-instance API, not an invitation to skip the arithmetic. */
+    background-color: var(--blocks-call-to-action-action-bg, var(--blocks-accent, ButtonFace));
+    color: var(--blocks-call-to-action-action-ink, var(--blocks-accent-on, ButtonText));
+    font-family: var(--blocks-font-text);
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+    /*
+      No underline at rest, and the reasoning is the same one link-list
+      records. WCAG 1.4.1 is about colour ALONE distinguishing something, and
+      the case it names is a link inside a block of text. This control is not
+      in a block of text: it is a filled, bordered, padded box on its own
+      line, below the sentence, at the end of a card. The affordance is shape
+      and position; the underline arrives on hover and focus as a change of
+      decoration rather than of colour.
+
+      The literal `none` is load bearing and there is deliberately no knob on
+      it. Per CSS Text Decoration 3 §2.2 a decoration set on an ancestor is
+      drawn BY the ancestor across its whole inline box and is unaffected by a
+      descendant's own text-decoration-* values, so an underline declared here
+      would also underline the destination host and would sit under the
+      label's own hover decoration rather than replacing it. The decoration
+      lives on the label, one rule down, where one element owns it in both
+      states.
+    */
+    text-decoration-line: none;
+    cursor: pointer;
+    /*
+      A VERIFIED PROPERTY FIRST, so the motion story is not misread: nothing in
+      this stylesheet ever changes any of the three properties below. The kit's
+      own state channel is the LABEL's underline, one rule down — a decoration
+      rather than a hue, which is the point — and text-decoration-line is not
+      an animatable property, so the component as shipped animates nothing at
+      any motion setting.
+
+      The declaration is here for the consumer who retints the control through
+      --blocks-call-to-action-action-bg / -ink / -edge on a hover rule of their
+      own: their state change inherits the kit's timing instead of snapping,
+      and it inherits it through the token layer, which zeroes every duration
+      under reduced motion centrally rather than through a query in this file
+      (conventions §3).
+    */
+    transition:
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  /* The hover/focus channel is a decoration, not a hue: it survives forced
+     colours, greyscale, and a consumer retinting the pair above. Drawn in
+     currentColor — the same ink measured at 8.08:1 light · 8.19:1 dark on the
+     fill — so it clears the 3:1 non-text bar with room to spare. */
+  .blocks-call-to-action__action:hover .blocks-call-to-action__label,
+  .blocks-call-to-action__action:focus-visible .blocks-call-to-action__label {
+    text-decoration-line: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.2em;
+  }
+
+  /*
+    WHERE IT GOES, inside the control, visible to everyone. A step down in
+    size and NOT a step down in ink: the same colour as the label, because
+    dimming it would trade a measured 8:1 for a quieter line that says the
+    one thing a reader most needs before they commit.
+
+    It wraps rather than truncating. link-list ellipses its host because its
+    rows are fixed-height; here there is no such constraint, and truncation
+    would leave the visible text saying less than the accessible name — the
+    asymmetry this component exists to avoid.
+  */
+  .blocks-call-to-action__destination {
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta, 0.01em);
+    overflow-wrap: anywhere;
+  }
+
+  /* [hidden] restated at class specificity so an author display rule can
+     never silently defeat it (conventions §1.3). The card hides nothing of
+     its own — this covers markup a consumer nests inside one. */
+  .blocks-call-to-action [hidden] {
+    display: none;
+  }
+
+  @media print {
+    /*
+      The served arrangement IS the printed arrangement: this component has no
+      enhancement and never hides content, so conventions §1.4 is satisfied
+      with nothing to restore. What is left are paper's own failure modes.
+    */
+
+    /* A card is one thought; it should not break across a sheet. */
+    .blocks-call-to-action {
+      break-inside: avoid;
+      /* Most engines strip backgrounds on paper, so the raised plane is
+         declared away rather than left to the printer's mood — the body pair
+         only improves for it (light --blocks-ink-2 #3b3b42 on white:
+         11.11:1, up from 9.82:1 on the plane it left). */
+      background-color: transparent;
+    }
+
+    /*
+      THE FILL MUST GO, and this is the one print rule that is a correctness
+      fix rather than an economy. The control's ink is --blocks-accent-on,
+      which resolves to the GROUND plane — near-white in the light theme. With
+      the accent fill stripped by the printer, near-white ink would print on
+      white paper as nothing at all: the card's only action, invisible. So the
+      control prints as an outlined box in full ink instead (light
+      --blocks-ink #16161a on white: 18.04:1).
+
+      Known limit, stated rather than papered over: a page pinned to the dark
+      theme prints its dark-theme token values, where --blocks-ink is
+      near-white and lands at 1.17:1 on white paper. That is a page-level
+      concern — a consumer who prints dark pages pins `color-scheme: light`
+      in their own print stylesheet — and it is true of every component in the
+      kit, not a decision taken here.
+    */
+    .blocks-call-to-action__action {
+      background-color: transparent;
+      color: var(--blocks-ink, CanvasText);
+      border-color: currentColor;
+    }
+
+    /*
+      Paper cannot be clicked, and the destination host is a domain rather
+      than an address. So the full URL prints with the control — from the href
+      for a link, from the form's action for a submit.
+
+      THE TWO VARIANTS PRINT DIFFERENTLY, and that is a consequence of what
+      each one has to hang the address on rather than a choice. A link has no
+      wrapper: the pseudo-element is the anchor's own, so it is a flex item
+      INSIDE the outlined box, on its own line (flex-basis: 100%), and the box
+      widens to fit the address — measured at 309×48.5 → 531×66.5 for a
+      typical card. A form does have a wrapper, so the submit's address is a
+      block BENEATH the button and the button keeps its size. Both are
+      legible; the doc states both rather than describing one.
+
+      SCOPED TO ADDRESSES A PRINTED PAGE CAN ACTUALLY USE (link-list's rule):
+      a card printing "(/pricing)" or "(#plans)" is worse than one printing
+      nothing, because it looks like an address and nobody can type it into
+      anything.
+
+      Generated content, and only inside @media print, so nothing here can
+      reach the accessibility tree of the screen document. The address takes
+      its own line so neither the label nor the host has to give up room for
+      it, and it is allowed to break rather than run off the edge of the sheet.
+    */
+    .blocks-call-to-action__action:is([href^="http://" i], [href^="https://" i])::after {
+      content: "(" attr(href) ")";
+      flex-basis: 100%;
+      min-inline-size: 0;
+      font-size: var(--blocks-fs-meta, 0.75rem);
+      overflow-wrap: anywhere;
+    }
+
+    .blocks-call-to-action__form:is([action^="http://" i], [action^="https://" i])::after {
+      content: "(" attr(action) ")";
+      display: block;
+      margin-block-start: var(--blocks-space-1, 0.25rem);
+      color: var(--blocks-ink-2, CanvasText);
+      font-size: var(--blocks-fs-meta, 0.75rem);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /*
+      Reasoned, not pasted. What survives on its own: the card's plane
+      flattens to Canvas, the heading, sentence and badge inks all collapse to
+      CanvasText, the control's fill flattens and its text becomes LinkText or
+      ButtonText, and the hover/focus underline keeps painting because
+      text-decoration-color is forced along with the text.
+
+      Nothing in this component carries state or meaning in colour, so
+      nothing is LOST when the palette collapses: the badge is a word, the
+      variant-free card is a box, and the control is a control because it is a
+      link or a button. What must not vanish is the SHAPE, which is where the
+      three restatements go — a border whose colour a consumer set to
+      transparent is honoured under forced colours (only alpha is kept), and
+      once every plane is Canvas those borders are the only thing left
+      separating the card from the page and the control from the card.
+
+      The control's border is restated in the system colour that matches its
+      own forced text — LinkText for the link, ButtonText for the button — so
+      the box reads as the same object as the words inside it.
+
+      No forced-color-adjust: none anywhere; overriding the reader's palette
+      would break Windows High Contrast themes for zero gain.
+    */
+    .blocks-call-to-action {
+      border-color: CanvasText;
+    }
+
+    .blocks-call-to-action__badge {
+      border-color: CanvasText;
+    }
+
+    a.blocks-call-to-action__action {
+      border-color: LinkText;
+    }
+
+    button.blocks-call-to-action__action {
+      border-color: ButtonText;
+    }
+  }
+}

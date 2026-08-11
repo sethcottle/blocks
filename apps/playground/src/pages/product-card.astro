@@ -1,0 +1,288 @@
+---
+/*
+  Product card demo — exercises:
+
+  - the honest default: relationship="affiliate" with no disclosure prop,
+    which renders the kit's sentence rather than nothing
+  - all three relationships, and a card with none
+  - the disclosure's position: FIRST in the card, before the picture and
+    before the link, and the link's aria-describedby pointing back at it
+  - the fixed defect list: one link per card (not a whole-card link), a
+    reason rendered in full (no clamp, no hidden text), a host inside the
+    link so it joins the accessible name
+  - host="off": nobody gets the host, which is the other honest state
+  - an unlinkable card — same geometry, no anchor, no dead tab stop
+  - the monogram fallback, which emits no <img> at all
+  - both layouts, both heading levels, a translated strings surface
+  - a shelf of seven, which overflows at every width this page is read at, so
+    the conditional tab stop and the named scroll region can be exercised here
+  - price + priceAsOf, the pair that cannot be separated
+
+  What this page deliberately does NOT do: declare a relationship with an
+  empty disclosure, write "sponsored" as the whole disclosure, set a price
+  with no date, or pass an affiliate relationship on a card with no url. All
+  four are build errors by design — uncomment one to see the message.
+*/
+
+import ProductCard from "../../../../registry/src/astro/product-card/ProductCard.astro";
+import ProductShelf from "../../../../registry/src/astro/product-shelf/ProductShelf.astro";
+import Demo from "../layouts/Demo.astro";
+
+/* Seven, deliberately: enough that the row overflows at any width this page
+   is read at, so the shelf's conditional tab stop and its named region are
+   things a reader can exercise here rather than read about. The one without
+   a url is what makes the relationship rule visible — see the note below the
+   shelf. */
+const cameras = [
+  {
+    name: "Fujifilm X100VI",
+    url: "https://example.com/x100vi",
+    reason: "Fixed 35mm-equivalent lens, a leaf shutter, and it fits in a coat pocket.",
+    price: "£1,499",
+  },
+  {
+    name: "Ricoh GR IIIx",
+    url: "https://example.com/gr-iiix",
+    reason: "The one that is always in the bag because it weighs nothing.",
+    price: "£1,049",
+  },
+  {
+    name: "Pentax 17",
+    reason: "No link: bought secondhand, and a card with no url renders with no anchor.",
+    price: "£499",
+  },
+  {
+    name: "Sony a7C II",
+    url: "https://example.com/a7c-ii",
+    reason: "Full frame in a body that does not announce itself across a room.",
+    price: "£2,099",
+  },
+  {
+    name: "Nikon Zf",
+    url: "https://example.com/zf",
+    reason: "Dials for everything that matters, and the sensor is current.",
+    price: "£1,899",
+  },
+  {
+    name: "Peak Design Everyday Sling 6L",
+    url: "https://example.com/sling-6l",
+    reason: "Holds a body, one spare lens, and nothing it does not need to.",
+    price: "£129",
+  },
+  {
+    name: "Cosyspeed Camslinger 160",
+    url: "https://example.com/camslinger",
+    reason: "Opens one-handed, which is the whole argument for it.",
+    price: "£89",
+  },
+];
+---
+
+<Demo
+  title="Product card"
+  lede="One recommendation inside an article — and the disclosure that has to come with it. A card marked affiliate, sponsored or gifted with no disclosure refuses to build. Zero JavaScript."
+>
+  <section class="demo-section" aria-labelledby="default-heading">
+    <h2 id="default-heading">The honest default</h2>
+    <p class="demo-note">
+      This card sets <code>relationship="affiliate"</code> and nothing else. There is no
+      <code>disclosure</code> prop on it, and the sentence at the top of the card is what you get
+      for typing nothing — there is no empty default that would satisfy a presence check while
+      telling the reader nothing.
+    </p>
+
+    <ProductCard
+      layout="inline"
+      name="Anker 737 Power Bank"
+      url="https://example.com/anker-737-power-bank"
+      reason="24,000 mAh with a 140W USB-C port, which is enough to charge a laptop at full speed on a train."
+      relationship="affiliate"
+      price="£129"
+      priceAsOf="4 August 2026"
+      availability="In stock"
+      image="/placeholder-600x400.svg"
+    />
+
+    <p class="demo-note">
+      <strong>The three things to check here.</strong> First, reading order: the disclosure is the
+      first element inside the card, before the picture and before the link. Second, the
+      association: focus the product name and the disclosure is read as its description — that is
+      for the reader who arrived by Tab or through a link rotor and skipped everything above it.
+      Third, the accessible name of the link. It is “Anker 737 Power Bank example.com” — the
+      product and where it goes. The component this was extracted from made the whole card a link,
+      which concatenated the name, the reason, the host and the new-tab note into one unusable
+      string.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="kinds-heading">
+    <h2 id="kinds-heading">The three relationships, and none</h2>
+    <p class="demo-note">
+      <code>affiliate</code> is about the LINK — following it earns a commission — so it is a
+      build error on a card with no url. <code>sponsored</code> and <code>gifted</code> are about
+      the arrangement, so they are legitimate on a card that links nowhere. A card with no
+      relationship shows no disclosure, and that is the only way to get a card without one.
+    </p>
+
+    <ProductCard
+      layout="inline"
+      headingLevel={3}
+      name="Roost Laptop Stand"
+      url="https://example.com/roost"
+      reason="Folds to the size of a pencil case and still holds a 16-inch machine at eye level."
+      relationship="sponsored"
+      price="$89"
+      priceAsOf="4 August 2026"
+    />
+
+    <ProductCard
+      layout="inline"
+      headingLevel={3}
+      name="Field Notes Steno Pad"
+      reason="No link: this one is bought in person, and a card with no url renders with no anchor rather than an empty promise."
+      relationship="gifted"
+    />
+
+    <ProductCard
+      layout="inline"
+      headingLevel={3}
+      name="Uni-ball Signo DX 0.38"
+      url="https://example.com/signo-dx"
+      reason="Nothing was paid, placed, or given, so there is nothing to disclose and no disclosure is rendered."
+      availability="Widely available"
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="host-heading">
+    <h2 id="host-heading">The host: everyone, or nobody</h2>
+    <p class="demo-note">
+      <code>host="show"</code> (the default) renders the destination host INSIDE the link, so it
+      joins the accessible name. <code>host="off"</code> renders it for nobody. There is no third
+      mode that shows it to sighted readers and hides it from assistive technology — that
+      asymmetry is a defect, not an option (the link-list resolution). The host is derived from
+      the URL and cannot be authored, so it can never disagree with where the link goes.
+    </p>
+
+    <ProductCard
+      layout="inline"
+      headingLevel={3}
+      host="off"
+      name="Sony WH-1000XM6"
+      url="https://example.com/sony-wh1000xm6"
+      reason="The host is rendered for nobody here — check the accessible name: it is the product, and nothing else."
+      relationship="affiliate"
+      newTab
+    />
+
+    <p class="demo-note">
+      This card also opens in a new tab, which is off by default (WCAG G200). When it is on, the
+      link carries the visually hidden announcement (G201) and{" "}
+      <code>rel="sponsored noopener noreferrer"</code> — the machine-readable half of the same
+      disclosure, derived from the same prop, so the two cannot disagree.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="stacked-heading">
+    <h2 id="stacked-heading">The stacked layout, and the monogram</h2>
+    <p class="demo-note">
+      <code>layout="stacked"</code> is the shelf shape: a square picture plate above the words.
+      The second card has no image at all, so the card draws its own monogram — no
+      <code>&lt;img&gt;</code> is emitted, so there is no request to fail and no broken-image
+      glyph, and both states occupy the same square so a half-photographed row never goes ragged.
+    </p>
+
+    <div class="demo-row">
+      <ProductCard
+        headingLevel={3}
+        name="Anker 737 Power Bank"
+        url="https://example.com/anker-737-power-bank"
+        reason="24,000 mAh, 140W USB-C."
+        relationship="affiliate"
+        image="/placeholder-600x400.svg"
+        price="£129"
+        priceAsOf="4 August 2026"
+      />
+      <ProductCard
+        headingLevel={3}
+        name="Roost Laptop Stand"
+        url="https://example.com/roost"
+        reason="Folds to the size of a pencil case."
+        relationship="affiliate"
+      />
+    </div>
+  </section>
+
+  <section class="demo-section" aria-labelledby="shelf-heading">
+    <h2 id="shelf-heading">Several of them, on a shelf</h2>
+    <p class="demo-note">
+      Seven cards on a <a href="/product-shelf/">product shelf</a> — more than fit at any window
+      width this page is read at, so the shelf is exercisable here rather than only describable.
+      Tab into it: the viewport itself is the stop (most cards on a real shelf are not links),
+      it is named by its own “Cameras” heading, and it is described by one visually hidden
+      sentence that gains “Home and End jump to its ends.” only once the runtime is there to
+      answer those keys. Narrow the window until two cards fit and the stop, the group role, the
+      name and the hint are removed together — never while the shelf holds focus.
+    </p>
+
+    <ProductShelf heading="Cameras" headingLevel={3}>
+      {
+        cameras.map((item) => (
+          <ProductCard
+            as="li"
+            headingLevel={4}
+            name={item.name}
+            url={item.url}
+            reason={item.reason}
+            relationship={item.url ? "affiliate" : undefined}
+            price={item.price}
+            priceAsOf="4 August 2026"
+            image="/placeholder-600x400.svg"
+          />
+        ))
+      }
+    </ProductShelf>
+
+    <p class="demo-note">
+      The shelf discloses nothing on its cards' behalf: each card carries its own sentence, above
+      its own picture and its own link, because a single line at the top of a scroller is not
+      where a reader who arrived at the fifth card is looking. The third card has no url, so it
+      has no affiliate relationship either — <code>affiliate</code> is a claim about a link, and
+      the build refuses it where there is none.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="strings-heading">
+    <h2 id="strings-heading">Translated</h2>
+    <p class="demo-note">
+      Every word the component contributes is a string prop with an English default. The
+      disclosure sentence, the new-tab announcement and the price note all move together; the{" "}
+      <code>{"{date}"}</code> placeholder in the price note is required, because a template that
+      drops it prints a note whose whole purpose has been translated away.
+    </p>
+
+    <ProductCard
+      layout="inline"
+      headingLevel={3}
+      name="Anker 737 Power Bank"
+      url="https://example.com/anker-737-power-bank"
+      reason="24 000 mAh, port USB-C 140 W."
+      relationship="affiliate"
+      price="129 €"
+      priceAsOf="4 août 2026"
+      newTab
+      strings={{
+        disclosureAffiliate: "Lien rémunéré : si vous achetez via ce lien, nous touchons une commission.",
+        newTab: " (s’ouvre dans un nouvel onglet)",
+        priceAsOf: "Prix vérifié le {date}.",
+      }}
+    />
+  </section>
+</Demo>
+
+<style>
+  .demo-row {
+    display: grid;
+    gap: var(--blocks-space-4);
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+</style>

@@ -640,6 +640,90 @@ consumers.
 
 ---
 
+## Wave 3.5 — Editorial conversion (requested 2026-08-11)
+
+**Rationale:** requested directly by the author after seeing a call-to-action
+card in the wild, and drawing on the gear page of the source site. These are
+the blocks an article uses to move a reader somewhere: an action card, a
+product recommendation, a subscribe or download offer. They run BEFORE Wave 4
+at the author's direction.
+
+**Charter check (DECISIONS #1):** these are editorial furniture that lives
+inside an article, not app chrome, so they are in scope — but the boundary is
+narrow and must be stated in the wave's DECISIONS entry: blocks ships the
+presentation, the accessibility contract, and the **honesty** contract. It
+never ships a backend, an analytics call, an identity flow, or a payment step.
+Every one of these components is inert until a consumer points it at their own
+destination.
+
+### call-to-action — net new, effort low-medium
+
+An in-article action card: a heading, an optional small badge, one sentence of
+description, and exactly ONE action.
+
+Requirements:
+
+- **One real control per card. The whole-card-link antipattern is banned** —
+  the audit already caught what it costs on the source's GearCard, where the
+  accessible name concatenated name + reason + host + the new-tab note into a
+  single unusable string. The card is not clickable; the button or link is.
+- Badge text is real document text, never a colour-only signal, and never the
+  only place a fact appears.
+- An action that leaves the site says so, in text, before it is taken
+  (the link-list rule: shown to everyone or shown to nobody).
+- Heading level is a prop — a card must not dictate the page outline.
+- Target size arithmetic shown, as everywhere else in the kit.
+
+### product-card + shelf — part extraction, effort medium
+
+A product recommendation inside an article, and the multi-item shelf the source
+site's gear page renders. Sources: `GearCard.astro`, `GearShelf.astro`,
+`gear.css` (audit entries in the media/motion audit: shelf standout 4, card
+standout 2). The backlog's **shelf** entry is absorbed here.
+
+Requirements:
+
+- **The affiliate/sponsored disclosure is a BUILD GUARD.** A card marked
+  affiliate or sponsored without a disclosure refuses to build. This is the
+  kit's "invariants as build errors" personality pointed at ethics, and no
+  component library ships it.
+- The disclosure must PRECEDE the link in reading order and be programmatically
+  associated with it. A disclosure a reader meets after the link has already
+  failed at its only job (FTC's clear-and-conspicuous standard is about
+  proximity and unavoidability, not mere presence).
+- Fix the audited GearCard defects: no whole-card link; the truncated reason
+  gets a real affordance or stops being truncated; the host is either in the
+  accessible name or rendered for nobody (the link-list resolution).
+- Shelf keeps the source's real strengths: a focusable native scroll viewport
+  with Home/End, focus-reveal correction, edge fades — plus the audited fixes
+  (conditional tab stop per the prose rule, a named region rather than a bare
+  `role="group"` tab stop).
+- Prices and availability are consumer data, never fetched by the kit.
+
+### subscribe — net new, effort medium
+
+Newsletter subscribe, and the gated variants: subscribe-to-unlock and
+get-the-report/download.
+
+Requirements:
+
+- **Works with JavaScript off.** A real `<form action method>` that POSTs to
+  the consumer's endpoint; enhancement only upgrades the submit to async and
+  adds inline status. Backend-agnostic: an action URL or a submit callback.
+- A real `<label>` (never placeholder-as-label), `type="email"`,
+  `autocomplete="email"`, `inputmode="email"`.
+- Errors are inline, associated by `aria-describedby`, flagged with
+  `aria-invalid`, and announced; success and failure both reach a live region.
+  Never colour alone, never a disabled submit as the error channel.
+- **Gating must be honest**: gated content is genuinely ABSENT from the DOM
+  until unlocked. Visually hidden gated text is bypassable, and it shows search
+  engines something it hides from readers — that is cloaking, not a paywall.
+  The component ships the honest shape and the doc states the dishonest one is
+  not supported.
+- No third-party script, tracking pixel, or embedded provider widget ships in
+  any variant. If a consumer wants Mailchimp, they point the form action at it.
+- Consent/marketing copy, all labels, and all statuses are strings props.
+
 ## Wave 4 — The markdown moat
 
 **Rationale:** the research's sharpest structural finding — "every surveyed kit

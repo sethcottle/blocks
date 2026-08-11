@@ -1,0 +1,307 @@
+---
+/*
+  Subscribe demo — exercises:
+
+  - newsletter, async submit: a real form that posts to /api/subscribe, with
+    a consent checkbox, a hint, and fineprint. Turn JavaScript off and press
+    Subscribe: the browser validates the field itself and navigates. Turn it
+    on and the same press stays on the page and announces the outcome.
+  - newsletter, navigate submit: enhancement adds ONLY the inline validation
+    messages; the successful submit is the browser's own navigation.
+  - a submit callback (`handler`), registered at the bottom of this file, in
+    two instances: one that always resolves ok and one that always fails, so
+    the success and failure states are reachable without an endpoint and
+    without anything leaving the page
+  - subscribe-to-unlock, locked: view source. The gated paragraphs are not in
+    the HTML. Not hidden — absent.
+  - subscribe-to-unlock, unlocked: the same component with the server's
+    answer flipped renders the content and nothing else. No card, no
+    wrapper, no confirmation furniture.
+  - get-the-report: hidden fields for the consumer's list id, `meta` stating
+    what the file is before the address is asked for, navigate submit so the
+    endpoint can answer the POST with the file.
+  - a fully translated instance, including the live-region sentences.
+
+  Every `action` here points at a path on this site that does not exist, so a
+  submit 404s. That is the honest demo: the kit ships no endpoint, and the
+  component makes no request the consumer did not configure. Nothing on this
+  page contacts anything but this origin, and nothing contacts even this one
+  until a button is pressed.
+
+  What this page deliberately does NOT do: gate content with CSS, use a
+  placeholder as a label, serve a disabled submit, ask for an address for a
+  download it will not describe, or put a honeypot in the form. Every one of
+  those is a build error or unrepresentable by design.
+*/
+
+import Subscribe from "../../../../registry/src/astro/subscribe/Subscribe.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Subscribe"
+  lede="The in-article offer, in three shapes — newsletter, subscribe-to-unlock, get-the-report. A real form that works with JavaScript off, gated content that is genuinely absent rather than hidden, and no third-party anything."
+>
+  <section class="demo-section" aria-labelledby="newsletter-heading">
+    <h2 id="newsletter-heading">Newsletter, async submit</h2>
+    <p class="demo-note">
+      The default shape. Press <kbd>Subscribe</kbd> with the field empty: the message appears
+      under the field, the field is marked <code>aria-invalid</code>, focus moves there, and the
+      live region says something <em>different</em> — the form-level fact, not a second copy of
+      the field's message. Fix the field and the message clears on the next keystroke. The
+      submit button is never disabled, in any state.
+    </p>
+
+    <Subscribe
+      headingLevel={3}
+      title="The Tuesday letter"
+      description="One email a week about typography, the web, and the things that go wrong between them."
+      action="/api/subscribe"
+      consent="required"
+      strings={{
+        emailHint: "We send one email a week. Nothing else, ever.",
+        consent: "Yes, email me the letter. I can unsubscribe from any issue.",
+        fineprint:
+          "Your address is stored by our newsletter provider and used for this letter only. Unsubscribe links are in every email.",
+      }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="navigate-heading">
+    <h2 id="navigate-heading">Newsletter, navigate submit</h2>
+    <p class="demo-note">
+      The same component with <code>submit="navigate"</code>. Enhancement adds the inline
+      validation and nothing else: a valid submit is handed straight to the browser, exactly as
+      it is with the script blocked. This is the right mode when your endpoint answers a POST
+      with a page of its own — a double-opt-in confirmation, a thank-you route.
+    </p>
+
+    <Subscribe
+      headingLevel={3}
+      submit="navigate"
+      title="Field notes"
+      description="Occasional long-form posts. No schedule, no tracking pixels."
+      action="/api/subscribe"
+      hiddenFields={[{ name: "list", value: "field-notes" }]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="handler-heading">
+    <h2 id="handler-heading">A submit callback — and both outcomes, on demand</h2>
+    <p class="demo-note">
+      <code>handler</code> names a callback registered with
+      <code>registerSubscribeHandler()</code>, which is how a consumer runs their own client
+      instead of a POST. It is an enhancement over <code>action</code>, never a replacement: the
+      form still carries a real action, so the no-script submit is unchanged, and if the callback
+      is missing when the button is pressed the request goes to the action anyway.
+    </p>
+    <p class="demo-note">
+      The two callbacks registered by this page are the whole reason both outcomes are reachable
+      here. Neither one sends anything anywhere: the first waits a moment and returns
+      <code>{"{ ok: true }"}</code>, the second waits and returns <code>{"{ ok: false }"}</code>.
+      That is what makes them honest demo material — a success state you can watch without a
+      subscription happening, and a failure state that does not depend on an endpoint being
+      down. Fill in an address and press the button on each.
+    </p>
+
+    <Subscribe
+      headingLevel={3}
+      title="Success, every time"
+      description="The callback resolves with ok: true and a message of its own, which the live region reads in place of the component's default sentence."
+      action="/api/subscribe"
+      handler="playground-success"
+      strings={{
+        emailHint: "Nothing leaves this page. The callback returns a canned answer.",
+        fineprint:
+          "No address is stored, sent, or logged: the handler this page registers ignores the value it is given.",
+      }}
+    />
+
+    <p class="demo-note">
+      Watch the button while it runs: it stays enabled and keeps its own label, the status line
+      says “Subscribing…”, and the outcome replaces it in the same polite region. A disabled
+      submit is never the channel for any of this — a control that vanishes from the tab order
+      mid-submit strands the reader who was using it.
+    </p>
+
+    <Subscribe
+      headingLevel={3}
+      title="Failure, every time"
+      description="The same shape with a callback that resolves with ok: false, so the failure sentence is a thing you can trigger rather than a thing the doc claims."
+      action="/api/subscribe"
+      handler="playground-failure"
+      strings={{
+        emailHint: "Nothing leaves this page. The callback returns a canned failure.",
+        failure: "That did not go through. Nothing was sent — try again in a moment.",
+        fineprint: "The button stays enabled after a failure, because the reader's next move is to press it again.",
+      }}
+    />
+
+    <p class="demo-note">
+      Both states carry two channels, never colour alone: a mark beside the sentence and the
+      sentence itself. Neither state moves focus — the reader pressed a button and stayed where
+      they were — so the outcome is announced politely rather than interrupting whatever they
+      were reading.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="unlock-heading">
+    <h2 id="unlock-heading">Subscribe to unlock — locked</h2>
+    <p class="demo-note">
+      <strong>View source on this page.</strong> The two paragraphs behind this gate are not in
+      the HTML anywhere: not in a hidden element, not in a <code>&lt;template&gt;</code>, not in
+      a data attribute. Each of them carries a marker word — <code>gated-sentence-alpha</code> and{" "}
+      <code>gated-sentence-beta</code> — and searching the served page for either one finds
+      exactly one hit: this sentence, which is explaining the search. The paragraphs the markers
+      belong to are not in the file, and neither is a single word of them. They are absent because the server did not render them, which is the
+      only version of a paywall that is honest to a reader, to a crawler, and to anyone with
+      devtools. The consumer owns the other half: an endpoint that sets a session cookie, and a
+      page that computes <code>unlocked</code> from it.
+    </p>
+
+    <Subscribe
+      variant="unlock"
+      headingLevel={3}
+      unlocked={false}
+      title="Keep reading with a free subscription"
+      description="The remaining two sections are for subscribers. It is free, and it is one email a week."
+      action="/api/unlock"
+      strings={{
+        fineprint: "Already subscribed? Opening the link in your latest email signs you back in.",
+      }}
+    >
+      {/* Deliberately distinctive sentences, and distinct from the unlocked
+          instance's: "gated-sentence-alpha" and "gated-sentence-beta" are
+          greppable proof that the withheld text is absent from the served
+          HTML rather than merely invisible in it. */}
+      <p>
+        This paragraph is the gated content (gated-sentence-alpha). If you can read it in the
+        rendered page above, or find it in view-source, the gate is broken.
+      </p>
+      <p>And this one is the second half of it (gated-sentence-beta).</p>
+    </Subscribe>
+  </section>
+
+  <section class="demo-section" aria-labelledby="unlocked-heading">
+    <h2 id="unlocked-heading">Subscribe to unlock — unlocked</h2>
+    <p class="demo-note">
+      The identical component with <code>unlocked={"{true}"}</code>. It renders the content and
+      nothing else — no card, no wrapper element, no "you are subscribed" badge. An open gate is
+      not a thing on the page.
+    </p>
+
+    <Subscribe
+      variant="unlock"
+      headingLevel={3}
+      unlocked={true}
+      title="Keep reading with a free subscription"
+      description="The remaining two sections are for subscribers."
+      action="/api/unlock"
+    >
+      <p>
+        This paragraph is the gated content, and here it is: rendered because the server said
+        this reader is allowed it (unlocked-sentence-alpha).
+      </p>
+      <p>And this one is the second half of it (unlocked-sentence-beta).</p>
+    </Subscribe>
+  </section>
+
+  <section class="demo-section" aria-labelledby="download-heading">
+    <h2 id="download-heading">Get the report</h2>
+    <p class="demo-note">
+      <code>meta</code> is required here and the build refuses without it: an offer that will not
+      say what it is asking for an address in exchange for is the dishonest half of this
+      pattern. The submit is <code>navigate</code> by default so your endpoint can answer the
+      POST with the file itself — no client-side URL construction, and identical behaviour with
+      the script blocked.
+    </p>
+
+    <Subscribe
+      variant="download"
+      headingLevel={3}
+      title="The 2026 accessible-components survey"
+      description="What 40 open-source component kits actually ship for keyboard, screen reader, and reduced-motion support."
+      meta="PDF, 2.4 MB, 34 pages. Also available as HTML."
+      action="/api/report"
+      consent="optional"
+      hiddenFields={[
+        { name: "asset", value: "survey-2026" },
+        { name: "source", value: "playground" },
+      ]}
+      strings={{
+        consent: "Also send me the Tuesday letter.",
+        fineprint: "We email the download link once. Ticking the box above is the only thing that subscribes you to anything.",
+      }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="translated-heading">
+    <h2 id="translated-heading">Translated</h2>
+    <p class="demo-note">
+      Every word the component contributes is a strings key, including the four sentences the
+      live region can say. Nothing is baked into the bundle: the field's own messages travel as
+      document data on the input, so a browser that has to fall back falls back to <em>its</em>
+      localized message rather than to English from a script.
+    </p>
+
+    <Subscribe
+      headingLevel={3}
+      title="La lettre du mardi"
+      description="Un courriel par semaine sur la typographie et le web."
+      action="/api/subscribe"
+      strings={{
+        emailLabel: "Adresse électronique",
+        emailHint: "Un courriel par semaine. Rien d’autre.",
+        submit: "S’abonner",
+        fineprint: "Un lien de désabonnement figure dans chaque envoi.",
+        errorEmailMissing: "Saisissez votre adresse électronique.",
+        errorEmailInvalid: "Saisissez une adresse de la forme nom@exemple.fr.",
+        submitting: "Envoi en cours…",
+        success: "Merci. Vérifiez votre boîte de réception pour confirmer.",
+        failure: "L’envoi a échoué. Réessayez dans un instant.",
+        offline: "Vous semblez hors ligne. Rien n’a été envoyé.",
+        invalidSummary: "Envoi impossible. Un champ ci-dessous pose problème.",
+      }}
+    />
+  </section>
+</Demo>
+
+<script>
+  /*
+    THE PAGE'S OWN SUBMIT CALLBACKS — the consumer half of the `handler` prop,
+    written here so the success and failure states are things a reader of this
+    playground can trigger.
+
+    Neither callback sends anything anywhere. There is no fetch, no endpoint,
+    no third-party client: each one waits a moment so the "Subscribing…" state
+    is visible, then returns a canned result. The wait is simulated latency,
+    not motion — nothing on screen travels — so it is a plain timer rather
+    than something composed from the motion tokens.
+
+    Registration happens at module evaluation, which is before a reader can
+    press either button; a handler that is not registered by submit time is
+    not an error state, it just means the form posts to its action instead
+    (which on this site is a path that does not exist).
+  */
+  import { registerSubscribeHandler } from "@blocks-md/core/behaviors/subscribe";
+
+  const pause = (ms: number): Promise<void> =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+
+  registerSubscribeHandler("playground-success", async () => {
+    await pause(700);
+    return {
+      ok: true,
+      message: "Thank you. Nothing was sent: this page has no endpoint and this handler has no client.",
+    };
+  });
+
+  registerSubscribeHandler("playground-failure", async () => {
+    await pause(700);
+    /* No message, so the component's own `failure` string is what the reader
+       gets — the other half of the message contract. */
+    return { ok: false };
+  });
+</script>

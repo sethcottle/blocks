@@ -20,7 +20,9 @@
     "./src/behaviors/lightbox.ts",
     "./src/behaviors/video.ts",
     "./src/behaviors/table-of-contents.ts",
-    "./src/behaviors/prose.ts"
+    "./src/behaviors/prose.ts",
+    "./src/behaviors/product-shelf.ts",
+    "./src/behaviors/subscribe.ts"
   ],
   "exports": {
     "./styles/blocks.css": "./src/styles/blocks.css",

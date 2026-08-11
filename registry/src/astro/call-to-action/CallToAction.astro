@@ -1,0 +1,284 @@
+---
+/*
+  blocks — call to action, Astro skin: one card, one decision.
+
+  A heading, an optional badge, one sentence, and exactly ONE action. That
+  last word is the component: everything else here follows from refusing to
+  make the card itself clickable.
+
+  THE WHOLE-CARD LINK IS BANNED, AND THE BAN IS STRUCTURAL. The audit of the
+  source site's GearCard measured what the pattern costs: an <a> wrapped
+  around a card concatenates every word inside it into the link's accessible
+  name — the product name, the reason it was chosen, the host, the new-tab
+  note — and hands a screen reader user a single unusable string in a rotor
+  where every other entry is a phrase. It also takes the words away as words
+  (nothing inside a link can be selected without dragging the link), and it
+  collapses a block a sighted reader scans in three parts into one tab stop.
+
+  So the card is not a control. The root is a <div>, the heading and the
+  sentence are string PROPS rather than slots, and the single action is the
+  only element in the subtree that can hold an href or a submit. There is no
+  shape of these props that renders two controls, and no slot through which a
+  second one could arrive. The card contains exactly one focusable element,
+  by construction, and that is a property this file can be read to verify
+  rather than a rule a reviewer has to police.
+
+  TWO KINDS OF ACTION, AND THE DOC SAYS WHICH TO USE WHEN.
+
+    as: "link"    a real <a href>. The reader goes somewhere.
+    as: "submit"  a real <form action method> with a <button type="submit">
+                  inside it. The reader starts something in the consumer's
+                  own flow.
+
+  There is no third kind and, in particular, no scripted button: a control
+  that does nothing in a document served without scripts is a control whose
+  name outlives its behaviour, which is the exact shape conventions §1.2
+  forbids. The submit variant is a REAL form because that is what makes the
+  no-JS state correct — hidden fields ship as <input type="hidden">, the
+  browser does the submission, and a consumer's own script is free to
+  intercept it later. Nothing here fetches, tracks, or knows what is at the
+  other end. The card is inert until a consumer points it at their own
+  destination.
+
+  AN ACTION THAT LEAVES THE SITE SAYS SO, IN TEXT, BEFORE IT IS TAKEN. The
+  destination host is rendered INSIDE the control, as visible document text,
+  which is what puts it in the accessible name as well: "Start the trial
+  (example.com)". Two honest states, exactly as link-list resolved the same
+  question — destination="show" renders it and reads it to everyone, or
+  destination="off" renders it for nobody. There is deliberately no mode that
+  shows it to sighted readers and hides it from assistive technology; that
+  asymmetry is a defect, not a feature, and the guard refuses it. The host is
+  DERIVED from the URL, never authored, so it cannot disagree with where the
+  action goes, and it is omitted for anything that is not an http(s) URL —
+  a root-relative action goes nowhere the reader is not already.
+
+  THE BADGE IS TEXT, AND IT IS NEVER LOAD BEARING. It renders as a word in a
+  bordered pill: the word is the signal, the pill is a shape, and the colour
+  is neither (WCAG 1.4.1 — remove the colour and the badge still reads).
+  It sits FIRST in the DOM and first on screen, so the reading order and the
+  visual order agree (WCAG 1.3.2) — and that placement is exactly why the
+  guard refuses a badge that is a sentence: a reader moving through the page
+  by heading lands on the heading and never meets the badge at all, so
+  anything that matters has to appear in the description too.
+
+  THE HEADING LEVEL IS A PROP, defaulting to 3. A card dropped into someone
+  else's article cannot know what it sits under, and a card that dictates the
+  page outline is a card that breaks it. Guarded to 2–6; there is no h1.
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): the HTML below is the whole
+  component in every state. With scripts disabled the link navigates and the
+  form posts, which is the entire feature.
+
+  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors hand
+  write the identical markup and guards.ts refuses one that has lost a part —
+  including, first of all, one that made the card itself the link. See
+  docs/components/call-to-action.md for the copy blocks.
+*/
+
+import {
+  assertCallToAction,
+  type CallToActionAction,
+  type CallToActionDestination,
+  type CallToActionLevel,
+  type CallToActionStrings,
+  displayHost,
+  formatDestination,
+  mergeCallToActionStrings,
+} from "./guards";
+
+import "./call-to-action.css";
+
+export type { CallToActionAction, CallToActionDestination, CallToActionLevel, CallToActionStrings };
+
+interface Props {
+  /** The card's heading. Its only entry in the document outline. */
+  heading: string;
+  /**
+   * The heading level. The page's choice, not the card's: pick one step below
+   * the section the card sits in. 2–6; there is no h1.
+   */
+  level?: CallToActionLevel;
+  /**
+   * One sentence saying what taking the action does. Required, and a plain
+   * string rather than a slot: a sentence with a link in it would be a second
+   * control in a card built around one.
+   */
+  description: string;
+  /**
+   * A short label above the heading — "Free", "Beta", "Updated for 2026".
+   * Never the only place a fact appears: it sits before the heading, so
+   * heading navigation skips it. A sentence here is a build error.
+   */
+  badge?: string;
+  /** The one action. A link, or a submit into your own flow. */
+  action: CallToActionAction;
+  /**
+   * Whether the destination host is rendered inside the control. `"show"`
+   * renders it as text that also joins the accessible name; `"off"` renders
+   * it for nobody. There is no mode that shows it to some readers only.
+   */
+  destination?: CallToActionDestination;
+  /** Overrides for the component's own text (conventions §6). */
+  strings?: Partial<CallToActionStrings>;
+  class?: string;
+}
+
+const {
+  heading,
+  level = 3,
+  description,
+  badge,
+  action,
+  destination = "show",
+  strings: stringOverrides,
+  class: className,
+}: Props = Astro.props;
+
+/* Merged one entry at a time, never spread: an explicit-undefined override
+   would otherwise clobber a default and render a new-tab action with no
+   announcement (DECISIONS entry 11). */
+const strings = mergeCallToActionStrings(stringOverrides);
+
+/* Derived, never authored, so the rendered destination cannot disagree with
+   where the action goes. Read defensively because this runs BEFORE the guard:
+   MDX hands over whatever the author typed. */
+const host =
+  destination === "show" && typeof action?.to === "string" ? displayHost(action.to.trim()) : null;
+
+/* Prop shapes fail here, at the file that set them (conventions §8). */
+assertCallToAction({ heading, level, description, badge, action, destination, strings, host });
+
+/* A lookup rather than a template string, so the value is a literal union and
+   the dynamic tag stays typed (the tabs skin's shape). */
+const HEADINGS = { 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
+const Heading = HEADINGS[level];
+
+const newTab = action.newTab === true;
+const destinationText = host === null ? null : formatDestination(strings.destination, host);
+
+/* Split by kind rather than branched inline, so each half of the template
+   reads as the markup it emits. The three spans inside the control are
+   written twice on purpose: Astro frontmatter is TypeScript, not TSX, so
+   there is no way to build the fragment once — and a card is not worth a
+   second component file to save six lines. */
+const link = action.as === "link" ? action : null;
+const submit = action.as === "submit" ? action : null;
+const fields = submit ? Object.entries(submit.fields ?? {}) : [];
+---
+
+<div class:list={["blocks-call-to-action", className]} data-blocks-part="call-to-action">
+  {
+    badge && (
+      /* A <p>, like the callout's label: block-level document text that every
+         reader meets, announced as the paragraph it is rather than as an
+         invented role. */
+      <p class="blocks-call-to-action__badge" data-blocks-part="call-to-action-badge">
+        {badge}
+      </p>
+    )
+  }
+
+  <Heading class="blocks-call-to-action__heading" data-blocks-part="call-to-action-heading">
+    {heading}
+  </Heading>
+
+  <p class="blocks-call-to-action__description" data-blocks-part="call-to-action-description">
+    {description}
+  </p>
+
+  {
+    link && (
+      <a
+        class="blocks-call-to-action__action"
+        data-blocks-part="call-to-action-action"
+        href={link.to}
+        target={newTab ? "_blank" : undefined}
+        rel={newTab ? "noopener noreferrer" : undefined}
+      >
+        <span class="blocks-call-to-action__label" data-blocks-part="call-to-action-label">
+          {link.label}
+        </span>
+        {destinationText && (
+          /* The {" "} is load bearing, and it is the measurement link-list
+             recorded: the spans are flex items, so a whitespace-only text
+             node between them generates no box and changes nothing visually,
+             but WITHOUT it the flat accessible name is
+             "Start the trial(example.com)". A box boundary is a line break to
+             most assistive technology and is not guaranteed to be a word
+             boundary to any of it. */
+          <Fragment>
+            {" "}
+            <span
+              class="blocks-call-to-action__destination"
+              data-blocks-part="call-to-action-destination"
+            >
+              {destinationText}
+            </span>
+          </Fragment>
+        )}
+        {newTab && (
+          /* Document text, not aria-label: it composes into the accessible
+             name, survives machine translation, and a translator can reword
+             it through the strings object (conventions §5, §6). The leading
+             space lives in the string itself. */
+          <span
+            class="blocks-call-to-action__new-tab blocks-visually-hidden"
+            data-blocks-part="call-to-action-new-tab"
+          >
+            {strings.newTab}
+          </span>
+        )}
+      </a>
+    )
+  }
+
+  {
+    submit && (
+      /* A real form to the consumer's own endpoint. The kit contributes the
+         markup and nothing else: no fetch, no handler, no third-party script.
+         With no JavaScript running this submits exactly as it will with some. */
+      <form
+        class="blocks-call-to-action__form"
+        data-blocks-part="call-to-action-form"
+        action={submit.to}
+        method={submit.method ?? "post"}
+        target={newTab ? "_blank" : undefined}
+        rel={newTab ? "noopener noreferrer" : undefined}
+      >
+        {fields.map(([name, value]) => (
+          <input type="hidden" name={name} value={value} data-blocks-part="call-to-action-field" />
+        ))}
+        <button
+          class="blocks-call-to-action__action"
+          data-blocks-part="call-to-action-action"
+          type="submit"
+        >
+          <span class="blocks-call-to-action__label" data-blocks-part="call-to-action-label">
+            {submit.label}
+          </span>
+          {destinationText && (
+            <Fragment>
+              {" "}
+              <span
+                class="blocks-call-to-action__destination"
+                data-blocks-part="call-to-action-destination"
+              >
+                {destinationText}
+              </span>
+            </Fragment>
+          )}
+          {newTab && (
+            <span
+              class="blocks-call-to-action__new-tab blocks-visually-hidden"
+              data-blocks-part="call-to-action-new-tab"
+            >
+              {strings.newTab}
+            </span>
+          )}
+        </button>
+      </form>
+    )
+  }
+</div>

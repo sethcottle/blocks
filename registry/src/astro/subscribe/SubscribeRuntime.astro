@@ -1,0 +1,33 @@
+---
+/*
+  The subscribe component's runtime import, in one renderable place, for the
+  one reason a component's own <script> cannot cover: components-free
+  content.
+
+  <Subscribe> renders this import itself, so an Astro or MDX page needs
+  nothing extra — Astro hoists and bundles a component <script> once per page
+  however many boxes render, and not at all on a page that renders none.
+  Plain `.md` content has no components, so a page template that allows
+  hand-written <blocks-subscribe> markup renders this instead.
+
+  Worth saying plainly, because this component is the one where it is least
+  obvious: the runtime is optional in the strong sense. A page that never
+  loads it serves a form that validates (the browser's own constraint
+  validation), submits (the browser's own navigation), and reaches the
+  consumer's endpoint. What the runtime adds is inline messages, an
+  announced outcome, and — for newsletter boxes — not losing the reader's
+  place in the article.
+
+  The behaviour lives in versioned core rather than in this copied skin so
+  accessibility fixes reach every consumer as an npm update (conventions
+  §7). It registers the <blocks-subscribe> custom element at import time,
+  which is why core's package.json lists it in `sideEffects` (DECISIONS entry
+  9) — without that, bundlers drop this bare import as dead code and every
+  box silently ships served-only. That failure is invisible by design: the
+  served document is a working form, so the page even looks intentional.
+*/
+---
+
+<script>
+  import "@blocks-md/core/behaviors/subscribe";
+</script>

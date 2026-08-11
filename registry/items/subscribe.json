@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "subscribe",
+  "type": "registry:component",
+  "title": "Subscribe",
+  "description": "The in-article offer in three variants — newsletter, subscribe-to-unlock, and get-the-report — built as a real <form action method=\"post\"> that completes the whole flow with JavaScript disabled: the browser's own constraint validation, the browser's own navigation, the consumer's own endpoint. `action` is a required build-guarded prop and a submit callback is an enhancement OVER it, never a substitute, so no reader is excluded by a bundle that failed; method=\"get\" is refused outright (an address in a query string is an address in browser history, access logs, and the next Referer header). GATING IS HONEST BY CONSTRUCTION: the gated content is the component's children and they are rendered only when the server-computed `unlocked` prop is true, so with the gate closed the text is genuinely absent from the HTML — not visually hidden, not in a <template>, not in a data attribute — and variant=\"unlock\" refuses async submits because only the server can produce a page containing the content. Errors are inline document text in a box the field points at from the SERVED html (aria-describedby before there is anything to describe), flagged with aria-invalid, and announced by moving focus, while one served polite role=status region carries the form-level fact for success, failure, offline, and validation alike — a different sentence from the field's, never a second copy. The submit button is never disabled: aria-disabled marks the in-flight moment and keeps the name and the tab stop. Never colour alone — words, then shape (a tick, a warning triangle, a thicker inline-start field border that survives forced colours because it is a WIDTH), then ink. No placeholder prop exists at all; the honeypot is unrepresentable (the only field API emits <input type=\"hidden\">, which is not focusable, not in the accessibility tree, and not autofilled) and the markdown-path guard refuses the shape outright. No third-party script, provider widget, or tracking pixel in any variant, and exactly one network request in the whole component: the form's own action, at the moment the reader presses submit.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/subscribe/Subscribe.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/subscribe/Subscribe.astro"
+    },
+    {
+      "path": "registry/src/astro/subscribe/SubscribeRuntime.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/subscribe/SubscribeRuntime.astro"
+    },
+    {
+      "path": "registry/src/astro/subscribe/subscribe.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/subscribe/subscribe.css"
+    },
+    {
+      "path": "registry/src/astro/subscribe/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/subscribe/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order subscribe.css relies on. Render <Subscribe title=\"…\" description=\"…\" action=\"/api/subscribe\" /> where the offer belongs; `action` is required and is YOUR endpoint — the kit ships none, embeds no provider widget, and makes no request you did not configure. Point it at your own route, a serverless function, or your provider's form endpoint (Mailchimp, ConvertKit, Buttondown all accept a POST). variant=\"unlock\" takes the gated content as children and renders them ONLY when unlocked={true}: compute that boolean from your session cookie in the page frontmatter, and have the endpoint set the cookie and redirect back — a fully static site cannot gate anything and the doc says so rather than pretending. variant=\"download\" requires meta=\"PDF, 2.4 MB, 34 pages\" (a build error without it) and submits by navigation so the endpoint can answer the POST with the file. consent=\"optional\"|\"required\" adds a real labelled checkbox; hiddenFields=[{name,value}] is the only other field API and emits <input type=\"hidden\"> — there is deliberately no way to build a honeypot, and no placeholder prop at all. Subscribe.astro carries its own <script>, so Astro/MDX pages need nothing more; pages that hand-write <blocks-subscribe> markup render <SubscribeRuntime /> or add <script>import \"@blocks-md/core/behaviors/subscribe\";</script> once. The runtime is optional in the strong sense: without it the form still validates (the browser's own), still submits (the browser's own), and still reaches your endpoint. For your own client, call registerSubscribeHandler(\"name\", async ({ values, signal }) => ({ ok: true })) from @blocks-md/core/behaviors/subscribe and pass handler=\"name\" with submit=\"async\" — the action stays required and is used if the handler is missing. Strings default to English (with per-variant defaults under your overrides, merged one key at a time); the field's own messages travel as document data on the input, so a fallback falls back to the browser's localized message rather than to English from the bundle. On the component-free markdown path call assertSubscribeMarkup(body, file) from guards.ts in your content loader — it refuses a hidden-but-focusable input (the honeypot), a missing form or action, method=\"get\", a missing or unlabelled type=\"email\" control, a missing served role=\"status\" region, and any served disabled control; pass \"mdx\" as the third argument for component-capable content, which refuses hand-written markup outright. Full props table, strings surface, token table, keyboard table, the \"what this component does NOT do\" charter, and the anti-patterns live in docs/components/subscribe.md."
+}

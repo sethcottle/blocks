@@ -1,0 +1,441 @@
+---
+/*
+  blocks — product card, Astro skin: one recommendation, and the truth about
+  why it is here.
+
+  WHAT THIS COMPONENT IS AND IS NOT. It is presentation, an accessibility
+  contract, and an honesty contract. It is not a store: nothing here fetches a
+  price, checks stock, calls an analytics endpoint, loads a third-party
+  script, or knows what a cart is. Every fact on the card is a string the
+  consumer typed, and the card is inert until they point it at their own
+  destination. That boundary is the wave's charter (DECISIONS.md) and it is
+  the reason `price` owes a `priceAsOf`: a number the kit cannot refresh is a
+  claim about a moment, so the card prints the moment.
+
+  ── THE DISCLOSURE IS THE COMPONENT ──────────────────────────────────────
+
+  A card marked `affiliate`, `sponsored` or `gifted` with no disclosure DOES
+  NOT BUILD (guards.ts). No component library ships that, and it is the same
+  personality the rest of the kit points at alt text and captions — an
+  invariant is a build error, not a paragraph in a doc nobody reads — turned
+  on the one failure in editorial UI that costs a reader money.
+
+  THREE THINGS ARE TRUE OF THE DISCLOSURE AND ALL THREE ARE STRUCTURAL:
+
+  1. IT PRECEDES THE LINK IN READING ORDER. It is the first element in the
+     card, before the picture and before the name. A disclosure a reader
+     meets only after the link has already failed at its only job; the FTC's
+     clear-and-conspicuous standard is about being difficult to miss and
+     about the reader being able to take in the disclosure and the link
+     together, not about the sentence existing somewhere on the page. The
+     card cannot be arranged the other way round, because the template does
+     not offer the other order.
+
+  2. IT IS PROGRAMMATICALLY ASSOCIATED WITH THE LINK. Reading order serves
+     the reader going through the page; `aria-describedby` serves the one who
+     arrived at the link by tabbing or through a link rotor, having skipped
+     everything before it. Both readers meet the sentence before they can
+     act, which is the whole requirement.
+
+  3. IT IS DOCUMENT TEXT EVERY READER GETS. Not `aria-label`, not visually
+     hidden, not `aria-hidden`, not a tooltip — the markup guard refuses each
+     of those on the hand-written path and the template cannot produce them
+     on this one. A disclosure that only screen reader users get is not a
+     disclosure, and neither is one that only sighted readers get.
+
+  There is a default sentence for each relationship, overridable through the
+  strings surface, and there is NO empty default that would satisfy a
+  presence check while telling the reader nothing. The honest thing is what
+  happens when you type nothing.
+
+  It is a shape check, not legal advice: the kit can see that a sentence
+  exists, precedes the link and is reachable. It cannot see whether it is
+  true, or right for your jurisdiction.
+
+  ── THE THREE AUDITED DEFECTS, FIXED RATHER THAN CARRIED ─────────────────
+
+  1. NO WHOLE-CARD LINK. The source made the entire card an anchor, which
+     concatenated name + reason + host + the new-tab note into one accessible
+     name — a paragraph where a link rotor wants a phrase. Here the card is
+     not clickable; the NAME is, and it is a link inside its own heading, so
+     one card contributes exactly one link and one heading. The accessible
+     name is "Anker 737 Power Bank example.com (opens in a new tab)" — the
+     product and where it goes, and nothing else. The trade the source made
+     to justify the whole-card link (a focus ring on something visible, and a
+     selectable reason) is kept anyway: the ring is drawn on the name, the
+     card lifts and lights up with it through :focus-within, and the reason
+     was never inside the link to begin with.
+
+  2. THE REASON IS NOT TRUNCATED. The source line-clamped it to four lines
+     with no affordance that anything had been cut, which is the same
+     asymmetry as an aria-hidden host pointed at sighted readers instead:
+     screen readers got the whole sentence, eyes got four lines and no cue.
+     The kit's answer is that a card reason is one sentence, so it fits;
+     cards on a shelf stretch to the tallest and a reason that regularly
+     overruns is content to fix, not text to hide. There is no clamp knob,
+     deliberately.
+
+  3. THE HOST IS IN THE ACCESSIBLE NAME OR IT IS RENDERED FOR NOBODY. The
+     link-list resolution (DECISIONS.md entry 16), applied again: `host="show"`
+     renders the destination host INSIDE the link, so it is read as part of
+     the name; `host="off"` renders it for nobody. The host is derived from
+     the URL and can never be authored, so it cannot disagree with where the
+     link goes. The explicit {" "} between the name and the host is load
+     bearing: they are separate boxes, and a box boundary is a line break to
+     most assistive technology and not guaranteed to be a word boundary to any
+     of it.
+
+  AN ENTRY WITH NO URL IS NOT A LINK. It renders the same card with no anchor
+  — same geometry, same content, no dead href and no empty tab stop. That is
+  the source's discipline and it matters most on a shelf, where a page of
+  not-yet-linkable items would otherwise be a row of promises nothing keeps.
+  It is also why the shelf's viewport is itself focusable.
+
+  THE PICTURE PLATE, AND THE STATE BEFORE THE PICTURE ARRIVES. Both states
+  occupy the same square, so a half-photographed shelf does not go ragged and
+  a late image moves nothing (the square is fixed by CSS, which is why
+  intrinsic dimensions are optional here rather than a build error as they are
+  on <Figure>). With no image, no <img> is emitted at all — no request, no
+  broken-image glyph — and the card draws its own monogram, which is different
+  on every card and therefore still reads as a row of different things.
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): a reader with JavaScript
+  disabled gets the whole card — disclosure, name, link, reason, price, date
+  and all.
+
+  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors hand
+  write the identical markup and assertProductCardMarkup refuses one whose
+  disclosure has gone missing, gone last, or gone hidden. See
+  docs/components/product-card.md for the copy block.
+*/
+
+import {
+  assertProductCard,
+  displayHost,
+  mergeProductCardStrings,
+  nextProductCardId,
+  type ProductCardHeadingLevel,
+  type ProductCardHost,
+  type ProductCardLayout,
+  type ProductCardStrings,
+  type ProductRelationship,
+  productDisclosure,
+  productMonogram,
+} from "./guards";
+
+import "./product-card.css";
+
+export type {
+  ProductCardHeadingLevel,
+  ProductCardHost,
+  ProductCardLayout,
+  ProductCardStrings,
+  ProductRelationship,
+};
+
+interface Props {
+  /** The product's name. The card's heading, and the link's accessible name. */
+  name: string;
+  /** Where the card goes. Omit it entirely for a product you cannot link to:
+      the card renders identically with no anchor and no dead tab stop. */
+  url?: string;
+  /** One sentence on why it is here. Rendered in full — there is no clamp. */
+  reason?: string;
+  /**
+   * The material connection, if there is one. `"affiliate"` = the link earns
+   * a commission; `"sponsored"` = the placement was paid for; `"gifted"` =
+   * the product arrived free. Setting it requires a disclosure, and there is
+   * a default one for each — a marked card with an empty disclosure is a
+   * build error.
+   */
+  relationship?: ProductRelationship;
+  /** Your own wording for the disclosure. Defaults to the relationship's
+      sentence from the strings surface; cannot be emptied. */
+  disclosure?: string;
+  /**
+   * Whether the destination host is rendered inside the link — where it joins
+   * the accessible name. `"off"` renders it for nobody. There is no mode that
+   * shows it to some readers and hides it from others.
+   */
+  host?: ProductCardHost;
+  /** Opens the link in a new tab. Off by default (WCAG G200); when on, the
+      link announces it and carries rel="noopener noreferrer". */
+  newTab?: boolean;
+  /** The heading element the name is rendered as. A card must not dictate the
+      page outline, so this is yours. `"none"` renders a paragraph. */
+  headingLevel?: ProductCardHeadingLevel;
+  /** Picture above the words (`"stacked"`, the shelf shape) or beside them
+      (`"inline"`, which usually reads better for a single in-article card). */
+  layout?: ProductCardLayout;
+  /** The product photograph. Omit it and the card draws its monogram. */
+  image?: string;
+  /** Alternative text for the photograph. Empty by default and that is the
+      right default: the product's name is right beside it as real text, so
+      the picture is decoration unless it says something the words do not. */
+  imageAlt?: string;
+  /** Intrinsic size, both or neither. Optional — the plate is a fixed square,
+      so layout cannot shift either way. */
+  imageWidth?: number;
+  imageHeight?: number;
+  /** Overrides the monogram drawn when there is no image. */
+  mark?: string;
+  /** What it costs, as YOUR string. The kit never fetches a price. */
+  price?: string;
+  /** The day the price was checked, as your string in your locale. Required
+      whenever `price` is set. */
+  priceAsOf?: string;
+  /** Availability, as your string ("In stock", "Backordered until March"). */
+  availability?: string;
+  /** Overrides for the component's own text (conventions §6). */
+  strings?: Partial<ProductCardStrings>;
+  /** Renders the card as a list item, for a shelf or any other list. */
+  as?: "li" | "article";
+  class?: string;
+}
+
+const {
+  name,
+  url,
+  reason,
+  relationship,
+  disclosure,
+  host = "show",
+  newTab = false,
+  headingLevel = 3,
+  layout = "stacked",
+  image,
+  imageAlt = "",
+  imageWidth,
+  imageHeight,
+  mark,
+  price,
+  priceAsOf,
+  availability,
+  strings: stringOverrides,
+  as = "article",
+  class: className,
+}: Props = Astro.props;
+
+/* Merged one entry at a time, never spread: an explicit-undefined override
+   would otherwise clobber a default and render a marked card with no
+   disclosure at all (DECISIONS.md entry 11). */
+const strings = mergeProductCardStrings(stringOverrides);
+
+/* Prop shapes fail here, at the file that set them (conventions §8). */
+assertProductCard({
+  name,
+  url,
+  reason,
+  relationship,
+  disclosure,
+  host,
+  newTab,
+  layout,
+  headingLevel,
+  image,
+  imageAlt: Astro.props.imageAlt,
+  imageWidth,
+  imageHeight,
+  mark,
+  price,
+  priceAsOf,
+  availability,
+  strings,
+});
+
+const trimmedUrl = url?.trim() ?? "";
+const linked = trimmedUrl !== "";
+
+/* Derived from the URL, never authored, so it cannot disagree with where the
+   link goes. Null for anything that is not http(s) — a root-relative card
+   renders its name alone rather than a name and a confusing hostname. */
+const hostText = host === "show" && linked ? displayHost(trimmedUrl) : null;
+
+/* The machine-readable half of the disclosure, derived from the same prop as
+   the visible half so the two cannot disagree. `noopener` is redundant beside
+   `noreferrer` and is written anyway: the pair is what a reader of this file
+   expects to see and the byte cost is zero. */
+const rel =
+  [
+    relationship === "affiliate" || relationship === "sponsored" ? "sponsored" : null,
+    newTab ? "noopener noreferrer" : null,
+  ]
+    .filter(Boolean)
+    .join(" ") || undefined;
+
+const disclosureText = productDisclosure(relationship, disclosure, strings);
+
+/* An id only when there is a link for it to describe. A card that discloses a
+   gifted product it cannot link to still shows the sentence; there is simply
+   nothing to point at it. Deterministic per build, so built HTML stays
+   byte-stable (the figure component's device). */
+const uid = disclosureText !== null && linked ? nextProductCardId() : null;
+const disclosureId = uid === null ? undefined : `${uid}-disclosure`;
+
+const Root = as;
+const Name = headingLevel === "none" ? "p" : (`h${headingLevel}` as "h2");
+
+const priceNote =
+  price !== undefined && priceAsOf !== undefined
+    ? strings.priceAsOf.replace("{date}", priceAsOf)
+    : null;
+
+const monogram = mark?.trim() ?? productMonogram(name);
+---
+
+<Root
+  class:list={["blocks-product-card", className]}
+  data-blocks-part="product-card"
+  data-blocks-layout={layout}
+  data-blocks-relationship={relationship}
+  data-blocks-linked={linked ? "" : undefined}
+>
+  <div class="blocks-product-card__body" data-blocks-part="product-card-body">
+    {
+      /*
+        FIRST. Before the picture, before the name, before the link — the
+        order is the contract, not a layout preference, and it is why this
+        block is at the top of the template rather than next to the price
+        where it would visually balance better.
+      */
+      disclosureText !== null && (
+        <p
+          id={disclosureId}
+          class="blocks-product-card__disclosure"
+          data-blocks-part="product-card-disclosure"
+        >
+          {disclosureText}
+        </p>
+      )
+    }
+
+    <div class="blocks-product-card__plate" data-blocks-part="product-card-plate">
+      {
+        image ? (
+          /*
+            Lazy without exception: a shelf is a row of pictures below the
+            fold of everything, and a page may hold several. `decoding="async"`
+            keeps a slow decode off the main thread. The square is fixed by
+            CSS, so width/height are an optimisation rather than a
+            requirement — they are passed when present because an intrinsic
+            size the browser knows early is strictly better than one it infers.
+          */
+          <img
+            class="blocks-product-card__image"
+            data-blocks-part="product-card-image"
+            src={image}
+            alt={imageAlt}
+            width={imageWidth}
+            height={imageHeight}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          /* aria-hidden because the name is right there as real text: a
+             monogram announced beside it is the same two letters twice, and
+             they are not a product name. */
+          <span
+            class="blocks-product-card__monogram"
+            data-blocks-part="product-card-monogram"
+            aria-hidden="true"
+          >
+            {monogram}
+          </span>
+        )
+      }
+    </div>
+
+    <div class="blocks-product-card__text" data-blocks-part="product-card-text">
+      <Name class="blocks-product-card__name" data-blocks-part="product-card-name">
+        {
+          linked ? (
+            <a
+              class="blocks-product-card__link"
+              data-blocks-part="product-card-link"
+              href={trimmedUrl}
+              rel={rel}
+              target={newTab ? "_blank" : undefined}
+              aria-describedby={disclosureId}
+            >
+              <span class="blocks-product-card__title" data-blocks-part="product-card-title">
+                {name}
+              </span>
+              {hostText && (
+                /* The {" "} is load bearing: these are separate boxes, so
+                   nothing moves, but the flat accessible name gains the word
+                   boundary it would otherwise be missing — "Anker 737 Power
+                   Bankexample.com". Same measurement link-list records. */
+                <Fragment>
+                  {" "}
+                  <span class="blocks-product-card__host" data-blocks-part="product-card-host">
+                    {hostText}
+                  </span>
+                </Fragment>
+              )}
+              {newTab && (
+                /* Document text, not aria-label: it composes into the
+                   accessible name, survives machine translation, and a
+                   translator owns it through the strings object (conventions
+                   §5, §6). The leading space lives in the string itself. */
+                <span
+                  class="blocks-product-card__new-tab blocks-visually-hidden"
+                  data-blocks-part="product-card-new-tab"
+                >
+                  {strings.newTab}
+                </span>
+              )}
+            </a>
+          ) : (
+            <span class="blocks-product-card__title" data-blocks-part="product-card-title">
+              {name}
+            </span>
+          )
+        }
+      </Name>
+
+      {
+        reason && (
+          <p class="blocks-product-card__reason" data-blocks-part="product-card-reason">
+            {reason}
+          </p>
+        )
+      }
+
+      {
+        (price || availability) && (
+          <div class="blocks-product-card__facts" data-blocks-part="product-card-facts">
+            {price && (
+              <p class="blocks-product-card__price" data-blocks-part="product-card-price">
+                {price}
+                {priceNote && (
+                  /* The date is part of the price's sentence, not a footnote
+                     under it: the space is real text so the two are one
+                     phrase to anything reading linearly. */
+                  <Fragment>
+                    {" "}
+                    <span
+                      class="blocks-product-card__price-note"
+                      data-blocks-part="product-card-price-note"
+                    >
+                      {priceNote}
+                    </span>
+                  </Fragment>
+                )}
+              </p>
+            )}
+            {availability && (
+              <p
+                class="blocks-product-card__availability"
+                data-blocks-part="product-card-availability"
+              >
+                {availability}
+              </p>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</Root>

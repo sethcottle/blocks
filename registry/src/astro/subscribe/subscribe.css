@@ -1,0 +1,601 @@
+/*
+  blocks — subscribe. The in-article offer: a card, a labelled field, one
+  button, and two places for the document to say what happened.
+
+  Every visual decision here is presentation only. The heading, the offer's
+  terms, the label, the fineprint, the consent sentence, the messages, and
+  the live region are all document content — a reader with this stylesheet
+  missing gets an unstyled but complete and working form, which is the same
+  information in a plainer arrangement.
+
+  Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
+  blocks.components;` once, first; this file only fills its slot.
+
+  CONTRAST. Every ratio quoted below is WCAG 2.x relative luminance computed
+  on the token hexes in @blocks-md/core tokens.css — measured, never
+  estimated (conventions §2) — and stated for BOTH themes. The card's own
+  plane is --blocks-bg-raised by default, so that is the plane the text
+  ratios are against; the ground plane is quoted alongside because a consumer
+  who sets --blocks-subscribe-bg to the ground plane must be able to see that
+  it still holds.
+
+  THE ONE MEASUREMENT THAT DECIDED A TOKEN. The field's border is
+  --blocks-ink-faint and NOT --blocks-rule-strong, which is what a "hairline
+  around a box" would normally reach for. Measured: rule-strong against the
+  card plane is 1.34:1 light / 1.43:1 dark, and the field's own plane against
+  the card's is 1.09:1 / 1.11:1 — so with rule-strong the boundary of a text
+  input, which is visual information required to identify a user interface
+  component, would sit at well under the 3:1 of WCAG 1.4.11 with nothing else
+  drawing it. ink-faint is 4.66:1 / 4.69:1 against the card and 5.10:1 /
+  5.19:1 against the field's own plane. Both ends clear.
+
+  FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1). Note the
+  consequence that shaped two rules below: the ring is drawn with a
+  box-shadow moat in `@layer blocks.base`, and this file's layer is declared
+  AFTER it, so a box-shadow here does not lose to the ring — it replaces it,
+  moat and all. The rule that follows from that is not "never box-shadow" but
+  "a box-shadow on a focusable element owes the moat back": the invalid
+  field's second channel is a border WIDTH with a padding compensation
+  (which survives focus, survives forced colours, and shifts no layout), and
+  the submit button's hover plate restates the moat in its
+  `:hover:focus-visible` pair rather than dropping it.
+
+  MOTION composes from tokens only; this file writes no reduced-motion query
+  (conventions §3).
+*/
+
+@layer blocks.components {
+  /* A custom element is display: inline until told otherwise. */
+  .blocks-subscribe {
+    display: block;
+    /* The kit ships no page typography and cannot name a consumer's flow
+       system (DECISIONS entry 8), so the root normalises its own margins
+       onto a knob. Collapsing block margins mean a consumer's flow gap still
+       wins where it is larger. */
+    margin-block: var(--blocks-subscribe-margin-block, var(--blocks-space-8, 2rem));
+    padding: var(--blocks-subscribe-padding, var(--blocks-space-6, 1.5rem));
+    /* Non-informational furniture: the card's edge separates, it never
+       signifies, so it owes no text-contrast minimum (tokens.css). Measured
+       anyway against the page ground — light #d2d2cc 1.47:1 · dark #33333a
+       1.58:1 — and pinned to CanvasText under forced colours below, where it
+       becomes the only thing separating the card from the article. */
+    border: var(--blocks-hairline, 1px) solid
+      var(--blocks-subscribe-rule, var(--blocks-rule-strong, CanvasText));
+    border-radius: var(--blocks-subscribe-radius, var(--blocks-radius-3, 8px));
+    background-color: var(--blocks-subscribe-bg, var(--blocks-bg-raised, Canvas));
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* --blocks-ink on the content planes:
+     light #16161a — raised #f1f1ee 15.95:1 · ground #fbfbfa 17.43:1   AAA
+     dark  #ededef — raised #17171a 15.30:1 · ground #0a0a0b 16.93:1   AAA */
+  .blocks-subscribe__title {
+    margin: 0;
+    color: var(--blocks-ink, CanvasText);
+    font-family: var(--blocks-font-display, serif);
+    font-size: var(--blocks-subscribe-title-size, var(--blocks-fs-title, 1.5rem));
+    font-weight: var(--blocks-weight-normal, 400);
+    letter-spacing: var(--blocks-tracking-tight, -0.011em);
+    line-height: var(--blocks-lh-snug, 1.28);
+  }
+
+  /* --blocks-ink-2 on the content planes:
+     light #3b3b42 — raised 9.82:1 · ground 10.73:1   AAA
+     dark  #c7c7cc — raised 10.62:1 · ground 11.75:1   AAA */
+  .blocks-subscribe__description {
+    margin-block: var(--blocks-space-2, 0.5rem) 0;
+    max-inline-size: var(--blocks-measure, 65ch);
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /*
+    What the reader is trading an address for, in words. Deliberately NOT
+    quieter than the description: it is the term of the exchange, and the
+    kit refuses to build a download offer without one, so rendering it as
+    faint furniture would undo the guard visually.
+
+    --blocks-ink-dim on the content planes:
+    light #55555d — raised 6.53:1 · ground 7.13:1   AAA
+    dark  #a1a1a6 — raised 6.95:1 · ground 7.69:1   AAA
+  */
+  .blocks-subscribe__meta {
+    margin-block: var(--blocks-space-2, 0.5rem) 0;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-subscribe__form {
+    display: grid;
+    gap: var(--blocks-subscribe-gap, var(--blocks-space-4, 1rem));
+    margin-block-start: var(--blocks-space-5, 1.25rem);
+  }
+
+  .blocks-subscribe__field {
+    display: grid;
+    gap: var(--blocks-space-2, 0.5rem);
+  }
+
+  /* Full ink, medium weight. A form label is not secondary text: it is the
+     control's name, and it is what a reader re-reads when they are checking
+     what they typed. Ratios as for the title. */
+  .blocks-subscribe__label {
+    color: var(--blocks-ink, CanvasText);
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-subscribe__input {
+    inline-size: 100%;
+    /*
+      TARGET SIZE, shown rather than assumed (conventions §5):
+
+        15px value × 1.5 line-height        = 22.5px
+        + 0.75rem padding-block, both ends  = 24px
+        + 1px border, both ends             = 2px
+        ------------------------------------------
+                                              48.5px
+
+      Over the 44×44 ideal of WCAG 2.5.5 before the floor is applied at all;
+      the floor holds it there when a consumer scales the type down. The
+      inline dimension is the full width of the card.
+    */
+    min-block-size: var(--blocks-subscribe-control-size, 2.75rem);
+    padding-block: var(--blocks-space-3, 0.75rem);
+    padding-inline: var(--blocks-subscribe-field-padding, var(--blocks-space-3, 0.75rem));
+    border: var(--blocks-hairline, 1px) solid
+      var(--blocks-subscribe-field-rule, var(--blocks-ink-faint, CanvasText));
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: var(--blocks-subscribe-field-bg, var(--blocks-bg-ground, Canvas));
+    /* --blocks-ink on the field's own plane: light 17.43:1 · dark 16.93:1. */
+    color: var(--blocks-ink, CanvasText);
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /*
+    THE INVALID FIELD'S SECOND CHANNEL IS A SHAPE, and the padding
+    compensation is what makes it usable.
+
+    The message below the field is the first channel and the one that
+    carries the meaning; `aria-invalid` is the third, for the accessibility
+    tree. This rule adds the visual one WITHOUT colour being load-bearing:
+    the inline-start edge thickens from 1px to 3px, matching the rail on the
+    message it points at. The padding gives back the two pixels the border
+    took, so nothing moves when a field goes invalid — a text field that
+    shifts its own content under the cursor at the moment of an error is a
+    small cruelty.
+
+    Deliberately NOT a box-shadow: base.css draws the focus ring with one,
+    and an invalid field is very often a focused field (the runtime moves
+    focus to it). A border width survives that; a shadow would be replaced
+    by it.
+
+    --blocks-ink as the default error rule, because the kit's palette has one
+    chromatic value and it is not a danger colour — inventing a red here
+    would be inventing a token (conventions §2). Full ink is the strongest
+    non-chromatic mark available and it is measured: 15.95:1 / 15.30:1
+    against the card, 17.43:1 / 16.93:1 against the field. Consumers with a
+    danger colour set --blocks-subscribe-error-rule; the doc states the 3:1
+    floor it has to clear.
+  */
+  .blocks-subscribe__input[aria-invalid="true"] {
+    border-color: var(--blocks-subscribe-error-rule, var(--blocks-ink, CanvasText));
+    border-inline-start-width: 3px;
+    padding-inline-start: calc(
+      var(--blocks-subscribe-field-padding, var(--blocks-space-3, 0.75rem)) -
+      2px
+    );
+  }
+
+  /* --blocks-ink-dim: raised 6.53:1 light · 6.95:1 dark, AAA. */
+  .blocks-subscribe__hint {
+    margin: 0;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /*
+    THE MESSAGE. Served empty and `hidden`; the runtime writes the text and
+    unhides it. Three channels, in the order they matter: the words, the
+    glyph, then the ink. Full ink rather than a quiet tier — a message about
+    something the reader has to fix is not secondary text.
+    --blocks-ink: raised 15.95:1 / 15.30:1.
+  */
+  .blocks-subscribe__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--blocks-space-2, 0.5rem);
+    margin: 0;
+    color: var(--blocks-subscribe-error-ink, var(--blocks-ink, CanvasText));
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-subscribe__error-mark {
+    flex: none;
+    /* Aligns the glyph's optical centre with the first line's x-height
+       rather than its box top, without depending on a magic pixel: the line
+       box is 1.5em and the glyph is 1em. */
+    margin-block-start: calc((1.5em - 1em) / 2);
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  .blocks-subscribe__error-mark svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* --------------------------------------------------------------- consent */
+
+  .blocks-subscribe__consent {
+    display: grid;
+    gap: var(--blocks-space-2, 0.5rem);
+  }
+
+  .blocks-subscribe__consent-row {
+    display: flex;
+    /* Centred rather than top-aligned, because the label below is a 44px
+       box: aligning the checkbox to its top would park it against empty
+       space above the text. With a label that wraps to two lines the
+       checkbox centres against both, which is what a reader expects of a
+       control that governs the whole sentence. */
+    align-items: center;
+    gap: var(--blocks-space-3, 0.75rem);
+  }
+
+  .blocks-subscribe__checkbox {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    accent-color: var(--blocks-subscribe-accent, var(--blocks-accent, Highlight));
+  }
+
+  /*
+    TARGET SIZE for the checkbox, shown rather than assumed (conventions §5).
+    The native box is 18×18px, under the 24px minimum of WCAG 2.5.8 on its
+    own — so the LABEL is the target, and it is given the height to be one:
+    clicking or tapping a <label for> activates its control, so the target is
+    the union of the two boxes.
+
+      label min-block-size                 = 44px (--blocks-subscribe-control-size)
+      inline: 18px checkbox + 0.75rem gap + the label's own text width
+
+    44px tall, clearing 2.5.5's ideal on the axis that was ever in question.
+    The inner flex centring keeps the sentence on the optical centre line
+    instead of floating it at the top of a 44px box.
+  */
+  .blocks-subscribe__consent-label {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--blocks-subscribe-control-size, 2.75rem);
+    /* --blocks-ink-2 on the card: light 9.82:1 · dark 10.62:1   AAA */
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* --------------------------------------------------------------- actions */
+
+  /* --blocks-ink-faint on the content planes. The smallest tier, held to the
+     4.5:1 body-text bar rather than the large-text one because 12px is not
+     large text:
+     light #6b6b74 — raised 4.66:1 · ground 5.10:1   AA
+     dark  #82828a — raised 4.69:1 · ground 5.19:1   AA */
+  .blocks-subscribe__fineprint {
+    margin: 0;
+    max-inline-size: var(--blocks-measure, 65ch);
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  .blocks-subscribe__submit {
+    /*
+      TARGET SIZE, shown (conventions §5):
+
+        15px label × 1.5 line-height        = 22.5px
+        + 0.75rem padding-block, both ends  = 24px
+        + 1px border, both ends             = 2px
+        ------------------------------------------
+                                              48.5px
+
+      Measured at 49px in the built page. Over the 44×44 ideal of WCAG 2.5.5
+      before the floor applies; the floor holds it when the type is scaled
+      down. Full width on a narrow screen, content width from the 34rem
+      breakpoint below.
+
+      The border is a transparent 1px rather than none, and it is load
+      bearing under forced colours: it is the box the block below repaints
+      in ButtonText, so the button keeps a boundary once its accent fill is
+      forced away. Counted here because it is real layout either way.
+    */
+    min-block-size: var(--blocks-subscribe-control-size, 2.75rem);
+    padding-block: var(--blocks-space-3, 0.75rem);
+    padding-inline: var(--blocks-space-5, 1.25rem);
+    border: var(--blocks-hairline, 1px) solid transparent;
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: var(--blocks-subscribe-accent, var(--blocks-accent, ButtonFace));
+    /* --blocks-accent-on (the ground plane) on --blocks-accent:
+       light #fbfbfa on #6123c0 8.08:1 · dark #0a0a0b on #af97ff 8.19:1   AAA
+       The fill against the card plane is 7.39:1 / 7.41:1, far over the 3:1
+       a control's boundary owes (WCAG 1.4.11), so the button needs no
+       outline to be found. */
+    color: var(--blocks-subscribe-accent-ink, var(--blocks-accent-on, ButtonText));
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /*
+    Hover is an inset plate in the button's own text colour rather than a
+    second fill, and that is a measurement decision: the kit's palette has
+    exactly one chromatic value, so any "darker accent" would be a colour
+    nothing in tokens.css has measured. The ring is --blocks-accent-on on
+    --blocks-accent — the same 8.08:1 / 8.19:1 pair the label already
+    clears — so the affordance costs no contrast anywhere.
+
+    Not applied on :focus-visible — focus has its own indicator and does not
+    need a second one — and the SECOND rule below is what keeps that from
+    costing anything. base.css draws the ring's moat with
+    `box-shadow: 0 0 0 4px var(--blocks-bg-ground, Canvas)` at zero
+    specificity inside `@layer blocks.base`; this file is `@layer
+    blocks.components`, declared LATER in blocks.css, and a later layer wins
+    regardless of specificity. So a plain hover rule with a box-shadow does
+    not lose to the ring — it REPLACES it, and a keyboard user who happens to
+    be hovering the button they focused loses the moat that keeps the ring
+    readable against the accent fill (base.css says so at its focus block).
+    The hover-and-focused rule restates the moat alongside the plate, which
+    is the one legal way to write both: the ring itself is untouched
+    (AGENTS.md non-negotiable 1 allows outline-offset and nothing else), and
+    the moat is not painted on a hover that is not focused, where it would
+    show as a ground-coloured halo on the card.
+  */
+  .blocks-subscribe__submit:hover {
+    box-shadow: inset 0 0 0 2px
+      var(--blocks-subscribe-accent-ink, var(--blocks-accent-on, ButtonText));
+  }
+
+  .blocks-subscribe__submit:hover:focus-visible {
+    box-shadow:
+      inset 0 0 0 2px var(--blocks-subscribe-accent-ink, var(--blocks-accent-on, ButtonText)),
+      0 0 0 4px var(--blocks-bg-ground, Canvas);
+  }
+
+  @media (min-width: 34rem) {
+    /* bp */
+    .blocks-subscribe__submit {
+      justify-self: start;
+    }
+  }
+
+  /*
+    THE IN-FLIGHT MOMENT. aria-disabled, never disabled (DECISIONS entry 14):
+    the button keeps its name, its ink, and its tab stop. The visible channel
+    for "something is happening" is the status region below saying so in
+    words — this rule only stops the pointer from promising an instant
+    response. No opacity change anywhere: dimming a control is a contrast
+    reduction dressed up as feedback.
+  */
+  .blocks-subscribe[data-blocks-ready][data-blocks-busy] .blocks-subscribe__submit {
+    cursor: progress;
+  }
+
+  /* ---------------------------------------------------------------- status */
+
+  /*
+    THE LIVE REGION IS NEVER `display: none`, and that is the load-bearing
+    property of this block rather than a formatting choice. A live region
+    inside a display:none subtree is not monitored, so a region that is
+    hidden until it has something to say is a region whose first
+    announcement is lost — the exact failure the served-empty region exists
+    to avoid.
+
+    So the <p> is always rendered and always in the accessibility tree; it
+    simply has no children with boxes until the runtime names a state, which
+    leaves it zero-height and unnoticeable. The mark is what would otherwise
+    occupy space, and it is the thing that hides.
+  */
+  .blocks-subscribe__status {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--blocks-space-2, 0.5rem);
+    margin: 0;
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-subscribe__status-mark,
+  .blocks-subscribe__status-mark svg {
+    display: none;
+  }
+
+  /*
+    EVERYTHING BELOW IS GATED ON [data-blocks-ready] (conventions §1.2). The
+    state attribute is only ever written by the runtime, so the gate is
+    belt-and-braces — but it is the documented contract, and it means a
+    consumer who hand-writes a data-blocks-state into their markup gets
+    nothing rather than a card claiming an outcome no script produced.
+  */
+  .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state] {
+    margin-block-start: var(--blocks-space-4, 1rem);
+    padding-inline-start: var(--blocks-space-3, 0.75rem);
+    border-inline-start: 3px solid currentcolor;
+  }
+
+  .blocks-subscribe[data-blocks-ready]
+    .blocks-subscribe__status[data-blocks-state]
+    .blocks-subscribe__status-mark {
+    display: block;
+    flex: none;
+    margin-block-start: calc((1.5em - 1em) / 2);
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  .blocks-subscribe[data-blocks-ready]
+    .blocks-subscribe__status[data-blocks-state]
+    .blocks-subscribe__status-mark
+    svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /*
+    The three states differ by WORDS first (the sentence the runtime wrote),
+    by SHAPE second (a tick, a warning triangle, or no mark at all while the
+    request is out), and by ink only third. Deleting any one of the first two
+    would leave colour doing work it is not allowed to do alone (WCAG 1.4.1).
+
+    busy: no mark. There is no shape that honestly means "waiting" without
+    animating, and an animated one would be motion this component has no
+    reason to spend. The word is "Sending…" and the word is enough.
+
+    The two glyphs are selected by their `data-blocks-part` hooks rather than
+    by class: every element this stylesheet reaches for is a documented part
+    a themer can reach for too (conventions §5), and these were the only two
+    that had a class and no hook.
+
+    --blocks-ink (success/error default) on the card: 15.95:1 / 15.30:1.
+    --blocks-accent as the success rail: 7.39:1 / 7.41:1 on the card, far
+    over the 3:1 a non-text indicator owes (WCAG 1.4.11).
+  */
+  .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state="busy"] {
+    color: var(--blocks-ink-dim, CanvasText);
+    border-inline-start-color: var(--blocks-rule-strong, CanvasText);
+  }
+
+  .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state="success"] {
+    color: var(--blocks-subscribe-success-ink, var(--blocks-ink, CanvasText));
+    border-inline-start-color: var(
+      --blocks-subscribe-success-rule,
+      var(--blocks-accent, CanvasText)
+    );
+  }
+
+  .blocks-subscribe[data-blocks-ready]
+    .blocks-subscribe__status[data-blocks-state="success"]
+    [data-blocks-part="subscribe-status-mark-success"] {
+    display: block;
+  }
+
+  .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state="error"] {
+    color: var(--blocks-subscribe-error-ink, var(--blocks-ink, CanvasText));
+    border-inline-start-color: var(--blocks-subscribe-error-rule, var(--blocks-ink, CanvasText));
+  }
+
+  .blocks-subscribe[data-blocks-ready]
+    .blocks-subscribe__status[data-blocks-state="error"]
+    [data-blocks-part="subscribe-status-mark-error"] {
+    display: block;
+  }
+
+  /* [hidden] restated at class specificity so an author `display` rule can
+     never silently defeat it (conventions §1.3). Not decoration here: the
+     message boxes ship `hidden` and the runtime toggles the attribute, so a
+     consumer's `.blocks-subscribe p { display: block }` would otherwise pin
+     an empty error box open under every field forever. */
+  .blocks-subscribe [hidden] {
+    display: none;
+  }
+
+  @media print {
+    /*
+      There is almost nothing to restore, and that is a property of the
+      design rather than an omission (conventions §1.4): nothing in this
+      component is hidden by CSS in the served state and nothing rearranges
+      on enhancement. The form prints as the form the document served.
+
+      What DOES get restored is the one piece of state that is not a fact
+      about the document: the in-flight moment. A sheet of paper saying
+      "Sending…" is a claim about a request that finished, failed, or was
+      abandoned long before the page reached the printer. Success and failure
+      messages are left alone — those are true statements about something the
+      reader did, and paper has no live region to announce them through, so
+      the visible text is the only channel left.
+
+      Note what paper gets from a gated block: exactly what the server
+      rendered. An unlocked reader prints the article; a locked one prints
+      the offer. There is no hidden copy of the content for a print
+      stylesheet to accidentally reveal, because there is no hidden copy.
+    */
+    .blocks-subscribe {
+      break-inside: avoid;
+    }
+
+    .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state="busy"] {
+      display: none;
+    }
+
+    .blocks-subscribe[data-blocks-ready][data-blocks-busy] .blocks-subscribe__submit {
+      cursor: auto;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /*
+      What survives on its own: every ink collapses to CanvasText, the
+      button becomes ButtonFace/ButtonText, the focus ring keeps its system
+      colour, and the SVG marks are stroked with currentColor so they follow
+      the forced text colour without a rule of their own. The invalid
+      field's thicker inline-start border survives too, which is exactly why
+      that channel is a WIDTH and not a colour — under forced colours the
+      error ink and the resting ink are the same pixel value, and the shape
+      is all that is left.
+
+      Four restatements. The card's edge and the field's edge are pinned
+      because a consumer's --blocks-subscribe-rule: transparent is honoured
+      under forced colours, and once the planes flatten to Canvas those
+      borders are the only thing separating the card from the article and
+      the field from the card. The button's background and border are
+      restated so it reads as a button with a boundary rather than as text
+      on the card. The status rails are pinned to CanvasText for both
+      states — they are not the differentiator here and are not asked to be:
+      the tick and the triangle are, and the sentence before either of them
+      is.
+
+      No forced-color-adjust: none anywhere — overriding the reader's
+      palette would break Windows High Contrast themes for nothing.
+    */
+    .blocks-subscribe {
+      border-color: CanvasText;
+    }
+
+    .blocks-subscribe__input {
+      border-color: CanvasText;
+    }
+
+    .blocks-subscribe__submit {
+      background-color: ButtonFace;
+      border-color: ButtonText;
+      color: ButtonText;
+    }
+
+    /* Both hover rules restated, for the same cascade reason: this layer
+       wins over base.css's ring, so the focused-and-hovered variant has to
+       carry the moat itself. Canvas is the forced-colours ground. */
+    .blocks-subscribe__submit:hover {
+      box-shadow: inset 0 0 0 2px ButtonText;
+    }
+
+    .blocks-subscribe__submit:hover:focus-visible {
+      box-shadow:
+        inset 0 0 0 2px ButtonText,
+        0 0 0 4px Canvas;
+    }
+
+    .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state] {
+      border-inline-start-color: CanvasText;
+    }
+  }
+}

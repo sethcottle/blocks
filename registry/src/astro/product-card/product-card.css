@@ -1,0 +1,457 @@
+/*
+  blocks — product card: one recommendation, its disclosure, and nothing that
+  moves on its own.
+
+  NOTHING IN THIS FILE HIDES OR REARRANGES ANYTHING, so there is no
+  [data-blocks-ready] gate to write (conventions §1.2). The card is a static
+  component with no behavior module: the served HTML is the whole thing.
+
+  NOTHING HERE BRANCHES ON REDUCED MOTION (conventions §3). The two moving
+  parts are a colour transition composed from --blocks-transition-quick, which
+  tokens.css collapses to 0s, and a 2px lift multiplied by
+  --blocks-motion-scale, which the same block sets to 0. The card never
+  branches; the token layer already did.
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing colour tokens carry system-colour fallbacks so partial
+  token adoption degrades to legible rather than to invisible (conventions §2).
+
+  CONTRAST, computed with the WCAG 2.x relative-luminance formula against the
+  kit palette, for both themes. The card's plane is --blocks-bg-raised; the
+  picture plate and the disclosure strip are recessed to --blocks-bg-ground.
+
+    name / price      --blocks-ink on raised        15.95:1 · 15.30:1   AAA
+    disclosure        --blocks-ink-2 on ground      10.73:1 · 11.75:1   AAA
+    reason / host /
+    availability      --blocks-ink-dim on raised     6.53:1 ·  6.95:1   AAA†
+    monogram          --blocks-ink-faint on ground   5.10:1 ·  5.19:1   AA
+    hover underline   --blocks-accent on raised      7.39:1 ·  7.41:1   AAA
+    card hairline     --blocks-rule on ground        1.24:1 ·  1.31:1   furniture
+    plate vs card     ground on raised               1.09:1 ·  1.11:1   furniture
+
+  † AAA for large text, AA with margin for small. The HOST is the one value
+    the audit of the source component asked to be re-checked: it sat on
+    --ink-faint at meta size, which measures 4.66:1 light · 4.69:1 dark on
+    this plane — over the 4.5:1 of WCAG 1.4.3 and with nothing left over for a
+    consumer's retheme. It is also no longer decoration: the host is part of
+    the link's accessible name now, so it moved up to --blocks-ink-dim. The
+    monogram keeps --ink-faint because it is aria-hidden decoration behind a
+    name that is already text, and it measures 5.10:1 / 5.19:1 anyway.
+
+  The two "furniture" pairs carry no meaning and owe no text contrast: the
+  card's edge and the plate's recess are both restated by a hairline, and
+  every fact on the card is words (conventions §5 — never a line alone).
+*/
+
+@layer blocks.components {
+  /* ==========================================================================
+     THE CARD
+
+     A flex item first: on a shelf its inline size is set by the shelf's
+     per-view arithmetic, and `display: flex` on the outer element is what
+     lets the body fill a track whose items are stretched to a common height.
+     Standing alone in an article it is an ordinary block that takes the
+     column.
+     ========================================================================== */
+
+  .blocks-product-card {
+    display: flex;
+    margin-block: var(--blocks-product-card-margin-block, 0);
+  }
+
+  /* A standalone card gets flow spacing; one on a shelf gets none, because
+     the shelf owns the rhythm between its items. `article` is the standalone
+     element (`li` is the shelf's), so the selector is the tag rather than a
+     modifier class nobody would remember to write. */
+  article.blocks-product-card {
+    margin-block: var(--blocks-product-card-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /*
+    `position: relative` is load bearing, and it is the source component's
+    documented WCAG 1.4.10 fix carried over. The card holds a visually hidden
+    span (the new-tab announcement), and .blocks-visually-hidden is
+    `position: absolute` with no insets. An absolutely positioned box is
+    clipped by its CONTAINING BLOCK — the nearest positioned ancestor — and
+    on a shelf that would otherwise be the scroller WRAPPER, which sits
+    OUTSIDE the scroll container. The note would then be laid out at its
+    static position hundreds of pixels along the shelf and clipped by
+    nothing, pushing the document's scrollable overflow past the viewport.
+    Measured in the source at 320px: the span's right edge at 323.2px against
+    a document scrollWidth of 323. Making the card a containing block puts it
+    back inside a box that clips it.
+  */
+  .blocks-product-card__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    overflow: hidden;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    border-radius: var(--blocks-product-card-radius, var(--blocks-radius-3, 8px));
+    background-color: var(--blocks-bg-raised, Canvas);
+    transition:
+      border-color var(--blocks-transition-quick),
+      translate var(--blocks-transition-quick);
+  }
+
+  /*
+    THE CARD REACTS TO THE LINK, NOT THE OTHER WAY ROUND. The whole card is
+    NOT a link (see ProductCard.astro's header for the accessible-name
+    argument), so the hover and focus response is hung off the one control
+    inside it: :hover on the card is only interesting when there is something
+    to click, and :focus-within is what puts the same signal on the keyboard
+    path. A card with no url never lights up, because it would be promising
+    something it cannot do — the source's rule, kept.
+
+    Two channels, never colour alone (WCAG 1.4.1): the border strengthens AND
+    the name gains an underline. The 2px lift is decorative and multiplied by
+    --blocks-motion-scale, so reduced motion removes the travel and leaves
+    both signals intact.
+
+    `[data-blocks-linked]` rather than `:has(.blocks-product-card__link)`,
+    and the reason is a cascade rule rather than a taste: an invalid selector
+    invalidates its WHOLE selector list, so an engine without :has() would
+    drop the :focus-within half of the pair with it. The skin knows whether it
+    rendered an anchor; an attribute it stamps costs nothing and cannot take
+    the keyboard signal down with it. The two rules are separate for the same
+    reason.
+  */
+  .blocks-product-card[data-blocks-linked] .blocks-product-card__body:hover {
+    border-color: var(--blocks-rule-strong, ButtonBorder);
+    translate: 0 calc(-2px * var(--blocks-motion-scale, 1));
+  }
+
+  .blocks-product-card__body:focus-within {
+    border-color: var(--blocks-rule-strong, ButtonBorder);
+    translate: 0 calc(-2px * var(--blocks-motion-scale, 1));
+  }
+
+  /* ==========================================================================
+     THE DISCLOSURE
+
+     First in the DOM, first on the screen, and given the recessed plane and a
+     hairline under it so it reads as a band across the top of the card rather
+     than as the first line of its copy. The hairline is the load-bearing
+     channel: --blocks-bg-ground against --blocks-bg-raised is 1.09:1 light ·
+     1.11:1 dark, which is a shade, not a boundary, and forced colours flatten
+     it away entirely (see below).
+
+     No icon, no colour coding, no badge. A badge is a token, and a token is
+     the shape the FTC's own guidance names as the one ordinary readers do not
+     understand — so the disclosure is a sentence, at reading size, in a text
+     colour. It is deliberately NOT smaller than the reason it sits above.
+     ========================================================================== */
+
+  .blocks-product-card__disclosure {
+    margin: 0;
+    padding: var(--blocks-space-2, 0.5rem)
+      var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    background-color: var(--blocks-bg-ground, Canvas);
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* ==========================================================================
+     THE PICTURE PLATE
+
+     Both states occupy the same square, so a half-photographed shelf stays a
+     shelf and an image landing later moves nothing. Recessed to
+     --blocks-bg-ground against the card's --blocks-bg-raised, so it reads as
+     a plate the product sits on rather than as part of the card.
+
+     The square is fixed HERE rather than by the file's intrinsic size, which
+     is what makes the image optional in the props and makes layout shift
+     structurally impossible whether or not the dimensions are known.
+     ========================================================================== */
+
+  .blocks-product-card__plate {
+    display: grid;
+    place-items: center;
+    aspect-ratio: var(--blocks-product-card-plate-ratio, 1);
+    overflow: hidden;
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    background-color: var(--blocks-bg-ground, Canvas);
+  }
+
+  .blocks-product-card__image {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--blocks-space-4, 1rem);
+    /* `contain`, not `cover`. These are product photographs from an
+       assortment of sources at an assortment of aspect ratios, and `cover` on
+       an unknown aspect ratio crops the product — the one thing a card must
+       not do to the thing it is recommending. */
+    object-fit: contain;
+  }
+
+  .blocks-product-card__monogram {
+    color: var(--blocks-ink-faint, GrayText);
+    font-family: var(--blocks-font-display);
+    font-size: var(--blocks-fs-display);
+    line-height: var(--blocks-lh-none, 1);
+    letter-spacing: var(--blocks-tracking-display);
+    user-select: none;
+  }
+
+  /* ==========================================================================
+     THE TEXT
+     ========================================================================== */
+
+  .blocks-product-card__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-space-1, 0.25rem);
+    /* Fills the rest of the card so the facts can be pushed to the bottom
+       edge and line up across a shelf whose reasons run to different
+       lengths. */
+    flex: 1 1 auto;
+    padding: var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
+  }
+
+  /* The name is a heading at whatever level the author chose, so every UA
+     heading size and weight is overridden here: the card's typography is the
+     card's, and a level change must not resize it. */
+  .blocks-product-card__name {
+    margin: 0;
+    color: var(--blocks-ink, CanvasText);
+    font-family: inherit;
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-snug, 1.28);
+    letter-spacing: var(--blocks-tracking-tight);
+    /* Wraps rather than truncating. A product name cut off mid-word is a
+       product the reader cannot look up. */
+    text-wrap: pretty;
+  }
+
+  /*
+    TARGET SIZE, computed rather than assumed (conventions §5).
+
+    The link is the card's only control. `min-block-size: 2.75rem` is 44px at
+    a 16px root and scales with the reader's font size, so the target clears
+    WCAG 2.5.5's 44×44 ideal in EVERY configuration — including the narrowest
+    one, a name of one line with host="off", where the text box alone would be
+    15px × 1.28 = 19.2px. Its inline size is the card's text column, so the
+    smaller axis is always the block one and 44px is the whole answer.
+
+    Spacing to the nearest other target is the shelf's gap plus two card
+    paddings — 1rem + 2 × 0.75rem = 2.5rem — so WCAG 2.5.8's undisturbed-
+    circle exception is satisfied several times over as well. It is not needed
+    here; it is recorded because it is what carries a consumer who tightens
+    --blocks-product-card-pad.
+
+    `display: flex` with `justify-content: center` rather than padding,
+    because padding would have to be recomputed every time the name wraps to a
+    second line — this way the box grows with the content and the minimum
+    holds either way.
+
+    NO UNDERLINE AT REST, and the reasoning matters because the kit's default
+    elsewhere is the opposite. WCAG failure F73 is about a link inside a BLOCK
+    OF TEXT, where colour alone is what separates it from the words around it.
+    This link is not in a block of text: it is the card's heading, alone in
+    its own box, inside a bordered card whose only interactive element it is.
+    Hover and focus still add the underline — shape first, ink second — and a
+    consumer who wants it at rest sets one token rather than editing this
+    file.
+  */
+  .blocks-product-card__link {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    color: inherit;
+    text-decoration: var(--blocks-product-card-link-decoration, none);
+  }
+
+  .blocks-product-card__link:hover,
+  .blocks-product-card__link:focus-visible {
+    text-decoration: underline;
+    text-decoration-color: var(--blocks-accent, LinkText);
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.22em;
+  }
+
+  /* The destination, spoken as well as shown: this span is INSIDE the link,
+     so it is part of the accessible name (see ProductCard.astro). Smaller and
+     dimmer than the name, never hidden from anything. */
+  .blocks-product-card__host {
+    display: block;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    font-weight: var(--blocks-weight-normal, 400);
+    letter-spacing: var(--blocks-tracking-meta);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-product-card__reason {
+    margin: 0;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+    /*
+      NO LINE CLAMP, and its absence is the fix rather than an omission. The
+      source clamped this to four lines with no cue that anything had been
+      cut, so screen readers got the whole sentence and eyes got four lines —
+      the same one-class-of-reader asymmetry the host used to have, pointed
+      the other way. A card reason is one sentence; if it regularly overruns,
+      the content is the thing to fix.
+    */
+  }
+
+  /* Pushed to the bottom edge so prices line up across a shelf whose reasons
+     run to different lengths. */
+  .blocks-product-card__facts {
+    margin-block-start: auto;
+    padding-block-start: var(--blocks-space-2, 0.5rem);
+  }
+
+  .blocks-product-card__price {
+    margin: 0;
+    color: var(--blocks-ink, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* The date the price was true. Quieter than the number, and inseparable
+     from it: the kit never fetches a price, so the card prints when a human
+     last checked one. */
+  .blocks-product-card__price-note,
+  .blocks-product-card__availability {
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-product-card__availability {
+    margin: 0;
+  }
+
+  /* ==========================================================================
+     THE INLINE LAYOUT
+
+     Picture beside the words rather than above them: the shape a single card
+     in the middle of an article usually wants, where a full-width square
+     photograph would out-shout the paragraph it is illustrating. DOM order is
+     identical — the disclosure is still first, and nothing here reorders
+     anything, so what a screen reader hears and what a sighted reader sees
+     stay in step (no `order`, no `row-reverse`, anywhere in this file).
+     ========================================================================== */
+
+  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__body {
+    /* A grid rather than a flex row, because the disclosure has to span both
+        columns while the plate and the text share the row below it — which is
+        exactly what a two-column grid with one full-width row does, without a
+        wrapper element the DOM does not need. */
+    display: grid;
+    grid-template-columns: var(--blocks-product-card-plate-size, 6rem) 1fr;
+  }
+
+  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__disclosure {
+    grid-column: 1 / -1;
+  }
+
+  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__plate {
+    border-block-end: 0;
+    border-inline-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+  }
+
+  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__image {
+    padding: var(--blocks-space-2, 0.5rem);
+  }
+
+  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__monogram {
+    font-size: var(--blocks-fs-title);
+  }
+
+  /* Below the point where a 6rem plate leaves a usable text column, the
+     inline layout becomes the stacked one. 34rem is the kit's narrowest
+     breakpoint literal. */
+  @media (max-width: 33.999rem) /* bp */ {
+    .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__body {
+      display: flex;
+    }
+
+    .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__plate {
+      border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+      border-inline-end: 0;
+    }
+  }
+
+  /* ==========================================================================
+     [hidden], RESTATED (conventions §1.3)
+
+     This component serves nothing hidden, but the restatement is the kit-wide
+     belt: an author `display` rule on a descendant must never silently defeat
+     the attribute. The `until-found` half is excluded exactly as the UA pair
+     is, so find-in-page still reaches collapsed content a consumer put in a
+     card.
+     ========================================================================== */
+
+  .blocks-product-card [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ==========================================================================
+     FORCED COLORS (conventions §1.5)
+
+     What survives on its own: every word (repainted to CanvasText), the focus
+     ring (the system's), the link's underline on hover and focus (a shape),
+     and the heading and link semantics (never painted). What does not: both
+     planes. Forced colours flatten author backgrounds to Canvas, so the
+     disclosure's recessed band and the picture plate's recess both disappear
+     — and the disclosure losing its band is the one that matters, because the
+     band is what stops the sentence reading as the first line of the card's
+     copy. Its hairline and the plate's are therefore restated in system
+     colour, which cannot be switched off by a consumer's token because no
+     token is consulted.
+
+     The card's own border is left to the UA's forcing rather than restated:
+     it is already a real border with a real width, so forcing gives it a
+     system colour without this file's help. What IS restated is the FOCUS
+     state's border, because `--blocks-rule-strong` and `--blocks-rule` both
+     collapse to the same forced colour, which would leave the card's two
+     hover/focus channels down to one. Highlight is the system's own "this is
+     the active thing" colour and is exempt from further forcing.
+     ========================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-product-card__disclosure,
+    .blocks-product-card__plate {
+      border-color: CanvasText;
+    }
+
+    .blocks-product-card[data-blocks-linked] .blocks-product-card__body:hover,
+    .blocks-product-card__body:focus-within {
+      border-color: Highlight;
+    }
+  }
+
+  /* ==========================================================================
+     PRINT (conventions §1.4)
+
+     The card prints as the card. Backgrounds are the one thing browsers drop
+     on paper by default, which is why nothing in this component depends on
+     one for meaning: the disclosure keeps its hairline, the plate keeps its
+     edge, and every fact is words. `break-inside: avoid` stops a
+     recommendation being split across two sheets — and, specifically, stops a
+     disclosure printing at the foot of one page with the link it belongs to
+     on the next, which is the paper version of putting it after the link.
+
+     The lift is removed so a printed card sits on its own baseline. Same
+     (0,1,0) specificity as the screen rules, later in source, so they win —
+     never !important.
+     ========================================================================== */
+
+  @media print {
+    .blocks-product-card__body {
+      break-inside: avoid;
+      translate: none;
+    }
+  }
+}

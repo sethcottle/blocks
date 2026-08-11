@@ -142,6 +142,30 @@ const components = [
     description:
       "Three hardening components for what a markdown pipeline emits — tables and code blocks become named scroll regions whose tab stop exists only while there is something to scroll, and links stop opening new tabs without saying so.",
   },
+  {
+    href: "/call-to-action/",
+    name: "Call to action",
+    description:
+      "An in-article action card — a heading, an optional badge, one sentence, and exactly one control. The card is never the control, an action that leaves the site says so in text before it is taken, and the heading level is the page's choice. Zero JavaScript.",
+  },
+  {
+    href: "/product-card/",
+    name: "Product card",
+    description:
+      "A single product recommendation inside an article, where the affiliate/sponsored/gifted disclosure is a build guard — a marked card with no disclosure refuses to build, and the disclosure always precedes the link in reading order and is programmatically associated with it. One link per card, no whole-card link, no network calls.",
+  },
+  {
+    href: "/product-shelf/",
+    name: "Product shelf",
+    description:
+      "A row of product recommendations on a native horizontal scroller — one tab stop named by the shelf's own heading, arrow keys from the platform, Home and End from the runtime, and the tab stop removed again when the cards fit. Never advances on its own; no wheel hijack, ever.",
+  },
+  {
+    href: "/subscribe/",
+    name: "Subscribe",
+    description:
+      "The in-article offer in three shapes — newsletter, subscribe-to-unlock, and get-the-report. A real form that posts to your endpoint with JavaScript disabled; gated content that is genuinely absent from the DOM rather than hidden in it; no third-party script, widget, or pixel in any variant.",
+  },
 ];
 ---
 

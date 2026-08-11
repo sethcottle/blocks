@@ -1,0 +1,301 @@
+---
+/*
+  Call to action demo — exercises:
+
+  - the canonical card: badge, heading, one sentence, one control
+  - the offsite disclosure: the destination host inside the control, visible
+    to everyone and therefore in the accessible name
+  - destination="off": the other honest state, where nobody gets the host
+  - an on-site (root-relative) action, which has no destination to disclose
+  - the in-article placement: a card sitting inside a real run of prose, which
+    is where this component is meant to live and the only honest way to see
+    what it costs a reader who is not interested in it
+  - the submit variant: a real <form action method> with hidden fields, which
+    submits with JavaScript disabled exactly as it does with it
+  - a GET handoff, where the query is built by the platform from `fields`
+  - a new tab, announced, with rel="noopener noreferrer"
+  - heading levels as a prop, so the cards sit under this page's outline
+  - a translated strings surface
+
+  What this page deliberately does NOT do: wrap a card in a link, put a second
+  control inside one, pass a sentence as a badge, empty the new-tab
+  announcement, or ask for a destination mode that shows the host to some
+  readers only. All are build errors by design.
+
+  THE THING TO CHECK on this page is the accessibility tree: every card is a
+  heading, a paragraph, and ONE control whose name is short — "Read the
+  migration guide (example.com)". A whole-card link would name it with every
+  word in the card, which is the defect this component was written around.
+*/
+
+import CallToAction from "../../../../registry/src/astro/call-to-action/CallToAction.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Call to action"
+  lede="An in-article action card: a heading, an optional badge, one sentence, and exactly one control. The card is never the control. Zero JavaScript; the link navigates and the form posts in the served HTML."
+>
+  <section class="demo-section" aria-labelledby="canonical-heading">
+    <h2 id="canonical-heading">The card</h2>
+    <p class="demo-note">
+      A badge, a heading, one sentence, one action. Tab through it: there is exactly one stop, and
+      it is on the control — not on the card, not on the heading. Selecting the sentence with a
+      pointer works, because the sentence is text rather than the inside of a link.
+    </p>
+
+    <CallToAction
+      badge="Free"
+      heading="Move a site onto the kit"
+      description="The migration guide walks through swapping one component at a time, starting with the ones that already pass."
+      action={{
+        as: "link",
+        label: "Read the migration guide",
+        to: "https://example.com/docs/migration",
+      }}
+    />
+
+    <p class="demo-note">
+      <strong>The thing to check here</strong> is the control's accessible name: “Read the
+      migration guide (example.com)”. The host is visible text inside the control, so everyone
+      gets it — and because it is inside the control it joins the name rather than being narrated
+      only to sighted readers. The badge is <em>not</em> in that name: it is document text above
+      the heading, which is also why a reader moving by heading skips it, and why the build
+      refuses a badge that carries a fact the sentence does not.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="onsite-heading">
+    <h2 id="onsite-heading">On-site actions say nothing about where they go</h2>
+    <p class="demo-note">
+      A root-relative action goes nowhere the reader is not already, so there is no destination to
+      disclose and the component renders none. No badge here either — the ordinary case.
+    </p>
+
+    <CallToAction
+      heading="See what shipped in wave three"
+      description="Eight structure and navigation components, each with its own doc page and build guards."
+      action={{ as: "link", label: "Open the changelog", to: "/changelog/" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="off-heading">
+    <h2 id="off-heading">destination="off" — for nobody, not for some</h2>
+    <p class="demo-note">
+      The other honest state. Use it when the label already names the destination, exactly as
+      link-list's <code>host="off"</code> does. There is deliberately no third mode that renders
+      the host for sighted readers and hides it from assistive technology.
+    </p>
+
+    <CallToAction
+      badge="Open source"
+      heading="Read the source"
+      description="Every component in the kit is a few hundred lines of Astro, CSS, and a guard file you can read in one sitting."
+      destination="off"
+      action={{ as: "link", label: "Browse the repository on GitHub", to: "https://github.com/example/blocks" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="new-tab-heading">
+    <h2 id="new-tab-heading">A new tab announces itself</h2>
+    <p class="demo-note">
+      Off by default (WCAG G200 — a new tab silently disables the back button). When it is on, the
+      announcement is visually hidden document text inside the control and
+      <code>rel="noopener noreferrer"</code> is emitted with no way to drop it. The control's name
+      here is “Open the live status page (status.example.com) (opens in a new tab)”.
+    </p>
+
+    <CallToAction
+      heading="Check whether it is us or you"
+      description="The status page reports every region separately and updates within a minute of an incident opening."
+      action={{
+        as: "link",
+        label: "Open the live status page",
+        to: "https://status.example.com/",
+        newTab: true,
+      }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="inline-heading">
+    <h2 id="inline-heading">In the middle of an article</h2>
+    <p class="demo-note">
+      The placement the component is actually for, shown honestly: a run of prose with the card
+      dropped into it, at the point in the argument where the offer makes sense. Read from the
+      top of this section with a screen reader or with the Tab key and check what the card costs
+      the reader who did not want it — one heading in the outline, one paragraph, one tab stop,
+      and then the article carries on.
+    </p>
+
+    <p>
+      A page that needs JavaScript to be readable has two failure modes, and only one of them
+      involves a reader turning scripts off. The other is the bundle that arrives late, the
+      request that fails on a train, the extension that blocks a hostname, the parse error in an
+      unrelated file. Each of those produces the same document: markup that was written as an
+      instruction to a script that never ran.
+    </p>
+
+    <p>
+      That is why the kit's rule is about the HTML rather than about the reader. The served
+      document has to be the whole component — a tab set as a run of headed sections, a
+      disclosure as a native <code>&lt;details&gt;</code>, a subscribe box as a form with an
+      action. Enhancement is then free to be ambitious, because the worst case it can produce is
+      the document the server already sent.
+    </p>
+
+    <CallToAction
+      badge="Free"
+      heading="Audit one page for served completeness"
+      description="Disable JavaScript, reload, and write down every element that stopped making sense — the list is usually shorter than it feels and always more specific than a policy."
+      action={{ as: "link", label: "Open the checklist", to: "/" }}
+    />
+
+    <p>
+      The checklist above is a link to this playground's front page, not to a vendor: every
+      action on this page points at an example host or a path on this site, because the kit ships
+      no destination of its own. The card is inert until a consumer points it somewhere.
+    </p>
+
+    <p>
+      Working through it once per template is usually enough. The patterns that fail are
+      repetitive — content revealed by a class the script adds, controls whose labels are written
+      by the script that binds them, images whose dimensions arrive with a layout pass — and once
+      a template is clean, the next one starts clean.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="submit-heading">
+    <h2 id="submit-heading">The submit variant: a real form</h2>
+    <p class="demo-note">
+      When the action starts something in your own flow rather than taking the reader somewhere,
+      it is a <code>&lt;form action method&gt;</code> with a real submit button inside it. Hidden
+      fields ride along as <code>&lt;input type="hidden"&gt;</code>. Disable JavaScript and it
+      still submits — the kit ships no handler, no fetch, and no third-party script, and knows
+      nothing about what is at the other end.
+    </p>
+
+    <p class="demo-note">
+      Both forms on this page point at a path on <em>this</em> site that does not exist, so
+      pressing either one 404s here. That is deliberate: a demo button that fired a real
+      cross-origin request would be the kit contacting somebody on a reader's behalf, which is
+      the one thing the components in this wave never do. The links elsewhere on the page do
+      point offsite, because a link that leaves the site is exactly what the destination
+      disclosure exists to announce — and a link contacts nobody until it is followed.
+    </p>
+
+    <CallToAction
+      badge="Beta"
+      heading="Put your name down for the beta"
+      description="One POST to your own endpoint; the kit contributes the markup and nothing else."
+      action={{
+        as: "submit",
+        label: "Request an invite",
+        to: "/api/beta",
+        method: "post",
+        fields: { plan: "beta", source: "docs-cta" },
+      }}
+    />
+
+    <p class="demo-note">
+      View source on the card above: the form is a plain
+      <code>&lt;form action="…" method="post"&gt;</code> with two hidden inputs and one button.
+      Nothing is gated on <code>data-blocks-ready</code> because nothing enhances.
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="get-heading">
+    <h2 id="get-heading">A GET handoff</h2>
+    <p class="demo-note">
+      GET is for a handoff that only reads — a search, a lookup, a prefilled form somewhere else.
+      The query is built by the platform from <code>fields</code>, which is why a query string
+      written into <code>to</code> is a build error: a GET submission replaces it.
+    </p>
+
+    <CallToAction
+      heading="Search the archive"
+      description="The full text of every issue since 2019, including the ones that never made it to print."
+      action={{
+        as: "submit",
+        label: "Open the archive search",
+        to: "/search",
+        method: "get",
+        fields: { collection: "archive" },
+      }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="level-heading">
+    <h2 id="level-heading">The level is the page's choice</h2>
+    <p class="demo-note">
+      Every card on this page renders an <code>h3</code> by default, one step below these
+      <code>h2</code> section headings. Pass <code>level</code> to move it. A card that hard-coded
+      its own level would put a hole in whatever outline it landed in.
+    </p>
+
+    <CallToAction
+      level={3}
+      badge="Docs"
+      heading="An h3, chosen by this page"
+      description="Check the heading outline in a screen reader or an outline extension: this card sits under the section above it, not beside it."
+      action={{ as: "link", label: "Read the conventions", to: "/conventions/" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="strings-heading">
+    <h2 id="strings-heading">Every word this component writes is overridable</h2>
+    <p class="demo-note">
+      Two strings: the destination template, which carries a <code>{"{host}"}</code> placeholder so
+      a translator chooses the word order, and the new-tab announcement. Emptying either where it
+      would have been rendered is a build error.
+    </p>
+
+    {/* The lang goes on a wrapper, not on the component: a skin's props are
+        its own API, and a language is a property of the text, not of the card. */}
+    <div lang="fr">
+      <CallToAction
+        badge="Nouveau"
+        heading="Lire le guide de migration"
+        description="Le guide explique comment remplacer un composant à la fois, en commençant par ceux qui passent déjà."
+        strings={{ destination: "sur {host}", newTab: " (s’ouvre dans un nouvel onglet)" }}
+        action={{
+          as: "link",
+          label: "Ouvrir le guide",
+          to: "https://example.com/fr/docs/migration",
+          newTab: true,
+        }}
+      />
+    </div>
+  </section>
+</Demo>
+
+<style>
+  /*
+    THE APP FIXING ITS OWN LINK POLICY — and a live demonstration of the note
+    in docs/components/call-to-action.md § Theming.
+
+    Demo.astro ships `main a { color: inherit; text-decoration: underline }`
+    as page-level chrome. That rule is UNLAYERED, and unlayered declarations
+    beat every rule in @layer blocks.components no matter how specific
+    (DECISIONS entry 3 — that is the point of the layer contract). Applied to
+    this component it repaints the action's ink to the prose ink over the
+    accent fill, which throws away the 8.08:1 / 8.19:1 pair the component
+    measured, and underlines the label at rest so the hover state has nothing
+    left to say.
+
+    So the app excludes the kit's control from its own link policy, which is
+    exactly what the doc tells a consumer to do. The WHOLE selector is
+    :global() — Astro appends this page's scope attribute to every part of a
+    selector that is not globalised, and neither <main> (the layout's) nor the
+    control (the component's) carries it, so a half-globalised selector
+    matches nothing at all.
+  */
+  :global(main .blocks-call-to-action__action) {
+    color: var(--blocks-call-to-action-action-ink, var(--blocks-accent-on));
+    text-decoration-line: none;
+  }
+
+  :global(main .blocks-call-to-action__action:hover .blocks-call-to-action__label),
+  :global(main .blocks-call-to-action__action:focus-visible .blocks-call-to-action__label) {
+    text-decoration-line: underline;
+  }
+</style>

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "call-to-action",
+  "type": "registry:component",
+  "title": "Call to action",
+  "description": "An in-article action card — a heading, an optional badge, one sentence of description, and exactly ONE action. The whole-card-link antipattern is banned structurally: the root is a <div>, the heading and the sentence are string props rather than slots, and the action is the only element in the subtree that can hold an href or a submit, so the card contains exactly one focusable element by construction and a screen reader meets a short control name instead of every word in the card concatenated into one unusable string (the defect the source site's GearCard audit measured). The action is a link (a real <a href>) or a submit (a real <form action method> with a <button type=\"submit\"> and hidden inputs) — never a scripted button, because a control that does nothing in a document served without scripts is a name that outlives its behaviour. An action that leaves the site says so in text before it is taken: the destination host is derived from the URL and rendered INSIDE the control as visible text, so it joins the accessible name — shown to everyone (destination=\"show\") or to nobody (destination=\"off\"), never to sighted readers only, and a third mode is a build error. The badge is real document text whose meaning is the word, its position, and the pill's shape — never colour — and the guards refuse the shapes that turn it into a fact's only home (empty, over 32 graphemes, or a sentence — in any script, via the Unicode Sentence_Terminal property rather than an ASCII .!? list). Heading level is a prop guarded to 2–6, so a card never dictates the page outline. New tabs are opt-in and off by default (WCAG G200); when on, the visually hidden announcement (G201) and rel=\"noopener noreferrer\" are build-enforced. The control is 48.5px tall by stated arithmetic. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready, and no network request of any kind — the card is inert until a consumer points it at their own destination.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/call-to-action/CallToAction.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/call-to-action/CallToAction.astro"
+    },
+    {
+      "path": "registry/src/astro/call-to-action/call-to-action.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/call-to-action/call-to-action.css"
+    },
+    {
+      "path": "registry/src/astro/call-to-action/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/call-to-action/guards.ts"
+    }
+  ],
+  "docs": "CallToAction has no behavior module — the @blocks-md/core dependency is for its stylesheets: call-to-action.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML. Pick the action by what happens next: as: \"link\" when the reader goes somewhere, as: \"submit\" when the request itself is the point (it renders a real form to YOUR endpoint, with fields rendered as hidden inputs, and works with JavaScript disabled — intercept its submit event if you want it async). A query string in `to` on a GET submit is a build error, because the HTML form submission algorithm replaces that query with the form data: put those pairs in `fields`. level defaults to 3 and is the page's choice, not the card's. destination defaults to \"show\" and renders the derived host inside the control where it joins the accessible name; \"off\" renders it for nobody; there is no mode that shows it to some readers and hides it from others. The two strings — destination (\"({host})\", placeholder required) and newTab (\" (opens in a new tab)\") — are overridable and merged one key at a time so an explicit-undefined cannot clobber a default. WATCH FOR THIS: the kit's CSS is layered, so an UNLAYERED site-wide link policy such as `main a { color: inherit; text-decoration: underline }` beats it and repaints the control's measured 8.08:1/8.19:1 fill pair — exclude the control (`main a:not(.blocks-call-to-action__action)`) or move your link policy into a layer declared before blocks'. If your project lets authors hand-write card HTML in plain markdown, call assertCallToActionMarkup(body, file) from guards.ts in your content loader so a whole-card link, a card with two controls or none, a fake heading, a missing sentence, an empty badge, a submit button with no form, a destination host that disagrees with the action's URL, or a new tab with no announcement or no rel=\"noopener\" fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favour of <CallToAction>. The canonical copy blocks, the component-local token table, the target-size arithmetic, and the anti-patterns live in docs/components/call-to-action.md."
+}

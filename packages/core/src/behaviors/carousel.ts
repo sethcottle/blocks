@@ -126,6 +126,7 @@
   visible delay on every press.
 */
 
+import { overflowState, revealInline } from "./scroll-region";
 import { prefersReducedMotion, windowRegistry } from "./shared";
 
 const TAG_NAME = "blocks-carousel";
@@ -291,88 +292,16 @@ function nextId(suffix: string): string {
 }
 
 /* ==========================================================================
-   SHARED STRIP ARITHMETIC — one implementation for the thumbnail viewport
-   and the filmstrip stage, so the two scrollers cannot drift apart.
+   SHARED STRIP ARITHMETIC — `overflowState` and `revealInline` are imported
+   from ./scroll-region, which is the kit's ONE implementation of both. They
+   were this file's, and they moved when prose and product-shelf turned out
+   to need the identical arithmetic: two copies of a fractional-pixel
+   comparison in one kit drift, and the copy that is wrong is invisible (an
+   edge fade painted over a strip with nothing left to reveal). The reasoning
+   for every term — the one-pixel slack, the RTL `Math.abs`, Chromium's
+   inline-axis reveal quirk, and this file's own end-snap correction over the
+   gear shelf's version — travelled with them and lives in that file's header.
    ========================================================================== */
-
-/**
- * How far a scroller can move and where it is, in START-DISTANCE space.
- *
- * `Math.abs` is the RTL accommodation: in a right-to-left scroller,
- * `scrollLeft` runs from 0 (at the inline start, the right edge) to
- * negative `room`, so the absolute value is the distance from the inline
- * start in both directions. One pixel of slack at each end: fractional
- * scroll positions are normal at fractional device pixel ratios, and an
- * exact comparison leaves a fade showing over a strip that has nothing
- * left to reveal.
- */
-function overflowState(viewport: HTMLElement): {
-  room: number;
-  scrollable: boolean;
-  atStart: boolean;
-  atEnd: boolean;
-} {
-  const room = viewport.scrollWidth - viewport.clientWidth;
-  const fromStart = Math.abs(viewport.scrollLeft);
-  return {
-    room,
-    scrollable: room > 1,
-    atStart: fromStart <= 1,
-    atEnd: fromStart >= room - 1,
-  };
-}
-
-/**
- * THE INLINE REVEAL, carried from the source with the reason it has to
- * exist: on the inline axis Chromium reveals an element only when it is
- * ENTIRELY out of view and treats one with any sliver showing as already
- * visible — and a sliver is exactly what a fractional per-view puts at an
- * edge. The block axis is not like this, so only the inline axis is touched
- * and the browser's own vertical reveal is left alone.
- *
- * The padding is read from the computed style rather than restated, so this
- * and the edge fade stay on one number: whatever `scroll-padding-inline`
- * is, a focused item comes to rest clear of the fade by exactly that much.
- * `Math.min(over, short)` is the clamp for an item wider than the
- * scrollport; for any that fits, `over` is the smaller of the two and the
- * clamp does nothing.
- *
- * THE END SNAP is the source carousel's correction over the gear shelf's
- * version: reveal parks an item one `scroll-padding-inline` short of the
- * edge, so focusing the LAST one would leave that much scroll room unspent,
- * the overflow check would read the strip as having somewhere left to go,
- * and the end fade would stay lit over a strip with nothing more to show
- * (measured in the source: 39px of room, focus on the ninth of nine
- * thumbnails, scrollLeft 39 short of the end by exactly the padding).
- * Landing inside a padding's width of either end therefore goes the whole
- * way. All positions are handled through the signed scrollLeft with RTL's
- * negative range mapped explicitly, so the snap works in both directions.
- */
-function revealInline(viewport: HTMLElement, element: HTMLElement, smooth: boolean): void {
-  const pad = Number.parseFloat(getComputedStyle(viewport).scrollPaddingInline) || 0;
-  const port = viewport.getBoundingClientRect();
-  const box = element.getBoundingClientRect();
-
-  const short = box.left - (port.left + pad);
-  const over = box.right - (port.right - pad);
-  const delta = short < 0 ? short : over > 0 ? Math.min(over, short) : 0;
-
-  if (!delta) return;
-
-  const room = viewport.scrollWidth - viewport.clientWidth;
-  const rtl = getComputedStyle(viewport).direction === "rtl";
-  const lower = rtl ? -room : 0;
-  const wanted = Math.max(lower, Math.min(viewport.scrollLeft + delta, lower + room));
-  const fromStart = Math.abs(wanted);
-  const target = fromStart <= pad ? 0 : fromStart >= room - pad ? (rtl ? -room : room) : wanted;
-
-  viewport.scrollTo({
-    left: target,
-    /* A LIVE media-query read at the moment of scrolling, never a cached
-       boolean (conventions §3). */
-    behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
-  });
-}
 
 /* ==========================================================================
    THE ELEMENT
@@ -389,9 +318,7 @@ function revealInline(viewport: HTMLElement, element: HTMLElement, smooth: boole
   strings helpers in frontmatter.
 */
 const BaseElement: typeof HTMLElement =
-  typeof HTMLElement === "undefined"
-    ? (class {} as unknown as typeof HTMLElement)
-    : HTMLElement;
+  typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
 /** An attribute this behaviour minted, so teardown removes only its own. */
 interface MintedAttribute {
@@ -1108,9 +1035,7 @@ export class BlocksCarousel extends BaseElement {
     stage.addEventListener(
       "focusin",
       (event) => {
-        const slide = (event.target as HTMLElement).closest<HTMLElement>(
-          ".blocks-carousel__slide",
-        );
+        const slide = (event.target as HTMLElement).closest<HTMLElement>(".blocks-carousel__slide");
         if (slide) revealInline(stage, slide, true);
       },
       { signal },

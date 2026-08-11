@@ -1,0 +1,613 @@
+---
+/*
+  blocks — subscribe, Astro skin: the in-article offer, in three shapes.
+
+  `newsletter` is a plain subscribe box. `unlock` gates the rest of an
+  article behind one. `download` trades an address for a file. All three are
+  the same form; what differs is what the reader is being offered and where
+  the answer comes from.
+
+  WHAT THIS COMPONENT IS, AND THE FOUR THINGS IT IS NOT. It ships the
+  presentation, the accessibility contract, and the honesty contract. It
+  ships no backend, no analytics call, no identity flow, no payment step, no
+  third-party script, and no tracking pixel. There is exactly one network
+  request anywhere in this component and it goes to the `action` YOU wrote,
+  carrying the fields YOU declared. Until you point it somewhere, it is
+  inert.
+
+  THE FIVE DECISIONS WORTH READING BEFORE CHANGING ANYTHING:
+
+  1. IT WORKS WITH JAVASCRIPT OFF, AND THAT IS THE ARCHITECTURE RATHER THAN
+     A FALLBACK. What ships is a real <form action method="post"> with a real
+     <label>, a real type="email" control with `required`, and a real submit
+     button. With no script the browser validates the field itself, posts the
+     form itself, and renders whatever the endpoint answers — the complete
+     flow, start to finish, with nothing missing. The runtime's `novalidate`
+     is set at ENHANCE time and never served, precisely so that suppressing
+     the platform's validation can never outlive the arrival of the
+     replacement (conventions §1.2).
+
+  2. GATING IS HONEST: THE GATED CONTENT IS ABSENT, NOT HIDDEN. `unlocked` is
+     the SERVER's answer, and the default slot is rendered only when it is
+     true. With `unlocked={false}` the withheld text is not in the HTML at
+     all — not behind a CSS class, not behind `hidden`, not in a
+     `<template>`. That is the only version of this pattern the kit will
+     ship. Visually hidden gated text is bypassable with the reader's own
+     devtools, it is readable by anything that does not run CSS, and it hands
+     search engines a document that differs from the one a reader is allowed
+     to see. The consumer owns the server-side half: an endpoint that sets a
+     session cookie, and a page that computes `unlocked` from it.
+
+     Note what happens when unlocked is true: this component renders NOTHING
+     but the content — no wrapper, no leftover card, no "you are subscribed"
+     furniture. The gate that is open is not a thing on the page.
+
+  3. THE HONEYPOT IS UNREPRESENTABLE HERE, deliberately. There is no
+     arbitrary-field API: the only visible controls are the email field and
+     the optional consent checkbox, and `hiddenFields` emits
+     `<input type="hidden">` and nothing else. A type=hidden input is not
+     focusable, is not in the accessibility tree, and is not autofilled — it
+     is the platform's own hidden field and the right channel for a
+     server-issued token or a list id. The CSS-hidden text input a classic
+     honeypot uses is the opposite of that: screen readers reach it, focus
+     it, and read its label; password managers fill it; and the readers it
+     catches are disproportionately the ones using assistive technology,
+     which the site owner never learns because the rejection happens
+     server-side. On the hand-written markup path, where no component is
+     there to constrain the author, guards.ts refuses the shape explicitly.
+
+  4. ERRORS ARE INLINE, ASSOCIATED, AND NEVER A DISABLED BUTTON. Each field
+     points at its own message box with `aria-describedby`; the runtime fills
+     the box, sets `aria-invalid`, and moves focus to the first offender, so
+     the message is read as that field's description rather than flashed in a
+     bubble that vanishes on scroll. The submit button is never disabled: it
+     keeps its name and its tab stop in every state, because a greyed-out
+     button tells a reader nothing about what to fix.
+
+  5. THERE IS NO `placeholder` PROP. Not "there is one and you should not use
+     it" — there is none. A placeholder is not a label: it disappears the
+     moment the reader types, so it fails at the exact moment someone is
+     checking what they entered; it fails low-vision readers on contrast; and
+     it is not a reliable accessible name across engines. The label is a real
+     <label for>.
+
+  SERVED-COMPLETE. A reader with JavaScript disabled gets: the heading, the
+  description, the offer's terms, a labelled email field with the browser's
+  own validation, the consent checkbox, the fineprint, and a submit button
+  that posts to the endpoint. The status region is present and empty — it is
+  the live region enhancement writes into, and an empty one announces
+  nothing. Nothing is hidden that a script has to reveal, and the only
+  element the runtime unhides is a message box whose text it also writes.
+
+  BOTH FORMATS. `.astro`/`.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors
+  hand-write the identical markup and guards.ts refuses one that has lost a
+  part. See docs/components/subscribe.md for the copy blocks.
+*/
+
+import {
+  mergeSubscribeStrings,
+  type SubscribeStrings,
+  subscribeVariantStrings,
+} from "@blocks-md/core/behaviors/subscribe";
+
+import {
+  assertSubscribe,
+  defaultSubmitMode,
+  type SubscribeConsent,
+  type SubscribeHiddenField,
+  type SubscribeSubmitMode,
+  type SubscribeVariant,
+} from "./guards";
+
+import "./subscribe.css";
+
+export type {
+  SubscribeConsent,
+  SubscribeHiddenField,
+  SubscribeStrings,
+  SubscribeSubmitMode,
+  SubscribeVariant,
+};
+
+interface Props {
+  /** Which offer this is. See the header. */
+  variant?: SubscribeVariant;
+  /**
+   * The block's heading, and with a gated variant the only thing telling a
+   * reader what is behind the gate. Required.
+   */
+  title: string;
+  /** One sentence under the heading. Document text, not a strings key —
+      it is this instance's content, like a figure's caption. */
+  description?: string;
+  /**
+   * What the reader gets for their address, in words: "PDF, 2.4 MB, 18
+   * pages". Required for `variant="download"` — a download offer that will
+   * not say what it is offering does not build.
+   */
+  meta?: string;
+  /**
+   * The heading level. Default 2. A card must not dictate the page outline,
+   * so this matches the section the block actually sits in. Level 1 is
+   * refused.
+   */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
+  /**
+   * Where the form POSTs. Required, and it is the whole reason this works
+   * with JavaScript disabled. The kit never ships an endpoint and never
+   * talks to a provider on your behalf.
+   */
+  action: string;
+  /** Always POST. Present so the refusal of GET is visible in the API; a
+      GET form would put the address in the query string. */
+  method?: "post";
+  /**
+   * How the enhanced submit behaves. `"async"` posts in the background and
+   * reports inline; `"navigate"` lets the browser submit exactly as it would
+   * with no script, and enhancement adds only the inline validation.
+   * Defaults to async for `newsletter` and navigate for the other two —
+   * `unlock` cannot be async at all (guards.ts explains why).
+   */
+  submit?: SubscribeSubmitMode;
+  /**
+   * The name a submit callback was registered under with
+   * `registerSubscribeHandler()`. An enhancement over `action`, never a
+   * replacement: if the handler is missing at submit time the request goes
+   * to the action anyway.
+   */
+  handler?: string;
+  /** Whether a consent checkbox is rendered, and whether it blocks submit. */
+  consent?: SubscribeConsent;
+  /** The email field's `name`. Default `"email"`. */
+  emailName?: string;
+  /** The consent checkbox's `name`. Default `"consent"`. */
+  consentName?: string;
+  /** `<input type="hidden">` fields your endpoint needs: list ids, tags, a
+      server-issued token. The only field API there is — see decision 3. */
+  hiddenFields?: SubscribeHiddenField[];
+  /**
+   * THE SERVER'S ANSWER to "has this reader already subscribed?". When true,
+   * this component renders the gated content and nothing else. When false,
+   * the gated content is not in the HTML at all. Only meaningful for
+   * `variant="unlock"`.
+   */
+  unlocked?: boolean;
+  /** Seeds the ids wiring label, hint, and message to the field. Generated
+      when omitted. */
+  id?: string;
+  /** Overrides for the component's own text (conventions §6). */
+  strings?: Partial<SubscribeStrings>;
+  class?: string;
+}
+
+const {
+  variant = "newsletter",
+  title,
+  description,
+  meta,
+  headingLevel = 2,
+  action,
+  method = "post",
+  submit,
+  handler,
+  consent = "off",
+  emailName = "email",
+  consentName = "consent",
+  hiddenFields,
+  unlocked = false,
+  id,
+  strings: stringOverrides,
+  class: className,
+}: Props = Astro.props;
+
+/* Defaults per variant layer UNDER the author's overrides, and the merge is
+   one key at a time rather than a spread: an explicit-undefined override —
+   which Partial<SubscribeStrings> permits, and which a template forwarding an
+   optional prop produces naturally — would otherwise clobber a default and
+   render a submit button with no text (DECISIONS entry 11). */
+const variantDefaults =
+  variant in subscribeVariantStrings ? subscribeVariantStrings[variant] : undefined;
+const text = mergeSubscribeStrings(variantDefaults, stringOverrides);
+
+const submitMode: SubscribeSubmitMode = submit ?? defaultSubmitMode(variant);
+
+/* Astro.slots.has is the only way to know whether children were passed, and
+   the gate's honesty depends on that answer: an unlock block with nothing to
+   gate, or a newsletter block whose children would be dropped on the floor,
+   both refuse to build. */
+const hasContent = Astro.slots.has("default");
+
+/* Prop shapes fail here, at the file that set them (conventions §8). */
+assertSubscribe({
+  variant,
+  title,
+  headingLevel,
+  action,
+  method,
+  submitMode,
+  handler,
+  consent,
+  emailName,
+  consentName,
+  hiddenFields,
+  meta,
+  unlocked,
+  id,
+  hasContent,
+  strings: text,
+});
+
+/* A lookup rather than a template string, so the value is a literal union and
+   the dynamic tag stays typed (the shape Tab.astro uses). */
+const HEADINGS = { 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
+const Heading = HEADINGS[headingLevel];
+
+const uid = id ?? `blocks-subscribe-${Math.random().toString(36).slice(2, 8)}`;
+const headingId = `${uid}-title`;
+const emailId = `${uid}-email`;
+const emailErrorId = `${uid}-email-error`;
+const hintId = `${uid}-hint`;
+const consentId = `${uid}-consent`;
+const consentErrorId = `${uid}-consent-error`;
+const fineprintId = `${uid}-fineprint`;
+
+const hint = text.emailHint.trim();
+const fineprint = text.fineprint.trim();
+const consentRequired = consent === "required";
+
+/*
+  Description order is reading order: the hint explains the field, the
+  message says what is wrong with it. The message box is served EMPTY and
+  `hidden`, so pointing at it costs a reader nothing until there is something
+  in it — and pointing at it from the start is what makes the message
+  announce when it arrives, rather than depending on a describedby added in
+  the same breath as the text.
+*/
+const emailDescribedBy = [hint ? hintId : null, emailErrorId].filter(Boolean).join(" ");
+
+/* Only the author's own overrides travel to the runtime; the defaults and the
+   variant layer are already in the bundle. Omitted entirely when there are
+   none, so the served attribute is not "{}" on every instance. */
+const stringsAttr =
+  stringOverrides === undefined || Object.keys(stringOverrides).length === 0
+    ? undefined
+    : JSON.stringify(stringOverrides);
+---
+
+{
+  /*
+    THE OPEN GATE IS NOT A THING ON THE PAGE. When the server says this
+    reader is in, the component is the content and nothing else — no
+    wrapper, no card, no confirmation furniture the article did not ask
+    for. And when it says they are not, the slot is not rendered, which is
+    what makes the withheld text genuinely absent from the HTML rather
+    than hidden in it.
+  */
+  unlocked ? (
+    <slot />
+  ) : (
+    <blocks-subscribe
+      class:list={["blocks-subscribe", `blocks-subscribe--${variant}`, className]}
+      data-blocks-part="subscribe"
+      variant={variant}
+      submit-mode={submitMode}
+      handler={handler}
+      strings={stringsAttr}
+    >
+      <Heading class="blocks-subscribe__title" data-blocks-part="subscribe-title" id={headingId}>
+        {title}
+      </Heading>
+
+      {description && (
+        <p class="blocks-subscribe__description" data-blocks-part="subscribe-description">
+          {description}
+        </p>
+      )}
+
+      {
+        /*
+          What the reader is being asked to trade an address for, in words.
+          Required for `download` (build guard) and allowed anywhere — an
+          offer that will not describe itself is the dishonest half of this
+          pattern.
+        */
+      }
+      {meta && (
+        <p class="blocks-subscribe__meta" data-blocks-part="subscribe-meta">
+          {meta}
+        </p>
+      )}
+
+      {
+        /*
+          A real form, with a real action and a real method, named by the
+          heading through aria-labelledby — document text, never an
+          aria-label (conventions §5). A named form is a form landmark, so
+          a reader can jump to it and past it.
+        */
+      }
+      <form
+        class="blocks-subscribe__form"
+        data-blocks-part="subscribe-form"
+        data-blocks-subscribe-form
+        action={action}
+        method={method}
+        aria-labelledby={headingId}
+      >
+        {
+          /*
+            The ONLY field API besides the two visible controls, and it emits
+            the platform's own hidden field: not focusable, not in the
+            accessibility tree, not autofilled. See decision 3 in the header
+            for why the CSS-hidden variety is unrepresentable here.
+          */
+        }
+        {(hiddenFields ?? []).map((field) => (
+          <input type="hidden" name={field.name} value={field.value} />
+        ))}
+
+        <div class="blocks-subscribe__field" data-blocks-part="subscribe-field">
+          <label class="blocks-subscribe__label" data-blocks-part="subscribe-label" for={emailId}>
+            {text.emailLabel}
+          </label>
+
+          {
+            /*
+              type="email" is not decoration: it is the @ keyboard on a
+              phone, the browser's own validation with no script running,
+              and the signal a password manager reads. autocomplete="email"
+              is WCAG 1.3.5 (Identify Input Purpose) — it lets the browser
+              fill the field for a reader who cannot type an address
+              reliably. `required` is served, so the platform's validation
+              is there before this component's is.
+
+              The two data-blocks-error-* attributes carry this field's OWN
+              messages as document data, which is what keeps the runtime
+              bundle free of English for them: a field with no attribute for
+              the failure it hit falls back to the browser's own localized
+              validationMessage, never to a string baked into the script.
+            */
+          }
+          <input
+            class="blocks-subscribe__input"
+            data-blocks-part="subscribe-input"
+            data-blocks-subscribe-field
+            data-blocks-error={emailErrorId}
+            data-blocks-error-missing={text.errorEmailMissing}
+            data-blocks-error-invalid={text.errorEmailInvalid}
+            id={emailId}
+            type="email"
+            name={emailName}
+            autocomplete="email"
+            inputmode="email"
+            spellcheck="false"
+            autocapitalize="none"
+            required
+            aria-describedby={emailDescribedBy}
+          />
+
+          {hint && (
+            <p class="blocks-subscribe__hint" data-blocks-part="subscribe-hint" id={hintId}>
+              {hint}
+            </p>
+          )}
+
+          {
+            /*
+              Served empty and `hidden`; the runtime writes the text and
+              unhides it. Referenced by the field from the start (see
+              emailDescribedBy) so the message is that field's description
+              the moment it exists. The mark is aria-hidden — the words are
+              the channel, the shape is the second one (WCAG 1.4.1), and
+              colour is only the third.
+            */
+          }
+          <p
+            class="blocks-subscribe__error"
+            data-blocks-part="subscribe-error"
+            data-blocks-subscribe-error
+            id={emailErrorId}
+            hidden
+          >
+            <span
+              class="blocks-subscribe__error-mark"
+              data-blocks-part="subscribe-error-mark"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+                focusable="false"
+              >
+                <path d="M8 2.2 14.6 13.4H1.4z" />
+                <path d="M8 6.4v3.2" stroke-linecap="round" />
+                <path d="M8 11.6h.01" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span
+              class="blocks-subscribe__error-text"
+              data-blocks-part="subscribe-error-text"
+              data-blocks-subscribe-error-text
+            />
+          </p>
+        </div>
+
+        {consent !== "off" && (
+          <div class="blocks-subscribe__consent" data-blocks-part="subscribe-consent">
+            <div
+              class="blocks-subscribe__consent-row"
+              data-blocks-part="subscribe-consent-row"
+            >
+              <input
+                class="blocks-subscribe__checkbox"
+                data-blocks-part="subscribe-checkbox"
+                data-blocks-subscribe-field
+                data-blocks-error={consentRequired ? consentErrorId : undefined}
+                data-blocks-error-missing={consentRequired ? text.errorConsentMissing : undefined}
+                id={consentId}
+                type="checkbox"
+                name={consentName}
+                value="yes"
+                required={consentRequired}
+                aria-describedby={consentRequired ? consentErrorId : undefined}
+              />
+              <label
+                class="blocks-subscribe__consent-label"
+                data-blocks-part="subscribe-consent-label"
+                for={consentId}
+              >
+                {text.consent}
+              </label>
+            </div>
+
+            {consentRequired && (
+              <p
+                class="blocks-subscribe__error"
+                data-blocks-part="subscribe-error"
+                data-blocks-subscribe-error
+                id={consentErrorId}
+                hidden
+              >
+                <span
+                  class="blocks-subscribe__error-mark"
+                  data-blocks-part="subscribe-error-mark"
+                  aria-hidden="true"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linejoin="round"
+                    focusable="false"
+                  >
+                    <path d="M8 2.2 14.6 13.4H1.4z" />
+                    <path d="M8 6.4v3.2" stroke-linecap="round" />
+                    <path d="M8 11.6h.01" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span
+                  class="blocks-subscribe__error-text"
+                  data-blocks-part="subscribe-error-text"
+                  data-blocks-subscribe-error-text
+                />
+              </p>
+            )}
+          </div>
+        )}
+
+        {
+          /*
+            The fineprint sits inside the form, before the button, and is the
+            SUBMIT control's description rather than the field's: it
+            qualifies what pressing the button does, so it is announced at
+            the moment of the decision instead of while the reader is still
+            typing. Visible document text either way.
+          */
+        }
+        {fineprint && (
+          <p
+            class="blocks-subscribe__fineprint"
+            data-blocks-part="subscribe-fineprint"
+            id={fineprintId}
+          >
+            {fineprint}
+          </p>
+        )}
+
+        {
+          /*
+            Never `disabled`. In flight the runtime sets aria-disabled, which
+            keeps the name and the tab stop; a disabled button is not an
+            error channel and a reader who pressed it with the keyboard would
+            lose focus to <body> as the announcement started.
+          */
+        }
+        <button
+          class="blocks-subscribe__submit"
+          data-blocks-part="subscribe-submit"
+          data-blocks-subscribe-submit
+          type="submit"
+          aria-describedby={fineprint ? fineprintId : undefined}
+        >
+          {text.submit}
+        </button>
+      </form>
+
+      {
+        /*
+          The live region, SERVED and empty (WCAG 4.1.3): a region minted at
+          the moment it first has something to say is one assistive
+          technology was not watching, and the announcement is lost. Polite —
+          every sentence it carries answers something the reader just did,
+          with focus already on the control they did it with.
+
+          Both marks ship; the stylesheet shows whichever the runtime's
+          data-blocks-state names, so no glyph is ever built from script and
+          nothing here needs innerHTML. Outside the form, so an aria-busy a
+          consumer sets on the form cannot silence it.
+        */
+      }
+      <p
+        class="blocks-subscribe__status"
+        data-blocks-part="subscribe-status"
+        data-blocks-subscribe-status
+        role="status"
+      >
+        <span
+          class="blocks-subscribe__status-mark"
+          data-blocks-part="subscribe-status-mark"
+          aria-hidden="true"
+        >
+          <svg
+            class="blocks-subscribe__mark--success"
+            data-blocks-part="subscribe-status-mark-success"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            focusable="false"
+          >
+            <path d="m3 8.4 3.4 3.4L13 4.8" />
+          </svg>
+          <svg
+            class="blocks-subscribe__mark--error"
+            data-blocks-part="subscribe-status-mark-error"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+            focusable="false"
+          >
+            <path d="M8 2.2 14.6 13.4H1.4z" />
+            <path d="M8 6.4v3.2" stroke-linecap="round" />
+            <path d="M8 11.6h.01" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span
+          class="blocks-subscribe__status-text"
+          data-blocks-part="subscribe-status-text"
+          data-blocks-subscribe-status-text
+        />
+      </p>
+    </blocks-subscribe>
+  )
+}
+
+<script>
+  /* Astro hoists and bundles this once per page however many subscribe boxes
+     render, and not at all on a page that renders none. Bare import: the
+     module's whole job at import time is the customElements.define side
+     effect, which is why @blocks-md/core lists it in `sideEffects`
+     (DECISIONS entry 9). Without that listing a bundler drops this import as
+     dead code and every box ships served-only — with no error anywhere,
+     because the served document is a working form. */
+  import "@blocks-md/core/behaviors/subscribe";
+</script>

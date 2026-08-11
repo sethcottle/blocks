@@ -1,0 +1,296 @@
+---
+/*
+  blocks — product shelf, Astro skin: a row of recommendations on a native
+  horizontal scroller, reachable by keyboard, honest about what it holds.
+
+  THE THREE THINGS THAT USUALLY KILL A SHELF, and what this does about each.
+
+  1. KEYBOARD. Most cards on a shelf are not links — a real gear page has more
+     products it cannot link to than products it can, and <ProductCard>
+     deliberately renders those with no anchor rather than a dead href. So
+     most shelves contain nothing focusable at all, and a scroll container
+     whose content can only be reached by dragging is a WCAG 2.1.1 failure.
+
+     The viewport itself is therefore the tab stop: one stop per shelf, and
+     from it the ARROW keys scroll natively, because that is what a focused
+     scroll container already does. Chrome and Firefox confer that on a
+     scroller with no focusable children by themselves; Safari does not, and
+     any shelf gains a focusable child the day a url is added — so declaring
+     it is what makes the behaviour the same everywhere and stable as the
+     content fills in.
+
+     BUT THE STOP IS CONDITIONAL, which is the first audited gap this port
+     closes. A shelf whose cards fit at the current width is a tab stop that
+     does nothing. A build cannot tell: whether the cards fit depends on the
+     reader's viewport, font size and zoom, all of which change while they
+     read. So the served HTML carries the SAFE SUPERSET — stop, role, name
+     and description, all present — and @blocks-md/core/behaviors/product-shelf
+     REMOVES them (never while the shelf holds focus) when there is nothing to
+     scroll. Enhancement that can only subtract cannot leave a reader worse
+     off than the document did (DECISIONS.md entry 16, prose's rule, reused
+     here through the same shared scroll-region class rather than a second
+     implementation of it).
+
+     AND THE REGION IS NAMED BY THE SHELF'S OWN HEADING, which is the second
+     audited gap. The source named the group with a page-level string and gave
+     it no operating hint at all, so a screen-reader user landing on it heard
+     a label and nothing about how to move it. Here `aria-labelledby` points
+     at the real <h2> above the cards and `aria-describedby` points at one
+     visually hidden sentence — and BOTH travel with the tab stop, applied and
+     removed in the same step, because a group that explains a stop which does
+     not exist is noise announced in front of the products.
+
+     The hint's SECOND sentence is the one enhancement adds rather than
+     subtracts, and it is added to a description rather than to a control:
+     Home and End are block-axis keys that a browser hands to the document on
+     an inline-axis scroller (pressing End on a focused shelf jumped to the
+     foot of the page), so they do not work until the runtime implements them.
+     The served sentence therefore promises only the arrow keys, which work
+     with no script at all, and the runtime appends "Home and End jump to its
+     ends." from the `data-blocks-scroll-keys` attribute — document text, so a
+     translator owns it — once it is true.
+
+  2. AFFORDANCE, in three layers, only one of which needs JavaScript.
+
+     - The peeking card. `--blocks-product-shelf-per-view` is fractional on
+       purpose, so whenever a shelf holds more than fits, part of the next
+       card is showing. Pure layout: correct before any script runs, cannot
+       get out of sync, and the only one of the three that is also true in a
+       screenshot.
+     - The scrollbar. Deliberately not hidden. It states how much more there
+       is and how far in you are, which nothing else here does, and it is a
+       drag target.
+     - The step buttons. Pointer only, because a desktop mouse usually has no
+       horizontal wheel, which makes them the only single-click way to move a
+       shelf. They stay out of the accessibility tree and out of the tab order
+       — every card they can reach is reachable without them, and adding them
+       would put two redundant stops on every shelf. `tabindex="-1"` beside
+       `aria-hidden` is not belt and braces, it is the rule: aria-hidden must
+       not contain anything tabbable. They are also really `disabled`, which
+       is safe precisely because they cannot hold focus (the kit uses
+       `aria-disabled` wherever a control CAN hold focus — carousel.ts carries
+       both kinds and the argument for each).
+
+  3. THE WHEEL. There is no wheel listener in this component or its behaviour
+     and there must never be one. A shelf that captures the wheel to scroll
+     itself sideways is a page a reader cannot scroll past. Horizontal input
+     is left entirely to the browser, which already handles trackpads,
+     shift+wheel and touch; `overscroll-behavior-inline: contain` keeps a
+     sideways fling inside the shelf instead of letting it chain out into a
+     browser back gesture. And nothing here ever advances on its own: no
+     timer, no autoplay, in any configuration (kit policy, WCAG 2.2.2).
+
+  A HEADING, NOT A LANDMARK. The source wrapped each shelf in a <section
+  aria-labelledby>, which makes every category a region. On a page with seven
+  shelves that is seven landmarks in front of the article's own two, so this
+  ships the real heading — which heading navigation reaches just as directly —
+  and puts `role="group"` where it is load bearing, on the tab stop. A
+  consumer who wants the landmark writes the <section> themselves; a consumer
+  who does not cannot be given one by accident.
+
+  THE SHELF DOES NOT DISCLOSE FOR ITS CARDS. Every disclosure lives on the
+  card it is about, before that card's link, associated with it — because the
+  reader has to be able to take in the disclosure and the link together, and a
+  single line at the top of a shelf is not where somebody arriving at the
+  fourth card is looking. There is deliberately no shelf-level `disclosure`
+  prop that could be mistaken for a substitute. See
+  docs/components/product-card.md.
+
+  SERVED-COMPLETE (conventions §1). With JavaScript blocked, failed, or still
+  in flight, this is a heading, a named and described focusable horizontal
+  scroller, and a list of real cards: every product reachable, by pointer and
+  by keyboard. The script adds Home/End, the inline focus reveal, two pointer
+  buttons, the edge fades — and the removal of a stop that had nothing to do.
+*/
+
+import {
+  assertProductShelf,
+  mergeProductShelfStrings,
+  nextProductShelfId,
+  type ProductShelfHeadingLevel,
+  type ProductShelfStrings,
+} from "./guards";
+
+import "./product-shelf.css";
+
+export type { ProductShelfHeadingLevel, ProductShelfStrings };
+
+interface Props {
+  /** The shelf's name, rendered visibly as a real heading. Required unless
+      `label` is passed; the two are the same element and cannot both be set. */
+  heading?: string;
+  /** The shelf's name for assistive technology only — the same heading
+      element, visually hidden. For a shelf the prose above already names. */
+  label?: string;
+  /** The heading element to render. A shelf must not dictate the page
+      outline, so this is yours. Default 2. */
+  headingLevel?: ProductShelfHeadingLevel;
+  /** Overrides for the component's own text (conventions §6). */
+  strings?: Partial<ProductShelfStrings>;
+  class?: string;
+}
+
+const {
+  heading,
+  label,
+  headingLevel = 2,
+  strings: stringOverrides,
+  class: className,
+}: Props = Astro.props;
+
+/* Merged one entry at a time, never spread: an explicit-undefined override
+   would otherwise clobber a default and describe the scroll region with
+   nothing at all (DECISIONS.md entry 11). */
+const text = mergeProductShelfStrings(stringOverrides);
+
+/* Prop shapes fail here, at the file that set them (conventions §8). */
+assertProductShelf({ heading, label, headingLevel, strings: text });
+
+/* Ids from the deterministic per-build sequence, so built HTML stays
+   byte-stable between builds (the figure component's nextFigureId device). */
+const uid = nextProductShelfId();
+const headingId = `${uid}-heading`;
+const hintId = `${uid}-hint`;
+
+/* One of the two exists — assertProductShelf has already refused the case
+   where neither does. */
+const name = heading ?? label ?? "";
+const Heading = `h${headingLevel}` as "h2";
+---
+
+{/*
+  A custom element rather than a <div data-…>, and in a kit that must survive
+  client-side routers that is a requirement rather than a preference
+  (conventions §5): a view-transition router swaps the document body, a
+  bundled module runs once per document, and connectedCallback is the only
+  re-init mechanism that cannot be forgotten. It is also what makes the
+  hand-written `.md` form honest — a post writes exactly what this renders.
+*/}
+<blocks-product-shelf
+  class:list={["blocks-product-shelf", className]}
+  data-blocks-part="product-shelf"
+>
+  <div class="blocks-product-shelf__head" data-blocks-part="product-shelf-head">
+    <Heading
+      id={headingId}
+      class:list={[
+        "blocks-product-shelf__heading",
+        label !== undefined && "blocks-visually-hidden",
+      ]}
+      data-blocks-part="product-shelf-heading"
+    >{name}</Heading>
+
+    {/*
+      Pointer-only, hidden from assistive technology, out of the tab order,
+      and `disabled` until the runtime says otherwise — so a reader whose
+      script never arrives is never shown a control that cannot do anything.
+      The stylesheet also keeps them invisible (by `visibility`, so the box is
+      reserved from first paint and nothing shifts) until the shelf is both
+      enhanced and genuinely scrollable.
+    */}
+    <div class="blocks-product-shelf__nav" data-blocks-part="product-shelf-nav" aria-hidden="true">
+      <button
+        class="blocks-product-shelf__step"
+        data-blocks-part="product-shelf-step"
+        type="button"
+        tabindex="-1"
+        disabled
+        data-blocks-shelf-step="-1"
+      >
+        <svg
+          class="blocks-product-shelf__caret"
+          data-blocks-part="product-shelf-caret"
+          viewBox="0 0 16 16"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M10 3 5 8l5 5" />
+        </svg>
+      </button>
+      <button
+        class="blocks-product-shelf__step"
+        data-blocks-part="product-shelf-step"
+        type="button"
+        tabindex="-1"
+        disabled
+        data-blocks-shelf-step="1"
+      >
+        <svg
+          class="blocks-product-shelf__caret"
+          data-blocks-part="product-shelf-caret"
+          viewBox="0 0 16 16"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m6 3 5 5-5 5" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  {/* The wrapper exists to hold the two edge fades, which have to be painted
+      OUTSIDE the scroll container so they do not travel with its content. */}
+  <div class="blocks-product-shelf__scroller" data-blocks-part="product-shelf-scroller">
+    <div
+      class="blocks-product-shelf__viewport"
+      data-blocks-part="product-shelf-viewport"
+      data-blocks-scroller
+      role="group"
+      tabindex="0"
+      aria-labelledby={headingId}
+      aria-describedby={hintId}
+    >
+      <ul
+        class="blocks-product-shelf__track"
+        data-blocks-part="product-shelf-track"
+        role="list"
+        data-blocks-shelf-track
+      >
+        <slot />
+      </ul>
+    </div>
+  </div>
+
+  {/*
+    The hint sits OUTSIDE the group on purpose: inside, a screen reader
+    reading the region's contents linearly would meet the operating
+    instructions again as if they were one of the products.
+
+    `data-blocks-scroll-hint` is the shared scroll-region contract — the hint
+    is put behind [hidden] in the same step that removes the tab stop, because
+    a visually hidden span is still read linearly and "the arrow keys scroll
+    it" is a false statement about a shelf that fits.
+    `data-blocks-scroll-keys` is the shelf's own: the sentence the runtime
+    appends once Home and End work.
+  */}
+  <span
+    id={hintId}
+    class="blocks-product-shelf__hint blocks-visually-hidden"
+    data-blocks-part="product-shelf-hint"
+    data-blocks-scroll-hint
+    data-blocks-scroll-keys={text.scrollKeys}
+  >{text.scrollHint}</span>
+</blocks-product-shelf>
+
+<script>
+  /* Astro hoists and bundles this once per page however many shelves render,
+     and not at all on a page that renders none. Pages that hand-write the
+     markup import the same module themselves. The behaviour lives in
+     versioned core rather than in this copied skin so accessibility fixes
+     reach every consumer as an npm update (conventions §7). */
+  import "@blocks-md/core/behaviors/product-shelf";
+</script>

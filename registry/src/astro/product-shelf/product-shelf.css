@@ -1,0 +1,489 @@
+/*
+  blocks — product shelf: a row of cards on a native horizontal scroller, and
+  the three affordances that say there is more of it.
+
+  WHAT IS GATED ON [data-blocks-ready] AND WHAT IS NOT, stated because the
+  distinction is the component's contract (conventions §1.2). The scroller,
+  the scrollbar, the peeking next card and the tab stop are all SERVED — they
+  work with no script at all, and the behaviour's only subtraction is the tab
+  stop on a shelf that fits. What is gated is the two pointer step buttons
+  (hidden until the runtime is attached AND the shelf is genuinely scrollable,
+  so a dead control is never drawn) and the two edge fades, which hang off
+  [data-overflow-start] / [data-overflow-end] — attributes that exist only
+  while the behaviour is attached, so they are ready-gated by construction.
+
+  NOTHING HERE BRANCHES ON REDUCED MOTION (conventions §3). Every transition
+  composes from --blocks-transition-quick, which tokens.css collapses to 0s;
+  there is no decorative transform to scale; and the smooth scrolling is a
+  scrollTo/scrollBy `behavior` the runtime picks from a LIVE matchMedia read,
+  never from a token.
+
+  Everything lives in @layer blocks.components and consumes --blocks-* tokens
+  only. Load-bearing colour tokens carry system-colour fallbacks so partial
+  token adoption degrades to legible rather than to invisible (conventions §2).
+
+  CONTRAST, computed with the WCAG 2.x relative-luminance formula against the
+  kit palette, for both themes, on --blocks-bg-ground:
+
+    heading            --blocks-ink on ground        17.43:1 · 16.93:1   AAA
+    step glyph         --blocks-ink-dim on ground     7.13:1 ·  7.69:1   AAA
+    step glyph, hover  --blocks-ink on raised        15.95:1 · 15.30:1   AAA
+    step border        --blocks-rule on ground        1.24:1 ·  1.31:1   furniture
+    step, disabled     composited at 0.35 opacity     1.74:1 ·  1.88:1   exempt
+
+  The disabled pair is recorded rather than estimated: 0.35 of #55555d over
+  #fbfbfa is #c1c1c3 (1.74:1), and 0.35 of #a1a1a6 over #0a0a0b is #3f3f41
+  (1.88:1). Inactive controls are exempt from the contrast minima (the WCAG
+  1.4.3 / 1.4.11 exceptions); forced colours carries the state as GrayText
+  instead, where opacity would not survive.
+
+  The step border carries no meaning — the caret is what identifies the
+  control, and it clears the 3:1 of WCAG 1.4.11 on its own.
+*/
+
+@layer blocks.components {
+  /* The custom element is an unknown element to CSS, which makes it inline by
+     default. Block, so the scroller inside it fills the flow. */
+  .blocks-product-shelf {
+    display: block;
+    margin-block: var(--blocks-product-shelf-margin-block, var(--blocks-space-12, 3rem));
+
+    /*
+      HOW MANY CARDS FIT ACROSS. FRACTIONAL ON PURPOSE, and it is the shelf's
+      primary "there is more" signal: at 2.35 across, part of the third card
+      is always visible whenever a shelf holds more than two, and never
+      visible when it does not. That is a layout fact rather than a rendered
+      hint, so it is right before any script runs, it cannot go stale, and it
+      is the only one of the three affordances that is also true in a
+      screenshot.
+
+      The defaults are tuned for a reading column rather than for a full-width
+      shell — a kit cannot know how wide its consumer's article is, and cards
+      that are 4.4-across in a 46rem column are unreadable. Raise it per shelf
+      if yours is wider.
+    */
+    --blocks-product-shelf-per-view: 1.35;
+    --blocks-product-shelf-gap: var(--blocks-space-4, 1rem);
+
+    /*
+      Ring room. Focus rings are drawn outside a card: base.css uses a 2px
+      outline at a 2px offset, so 4px, and the shelf clips its own overflow.
+      This much room is opened at each end of the TRACK (padding on the
+      content, which is always included in a scroll container's scrollable
+      area — padding-inline-end on the container itself is not reliably) and
+      on the viewport's block axis, so a card sitting hard against an edge
+      still has its ring drawn in full.
+
+      Deliberately NOT taken back with a negative margin on the scroller, as
+      the source did: that would let the shelf bleed past whatever contains it
+      and risk a horizontal page scroll (WCAG 1.4.10) in a column the kit
+      knows nothing about. The head is padded by the same amount instead, so
+      the heading still lines up with the first card.
+    */
+    --blocks-product-shelf-bleed: var(--blocks-space-2, 0.5rem);
+
+    /* The width of each edge fade, and the distance a focused card is kept
+       clear of one. Comfortably more than the 4px ring. */
+    --blocks-product-shelf-fade: var(--blocks-space-8, 2rem);
+  }
+
+  @media (min-width: 34rem) /* bp */ {
+    .blocks-product-shelf {
+      --blocks-product-shelf-per-view: 2.35;
+    }
+  }
+
+  @media (min-width: 64rem) /* bp */ {
+    .blocks-product-shelf {
+      --blocks-product-shelf-per-view: 3.4;
+    }
+  }
+
+  /* ==========================================================================
+     THE HEAD
+     ========================================================================== */
+
+  .blocks-product-shelf__head {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-3, 0.75rem);
+    /* Matches the track's own inline padding, so the heading's first letter
+       sits over the first card's leading edge rather than the ring room. */
+    padding-inline: var(--blocks-product-shelf-bleed);
+    margin-block-end: var(--blocks-space-4, 1rem);
+  }
+
+  /* The name is a heading at whatever level the author chose, so every UA
+     heading size and weight is overridden here: a level change must not
+     resize the shelf's title. */
+  .blocks-product-shelf__heading {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--blocks-ink, CanvasText);
+    font-family: inherit;
+    font-size: var(--blocks-fs-body, 0.9375rem);
+    font-weight: var(--blocks-weight-semibold, 600);
+    line-height: var(--blocks-lh-snug, 1.28);
+    letter-spacing: var(--blocks-tracking-tight);
+    text-wrap: pretty;
+  }
+
+  /* ==========================================================================
+     STEP BUTTONS
+
+     Pointer affordance only — see ProductShelf.astro for why they are out of
+     the tab order and out of the accessibility tree.
+
+     They appear only when BOTH things are true: the behaviour is attached,
+     and this shelf actually has somewhere to go. A shelf whose cards fit gets
+     no controls rather than two permanently dead ones, which is the same rule
+     the fades follow: never draw a control that cannot do anything. The
+     disabled state is then only ever the two ends of a shelf that genuinely
+     scrolls, which is information rather than furniture.
+
+     Hidden with `visibility` rather than `display`, so the box is reserved
+     from first paint and neither the script starting nor a resize that makes
+     a shelf scrollable shifts the heading beside it.
+
+     Target-size arithmetic (conventions §5): 2.25rem = 36px at a 16px root,
+     on both axes — exactly the kit's floor, scaling with the reader's font
+     size. (The source drew these at 32px against WCAG 2.5.8's 24px minimum.)
+     The 44px ideal is deliberately not chased: every card these can reach is
+     reachable without them, through the shelf's own tab stop.
+     ========================================================================== */
+
+  .blocks-product-shelf__nav {
+    display: flex;
+    flex: none;
+    gap: var(--blocks-space-1, 0.25rem);
+    visibility: hidden;
+
+    /*
+      PINS THE PAIR TO THE INLINE END WITHOUT DEPENDING ON THE HEADING BEING
+      IN FLOW. On a shelf named with `label` the heading carries
+      .blocks-visually-hidden, which is `position: absolute` — and per CSS
+      Flexbox §4.1 an absolutely positioned child of a flex container is not a
+      flex item at all. Its `flex: 1 1 auto` is therefore gone, this nav
+      becomes the only in-flow item, and without this margin it draws at the
+      inline START: two carets at the left edge of a shelf whose siblings on
+      the same page have them at the right.
+
+      An auto margin absorbs only the free space left AFTER flex-grow has run,
+      so on a shelf named with `heading` — where the heading takes all of it —
+      this resolves to zero and changes nothing. `justify-content` cannot do
+      the job: `space-between` puts a lone item at the start, which is the bug
+      it was meant to fix.
+    */
+    margin-inline-start: auto;
+  }
+
+  .blocks-product-shelf[data-blocks-ready][data-scrollable] .blocks-product-shelf__nav {
+    visibility: visible;
+  }
+
+  .blocks-product-shelf__step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: transparent;
+    color: var(--blocks-ink-dim, ButtonText);
+    cursor: pointer;
+    transition:
+      color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      background-color var(--blocks-transition-quick),
+      opacity var(--blocks-transition-quick);
+  }
+
+  .blocks-product-shelf__step:hover:not(:disabled) {
+    border-color: var(--blocks-rule-strong, ButtonBorder);
+    background-color: var(--blocks-bg-raised, ButtonFace);
+    color: var(--blocks-ink, ButtonText);
+  }
+
+  .blocks-product-shelf__step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /*
+    The glyphs point along the inline axis, and there are two of them rather
+    than one rotated one, so nothing here is a transform that reduced motion
+    would have an opinion about. In RTL the inline axis reverses and the
+    glyphs mirror with it — `scale` rather than `rotate` because a mirrored
+    chevron is still a chevron, and this is state rather than animation, so it
+    is deliberately NOT multiplied by --blocks-motion-scale (conventions §3's
+    stated exception: reduced motion removes travel, never state).
+  */
+  .blocks-product-shelf__caret:dir(rtl) {
+    scale: -1 1;
+  }
+
+  /* ==========================================================================
+     THE SCROLLER AND ITS EDGE FADES
+
+     A gradient overlay, not `mask-image`. A mask makes the card under it
+     transparent, so the last card and — worse — its focus ring are literally
+     erased at the edge the keyboard has just moved to. This paints the ground
+     colour OVER the card instead, and `scroll-padding-inline` on the viewport
+     guarantees the browser never parks a focused card underneath one, so
+     nothing the reader is looking at is ever the thing being faded.
+
+     Each fade appears only when there is genuinely something in that
+     direction, which the behaviour reports. That has a pleasant consequence
+     for the scrollbar underneath: a fade is only ever shown at an end the
+     thumb is NOT at, so the thumb is never tinted by one.
+
+     The fade colour is a knob, because it has to match whatever the shelf is
+     sitting ON — the kit's ground plane by default, and whatever a consumer
+     put behind it otherwise. A fade in the wrong colour is a smear, which is
+     why this is the one colour in the component a consumer is expected to
+     set.
+     ========================================================================== */
+
+  .blocks-product-shelf__scroller {
+    position: relative;
+  }
+
+  .blocks-product-shelf__scroller::before,
+  .blocks-product-shelf__scroller::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    inline-size: var(--blocks-product-shelf-fade);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--blocks-transition-quick);
+  }
+
+  .blocks-product-shelf__scroller::before {
+    inset-inline-start: 0;
+    background-image: linear-gradient(
+      to right,
+      var(--blocks-product-shelf-fade-color, var(--blocks-bg-ground, Canvas)),
+      transparent
+    );
+  }
+
+  .blocks-product-shelf__scroller::after {
+    inset-inline-end: 0;
+    background-image: linear-gradient(
+      to left,
+      var(--blocks-product-shelf-fade-color, var(--blocks-bg-ground, Canvas)),
+      transparent
+    );
+  }
+
+  /* The logical insets flip for free in RTL; the physical gradients do not. */
+  .blocks-product-shelf__scroller:dir(rtl)::before {
+    background-image: linear-gradient(
+      to left,
+      var(--blocks-product-shelf-fade-color, var(--blocks-bg-ground, Canvas)),
+      transparent
+    );
+  }
+
+  .blocks-product-shelf__scroller:dir(rtl)::after {
+    background-image: linear-gradient(
+      to right,
+      var(--blocks-product-shelf-fade-color, var(--blocks-bg-ground, Canvas)),
+      transparent
+    );
+  }
+
+  .blocks-product-shelf[data-overflow-start] .blocks-product-shelf__scroller::before,
+  .blocks-product-shelf[data-overflow-end] .blocks-product-shelf__scroller::after {
+    opacity: 1;
+  }
+
+  /* ==========================================================================
+     THE VIEWPORT
+     ========================================================================== */
+
+  .blocks-product-shelf__viewport {
+    overflow: auto hidden;
+
+    /* Keeps a sideways fling inside the shelf. Without it an overscroll
+       chains out to the page, and on a trackpad that is the browser's back
+       gesture. It constrains the inline axis only, so the page still scrolls
+       vertically over the shelf exactly as it does everywhere else. */
+    overscroll-behavior-inline: contain;
+
+    /* Proximity, not mandatory. Mandatory re-snaps AFTER the runtime has
+       revealed a focused card, so the two mechanisms argue about where the
+       card the keyboard just reached should sit, and mandatory wins. It can
+       also leave the final card short of the end when the last snap position
+       is closer than the remaining scroll. Proximity still snaps when the
+       reader lets go near a card, which is the part worth having. */
+    scroll-snap-type: inline proximity;
+
+    /* The reason a focused card is never revealed under a fade. This applies
+       to the browser's own focus reveal as well as to snapping and to
+       revealInline(), which reads this exact value from the computed style so
+       the two mechanisms stay on one number. */
+    scroll-padding-inline: var(--blocks-product-shelf-fade);
+
+    /* Deliberately not hidden. It is the only affordance that says how much
+       more there is and how far in the reader already is, and it is a drag
+       target. */
+    scrollbar-width: thin;
+
+    /* Ring room on the block axis; the inline axis gets its room from the
+       track's padding instead (see the bleed token). */
+    padding-block: var(--blocks-product-shelf-bleed);
+  }
+
+  .blocks-product-shelf__viewport:focus-visible {
+    /* The default ring, drawn on the shelf itself so the tab stop that
+       scrolls it is visibly a tab stop. Only the rounding is set here —
+       adjusting `outline-offset` is the one focus change components may make
+       (AGENTS.md non-negotiable 1) and this does not even do that. */
+    border-radius: var(--blocks-radius-2, 4px);
+  }
+
+  /*
+    A plain class selector is enough here, unlike in the source component,
+    and the difference is worth recording because it was a real defect there.
+    The source's global list reset was `ul[role="list"] { margin: 0; padding:
+    0 }` at (0,1,1), which beat a (0,1,0) class and silently took the track's
+    ring-room padding with it. base.css wraps its equivalent in `:where()`, so
+    it carries zero specificity and this rule wins without a child combinator.
+  */
+  .blocks-product-shelf__track {
+    display: flex;
+    align-items: stretch;
+    gap: var(--blocks-product-shelf-gap);
+    margin: 0;
+    /* Ring room at the two ends. On the CONTENT rather than on the scroll
+       container, because padding-inline-end on a scroll container is not
+       reliably included in the scrollable area and padding on the content
+       always is. */
+    padding: 0 var(--blocks-product-shelf-bleed);
+    list-style: none;
+  }
+
+  /*
+    Any direct child, not `.blocks-product-card`. A shelf sizes what it is
+    given — the card is the expected passenger, not a required one, and the
+    same rule that makes the behaviour's focus reveal card-agnostic makes the
+    layout so.
+
+    The basis is the arithmetic that makes the per-view fractional: the track
+    is `per-view` cards wide plus `per-view − 1` gaps, so one card is
+    `(100% − (per-view − 1) × gap) / per-view`.
+  */
+  .blocks-product-shelf__track > * {
+    flex: 0 0
+      calc(
+        (100% - (var(--blocks-product-shelf-per-view) - 1) * var(--blocks-product-shelf-gap)) /
+        var(--blocks-product-shelf-per-view)
+      );
+    scroll-snap-align: start;
+  }
+
+  /* ==========================================================================
+     [hidden], RESTATED (conventions §1.3)
+
+     The hint span IS served unhidden and hidden by the behaviour, so this
+     restatement is load bearing here rather than a kit-wide belt: an author
+     `display` rule on a descendant would otherwise leave a visually hidden
+     sentence in the accessibility tree describing keys that do nothing. The
+     `until-found` half is excluded exactly as the UA pair is, so find-in-page
+     still reaches collapsed content a consumer put in a card.
+     ========================================================================== */
+
+  .blocks-product-shelf [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ==========================================================================
+     FORCED COLORS (conventions §1.5)
+
+     What survives on its own: every word, the focus ring, the scrollbar, the
+     tab stop and the region's name (semantics, never painted). What does not,
+     and what each one costs:
+
+     - THE EDGE FADES. Forced colours neutralise a non-url() background-image
+       to `none` regardless of the colours inside it, so a restated gradient
+       would never paint (the measurement recorded in DECISIONS.md entry 11
+       for the narration scrubber). They are hidden outright rather than left
+       as invisible boxes over the cards. Nothing is lost that matters: the
+       scrollbar and the peeking next card both still say there is more, and
+       neither is a colour.
+
+     - THE DISABLED STEP BUTTONS. `opacity` is not forced and is also not the
+       system's channel for unavailable, so the pair is restated as GrayText —
+       which is exactly what a WHCM user's palette means by it — with the
+       opacity dropped so the two cues cannot fight.
+
+     - THE STEP BORDER at rest is left to the UA's own forcing: it is a real
+       border with a real width, so it gets a system colour without this
+       file's help. The HOVER border is restated as Highlight, because
+       `--blocks-rule` and `--blocks-rule-strong` collapse to the same forced
+       colour and the hover state would otherwise vanish.
+     ========================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-product-shelf__scroller::before,
+    .blocks-product-shelf__scroller::after {
+      display: none;
+    }
+
+    .blocks-product-shelf__step:disabled {
+      opacity: 1;
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    .blocks-product-shelf__step:hover:not(:disabled) {
+      border-color: Highlight;
+      background-color: Canvas;
+      color: CanvasText;
+    }
+  }
+
+  /* ==========================================================================
+     PRINT (conventions §1.4)
+
+     A scroll container on paper is a guillotine: whatever is past the box's
+     edge is not clipped visually, it is not printed at all. So the shelf
+     stops being a shelf and becomes what it always was underneath — a list of
+     cards — by letting the track wrap and releasing the per-view basis. The
+     step buttons and the fades go: one is a control that paper cannot offer,
+     the other is a gradient over content.
+
+     Same (0,1,0)–(0,2,0) specificity as the screen rules, later in source, so
+     they win — never !important.
+     ========================================================================== */
+
+  @media print {
+    .blocks-product-shelf__viewport {
+      overflow: visible;
+      padding-block: 0;
+    }
+
+    .blocks-product-shelf__track {
+      flex-wrap: wrap;
+    }
+
+    .blocks-product-shelf__track > * {
+      flex: 0 1 var(--blocks-product-shelf-print-basis, 16rem);
+    }
+
+    .blocks-product-shelf__nav {
+      display: none;
+    }
+
+    .blocks-product-shelf__scroller::before,
+    .blocks-product-shelf__scroller::after {
+      display: none;
+    }
+  }
+}
