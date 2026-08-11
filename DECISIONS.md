@@ -434,3 +434,134 @@ connect time; flattening annotated-image notes into marker names or
 moving the indentation checkbox after the fields, making Tab indent by
 default, or re-routing frame errors into the polite channel; removing any of
 the three new behaviors from core's `sideEffects`.
+
+## 14. Wave 2 media decisions (2026-08-10)
+
+Consolidated record for the six media components extracted in wave 2 —
+figure, gallery, lightbox, carousel, video, embed. Full rationale lives in
+each component's doc and behavior header; this entry records what a later
+pass must treat as chosen, not accidental.
+
+- **figure/gallery are static by design.** Neither ships a behavior module;
+  the served figure/grid IS the component, and there is nothing to gate on
+  `data-blocks-ready`. Intrinsic dimensions are required props (zero CLS by
+  construction, zero a build error); alt is required or explicitly
+  `decorative`, and the contradictions (caption+decorative, zoom+decorative,
+  long-description+decorative) refuse to build. The source's hard coupling
+  to one site's shell became the explicit one-sided **container contract**:
+  the consumer marks their widest scrollbar-free element
+  `blocks-media-container` (or declares `container: blocks-media /
+  inline-size`), wide/bleed blocks sit at the top level of the flow, and
+  breaking the contract fails soft to column width. Widths are measured in
+  `cqi`, never `vw`, because 100vw counts a classic scrollbar. The gallery's
+  wrapper semantics are conditional — `<figure>` with a caption,
+  `role="group"` named by visually hidden document text with a label, plain
+  `<div>` with neither — so an unnamed group never announces as "group";
+  caption+label together is refused (two names can disagree). Every
+  style-bound prop (`ratio`, `aspect`) is parsed and re-emitted, never
+  passed through: an inline custom property is a real injection point. Dark
+  variants ride `<picture>` + `prefers-color-scheme`, which follows the OS —
+  a site that pins a theme against the OS serves the OS's variant; platform
+  limit, stated in the doc rather than papered over. `srcset` width
+  descriptors without `sizes` refuse to build (the browser would assume
+  100vw and download the largest candidate for a column figure), on both the
+  light and dark pairs.
+- **lightbox: the served state is NOTHING, and that is the correct §1
+  reading, not an exemption.** The progressive-enhancement invariant
+  protects content, and the figure and gallery ARE the served content —
+  complete without this component. Everything visible about the feature
+  (trigger, dialog, zoom ladder) is interaction, created only when behavior
+  exists to answer it; serving a dead trigger to wire up later is the exact
+  shape §1.2 forbids (a control whose name predates its behaviour). The
+  platform does the hard parts: native `<dialog>.showModal()` for focus
+  containment, real-pixel sizing in a real scroll container so panning is
+  native scroll. Every zoom mode (contain/width/height fits, steps, wheel,
+  pinch, double-tap) funnels through the one keyboard-reachable
+  `setScale()` core — a mode that routes around it breaks the
+  by-construction keyboard completeness. The ladder's ends and the set
+  buttons are `aria-disabled`, never `disabled` (the source dropped focus
+  to `<body>` at max zoom). The wheel is an option (`wheel="zoom" |
+  "scroll"`); set navigation announces through one debounced polite region
+  and never wraps; close returns focus to the trigger of the image the
+  reader was LAST inspecting.
+- **The trio is coupled by two contracts, not by imports.** `<Figure zoom>`
+  stamps `data-zoom` and knows nothing else; the lightbox runtime finds the
+  mark and builds the trigger; its set flow gathers prev/next from the
+  nearest `.blocks-gallery` ancestor. Three separate registry items —
+  renaming the class or the attribute breaks the coupling, and each side's
+  doc records the contract.
+- **carousel: no autoplay, ever, in any variant — kit policy on
+  DECISIONS-level footing** (WCAG 2.2.2; also in the roadmap's Non-goals).
+  No timer, no wheel hijack; a variant that auto-advances does not merge.
+  The picker is a real tablist with manual activation (arrowing moves focus
+  without swapping the image), step buttons are `aria-disabled` at the ends
+  so focus is never dropped, announcements flow through one debounced
+  polite live region, and the served state is a plain vertical figure list:
+  controls render `[hidden]` and `role="tabpanel"` is absent until the
+  runtime attaches (an orphan tab panel would announce beside tabs that do
+  not exist). The filmstrip variant carries the gear-shelf mechanics with
+  the audit's gaps closed: conditional tab stop (no stop when content fits,
+  never removed while focused) and a hidden `aria-describedby` operating
+  hint.
+- **video: the enforcement is the product; the player is the platform's.**
+  Exactly two legal states — a same-origin `<track kind="captions">` or a
+  typed `silent` claim owing a text equivalent — else the build fails; the
+  silent claim is ffprobe-verified when ffprobe is on PATH, with
+  `probe="off"` as the documented escape hatch. `label` is mandatory (a
+  captioned-but-anonymous video cannot ship). **No autoplay attribute ever
+  ships**: no prop emits one and the runtime strips a hand-written one
+  defensively. The demo loop is script-opted-in only after reading
+  `prefers-reduced-motion` live, stands down mid-loop when the setting
+  changes, and an explicit pause on the 44px toggle outranks the
+  IntersectionObserver. The audio-description path is enforced: audio-
+  bearing video needs `descriptions`, `describedSrc`, or a typed
+  `noAudioDescription` claim; the described-version control is a real link
+  before enhancement and an in-place source swap (playhead preserved,
+  modified clicks passed through) after.
+- **embed: one consent facade, per-provider ADAPTERS that are data plus
+  build-time URL derivation — never per-provider behaviors.** The served
+  control is a real form (YouTube's watch GET) or a real link (where query
+  params must survive) to the real destination; the link-vs-form asymmetry
+  is adapter API. Nothing loads from the provider until the reader asks —
+  no preconnect on hover either (an SNI handshake is still a disclosure) —
+  and the poster is build-guarded self-hosted, with the derived embed/link
+  hosts joining the refusal list so even the generic adapter refuses a
+  poster from the origin it fences. The Figma keyboard-trap discipline is
+  the default for EVERY provider: focus moves to a close control OUTSIDE
+  the frame, close/restore exists everywhere, Escape works while focus is
+  outside the frame, the escape-hatch link is served HTML that survives
+  every failure state, and the swap is announced through a served
+  `role="status"` region. Names are rewritten only after the intercept
+  provably attaches; modified activations pass through. Consent persistence
+  is opt-in and default OFF, stored client-side per provider — and per
+  embedded ORIGIN for the generic iframe adapter, whose provider string
+  would otherwise alias every generic embed into one consent; close revokes
+  the bit, and Save-Data/`prefers-reduced-data` (read live) vetoes every
+  auto-upgrade. The runtime never constructs third-party URLs from author
+  strings: adapters derive and validate at build; the runtime reads the
+  result.
+- **Mechanical follow-through:** carousel, embed, lightbox, and video are
+  all bare-import `customElements.define` modules, so all four are listed
+  in core's `sideEffects` (entry 9's rule); figure and gallery ship no
+  behavior and correctly are not. registry.json remains the items/*.json
+  files minus `$schema`, alphabetical. The playground's media demo assets
+  (the four-seasons gallery set, the neutral embed poster, the light/dark
+  diagram pair) are hand-authored SVGs with literal colors — pictured
+  content, not kit CSS, per entry 13 — and the embed poster deliberately
+  carries no play glyph and no provider chrome: the component draws its own
+  glyph disc, and a triangle baked into the picture would read as a control
+  that is not one.
+
+Must not quietly undo: an autoplay/timer path in any carousel variant or
+any video prop that emits `autoplay`; serving any lightbox UI in HTML, or
+adding a zoom mode that does not route through `setScale()`; swapping any
+`aria-disabled` end (lightbox ladder/set, carousel steps) back to
+`disabled`; renaming `.blocks-gallery` or the `data-zoom` attribute without
+updating both sides of the trio contract; making figure/gallery dimensions
+or the alt-or-decorative rule optional, or passing `ratio`/`aspect` through
+unparsed; letting an embed reach its provider before activation (a
+provider-hosted poster, a preconnect, persistence default-on, or
+provider-keyed consent for the generic adapter), or removing close-as-
+revocation and the live Save-Data veto; weakening video's two-legal-states
+guard, its mandatory `label`, or the ffprobe check's default-on; removing
+any of the four new behaviors from core's `sideEffects`.

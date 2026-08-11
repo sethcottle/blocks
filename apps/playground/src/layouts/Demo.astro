@@ -31,9 +31,22 @@ interface Props {
   title: string;
   /** One-sentence standfirst under the heading. */
   lede?: string;
+  /**
+   * The media-shell arrangement, for pages that demo the figure/gallery
+   * width tiers. <main> becomes the container-contract shell — marked
+   * `blocks-media-container`, full viewport minus the gutters, which is
+   * "the page's widest scrollbar-free measure" the contract asks for —
+   * and the reading measure is re-imposed on the text blocks, left-
+   * aligned, so a wide figure breaks out to the right of the column it
+   * belongs to and a bleed's one-gutter pull-left lands exactly on the
+   * document edge. This mirrors a real article shell (column of text,
+   * media breaking out; the space to the right is where a contents rail
+   * would sit), rather than faking the tiers with negative margins.
+   */
+  mediaShell?: boolean;
 }
 
-const { title, lede }: Props = Astro.props;
+const { title, lede, mediaShell = false }: Props = Astro.props;
 
 const pages = [
   { href: "/", label: "Overview" },
@@ -46,6 +59,11 @@ const pages = [
   { href: "/before-after/", label: "Before / After" },
   { href: "/annotated-image/", label: "Annotated image" },
   { href: "/playground/", label: "Playground" },
+  { href: "/figure/", label: "Figure" },
+  { href: "/gallery/", label: "Gallery" },
+  { href: "/carousel/", label: "Carousel" },
+  { href: "/video/", label: "Video" },
+  { href: "/embed/", label: "Embed" },
 ];
 
 /* Trailing slashes differ between dev ("/tabs") and a static file server
@@ -95,7 +113,11 @@ const current = normalize(Astro.url.pathname);
     {/* tabindex="-1": the skip link's target must be programmatically
         focusable or the skip is a scroll, not a skip — see the header
         comment. */}
-    <main id="main" tabindex="-1">
+    <main
+      id="main"
+      tabindex="-1"
+      class:list={[mediaShell && "media-shell blocks-media-container"]}
+    >
       <h1>{title}</h1>
       {lede && <p class="lede">{lede}</p>}
       <slot />
@@ -217,6 +239,26 @@ const current = normalize(Astro.url.pathname);
     max-width: var(--blocks-width-column);
     margin-inline: auto;
     padding: var(--blocks-space-10) var(--blocks-gutter) var(--blocks-space-16);
+  }
+
+  /*
+    The media-shell arrangement (see the Props comment). The
+    `blocks-media-container` class main also carries is defined by
+    figure.css/gallery.css — the stylesheets of the components a
+    mediaShell page exists to demo — so the container declaration itself
+    stays the kit's, not this layout's. Here we only widen the shell and
+    re-impose the reading measure on the text blocks; figures placed as
+    direct children of a .demo-section (the reading-measure element)
+    break out of it exactly as the container contract describes.
+  */
+  main.media-shell {
+    max-width: none;
+  }
+
+  main.media-shell > h1,
+  main.media-shell > .lede,
+  main.media-shell .demo-section {
+    max-width: var(--blocks-width-column);
   }
 
   /* No rule suppressing the ring on main when the skip link lands there:

@@ -64,6 +64,42 @@ const components = [
     description:
       "An editable single-file HTML/CSS/JS demo running in a sealed sandboxed iframe, with the code beneath it as tabbed, optionally editable panes and a debounced re-render on every edit; the served HTML is a complete figure — a live preview over named, scrollable code blocks — before any script arrives.",
   },
+  {
+    href: "/figure/",
+    name: "Figure",
+    description:
+      "A single content image at one of three widths with optional caption, light/dark variants, responsive srcset, and a long-description disclosure — layout shift and alt failures are build errors, not review comments.",
+  },
+  {
+    href: "/gallery/",
+    name: "Gallery",
+    description:
+      "A row or grid of images as one figure — equal columns, weighted ratios, and child spans in one small vocabulary, with wrapper semantics that are only as strong as the name you gave the group.",
+  },
+  {
+    href: "/figure/#zoom-heading",
+    name: "Lightbox",
+    description:
+      "Opt-in per-figure image enlargement in a native dialog — keyboard-complete zoom/pan with real-pixel sizing (panning is native scroll), fit modes, a wheel preference, and prev/next flow through a gallery's set. Its served state is nothing at all, so it is demoed where its figures live: single-figure zoom on the Figure page, the set flow on the Gallery page.",
+  },
+  {
+    href: "/carousel/",
+    name: "Carousel",
+    description:
+      "An image set shown one at a time, chosen from a thumbnail strip, a dot row, or ridden directly as a filmstrip — tablist semantics with manual activation, no autoplay ever, and a no-JS state that is a plain figure list.",
+  },
+  {
+    href: "/video/",
+    name: "Video",
+    description:
+      "A self-hosted native <video> whose build fails unless captions exist or the file is typed silent with a text equivalent — plus an enforced audio-description path, a reduced-motion-aware demo mode, and a described-version swap. The enforcement is the product; the player is the platform's.",
+  },
+  {
+    href: "/embed/",
+    name: "Embed",
+    description:
+      "A consent facade for third-party frames — YouTube, Vimeo, Loom, CodePen, Google Maps, Figma, or any application in an iframe. Ships a self-hosted poster and a real control to the real destination; the provider's frame is built only when the reader asks.",
+  },
 ];
 ---
 

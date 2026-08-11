@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "lightbox",
+  "type": "registry:component",
+  "title": "Lightbox",
+  "description": "Opt-in per-figure image enlargement in a native <dialog>.showModal() — focus containment, Escape, top layer, and page inertness from the platform, with explicit focus return on close (to the trigger of the image last inspected after set navigation). The image is sized in REAL PIXELS inside a real scroll container, never transformed, so panning is native scrolling (arrows, Page keys, Home/End, trackpad, touch, visible scrollbars — none reimplemented). Keyboard-complete by construction: every gesture and every fit mode (contain / width / height, plus step and maxScale presets) funnels through one setScale core a key reaches; +/-/0/1 shortcuts are announced up front via aria-describedby. The ladder's ends and the set navigation use aria-disabled, never disabled, so focus is never dropped — the extraction's mandated fix over its source. wheel=\"zoom\"|\"scroll\" chooses what a plain wheel does (a pinch zooms in both modes). Opened from inside a gallery, prev/next navigate the set with an aria-hidden count and one debounced polite live region (\"Image N of M. <alt>\"), no wrap, focus never moved. Renders NOTHING until enhanced — the figure/gallery are the served content; triggers are created only when behaviour exists to answer them, named by hidden document text plus the image's own alt, with a no-alt-no-trigger refusal. Custom-element lifecycle: the dialog lives inside <blocks-lightbox>, closes and restores every enhanced figure on disconnect, and re-enhances after router swaps. Full strings surface; build guards on wheel/fit/step/maxScale mirrored forgivingly at runtime.",
+  "categories": ["media"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/lightbox/Lightbox.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/lightbox/Lightbox.astro"
+    },
+    {
+      "path": "registry/src/astro/lightbox/lightbox.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/lightbox/lightbox.css"
+    },
+    {
+      "path": "registry/src/astro/lightbox/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/lightbox/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: @import \"@blocks-md/core/styles/blocks.css\". Render <Lightbox /> ONCE per page, anywhere; it enhances every .blocks-figure[data-zoom] in the document — pair it with @blocks/figure (whose zoom prop stamps the mark; zoom+decorative is refused at build, and the runtime refuses alt-less images with no build to stop it) and @blocks/gallery (whose class defines the prev/next set). Hand-written pages add <blocks-lightbox></blocks-lightbox> plus one runtime import: <script type=\"module\">import \"@blocks-md/core/behaviors/lightbox\";</script> — the module registers a custom element at import time and must stay listed in core's sideEffects. Its served state is intentionally empty (the figure is the served content — the full conventions §1 reading is in docs/components/lightbox.md); do not serve trigger buttons yourself, do not swap aria-disabled back to disabled, and do not replace real-pixel sizing with a transform (panning would stop being native scroll). Strings default to English; pass strings={{ … }} to localize everything."
+}

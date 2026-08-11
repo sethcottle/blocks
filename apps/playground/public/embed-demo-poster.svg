@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img">
+  <title>Stand-in poster: a dark abstract frame with a thin border, used behind the embed facade</title>
+  <!--
+    Self-hosted poster stand-in for the embed demos. A real page would
+    export a still of the actual content; the demo copy says this is a
+    stand-in so the page does not pretend otherwise. Decorative in the
+    accessibility tree: the component's control carries the content's
+    title, so the poster ships alt="" from the skin. Hex is fine here —
+    this is an image asset, not component CSS, and it renders identically
+    in both themes by design (a poster is a photograph, not chrome).
+  -->
+  <rect width="1600" height="900" fill="#17171a"/>
+  <rect x="60" y="60" width="1480" height="780" fill="none" stroke="#33333a" stroke-width="4"/>
+  <g fill="#ededef" font-family="system-ui, sans-serif" text-anchor="middle">
+    <text x="800" y="430" font-size="64" font-weight="600">Self-hosted poster</text>
+    <text x="800" y="510" font-size="36" fill="#a1a1a6">Nothing loads from the provider until you press the control</text>
+  </g>
+</svg>

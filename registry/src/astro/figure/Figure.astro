@@ -1,0 +1,286 @@
+---
+/*
+  blocks — figure, Astro skin: one content image at one of three widths,
+  with an optional caption, an optional long description, and zero layout
+  shift by construction.
+
+  LAYOUT SHIFT IS THE DEFECT THIS EXISTS TO REMOVE, and it removes it by
+  making the failure impossible rather than by asking an author to
+  remember: width and height are required props, so omitting them is a type
+  error, and passing a zero is a build error (assertDimensions). Given the
+  attributes and the `block-size: auto` figure.css sets on every image, the
+  browser derives aspect-ratio and reserves the correct box before a single
+  byte arrives.
+
+  THE CONTAINER CONTRACT (the extraction decision the roadmap required):
+  the source hard-coupled its width tiers to one site's `.article-page`
+  container and a `.prose >` child contract. The kit cannot name a
+  consumer's shell, so the contract is now explicit and one-sided —
+
+    1. The consumer marks the layout element whose content box is the
+       page's widest scrollbar-free measure (usually the article shell)
+       with class `blocks-media-container`, or declares
+       `container: blocks-media / inline-size` on it themselves.
+    2. wide/bleed figures must sit at the top level of the flow — direct
+       children of the element whose width is the reading measure — because
+       breaking out of a column only has a defined meaning one level up.
+
+  Break either half and the failure is the correct one: the @container
+  rules match nothing and the figure stays at its container's width —
+  still readable, just not wide. Widths are measured in `cqi` because
+  `100vw` counts a classic scrollbar (a 100vw bleed scrolls the page
+  sideways on Windows); a container query is the same answer with no
+  script. The tiers themselves are knobs: --blocks-figure-wide,
+  --blocks-figure-gutter, --blocks-figure-bleed-max (see figure.css and
+  the doc's Theming table).
+
+  SERVED-COMPLETE: this component is static — no behavior module, no
+  data-blocks-ready, nothing hidden. `zoom` only stamps `data-zoom` on the
+  <figure>; the lightbox component's runtime finds the mark, builds the
+  trigger, and owns everything after that, so with JavaScript blocked the
+  attribute matches no rule and the figure is an ordinary figure. The
+  lightbox is a separate registry component precisely so this one never
+  imports it.
+
+  THE PICTURE VARIANTS (srcDark/srcsetDark) ride prefers-color-scheme,
+  which is the media feature <source media> can express. That matches the
+  kit's default theming (color-scheme: light dark follows the OS), but a
+  site that PINS a theme against the OS preference will serve the OS's
+  variant, not the pinned one — a platform limit, stated in the doc rather
+  than papered over. Both variants share the intrinsic dimensions declared
+  here; export them at the same size.
+*/
+
+import type { FigureFrameValue, FigureSizeValue } from "./guards";
+import {
+  assertAlt,
+  assertCaptionable,
+  assertDarkVariant,
+  assertDescribable,
+  assertDimensions,
+  assertFrame,
+  assertResponsive,
+  assertSize,
+  assertSpan,
+  assertZoomable,
+  nextFigureId,
+  parseAspect,
+} from "./guards";
+
+import "./figure.css";
+
+export type FigureSize = FigureSizeValue;
+export type FigureFrame = FigureFrameValue;
+
+interface Props {
+  src: string;
+  /**
+   * Required, and required to say something. Omit it only together with
+   * `decorative`, which is a different claim rather than a shorter one.
+   */
+  alt?: string;
+  /** Intrinsic pixel width. Not a display size. */
+  width: number;
+  /** Intrinsic pixel height. Not a display size. */
+  height: number;
+  /** Responsive candidates. Width descriptors require `sizes` (guarded):
+      without it the browser assumes 100vw and downloads the largest file
+      for a reading-column figure. */
+  srcset?: string;
+  /** The rendered width description that makes `srcset` honest, e.g.
+      `"(max-width: 46rem) 100vw, 46rem"`. */
+  sizes?: string;
+  /** A dark-scheme variant served via <picture> +
+      (prefers-color-scheme: dark). Must share this figure's intrinsic
+      dimensions. */
+  srcDark?: string;
+  /** Responsive candidates for the dark variant; falls back to srcDark. */
+  srcsetDark?: string;
+  caption?: string;
+  /**
+   * Also associate the caption to the image with aria-describedby.
+   * Off by default because HTML already associates a figcaption by
+   * containment; opt in for AT that never folds the caption into the
+   * image's description. Adds a stable generated id to the caption.
+   */
+  captionDescribes?: boolean;
+  /** Default `column` (the reading measure). `wide` and `bleed` need the
+      container contract described in the header. */
+  size?: FigureSize;
+  /** Tracks to cover when this figure is a child of a <Gallery>. */
+  span?: 2 | 3 | 4;
+  /** Crops the image to one shape, as `"4 / 3"`, `"16 / 9"`, or `"1"`.
+      Off by default: an image is shown at the shape it was made in.
+      Parsed and re-emitted — never passed through — so the style
+      attribute cannot become a CSS injection point. */
+  aspect?: string;
+  /** The frame preset: `raised` (default — a plane behind the pixels, so
+      transparent PNGs read as images and a slow load reads as loading),
+      `plain` (nothing), or `hairline` (a rule around the box). */
+  frame?: FigureFrame;
+  /**
+   * Above the fold. Loads eagerly at high priority instead of lazily,
+   * which is correct for at most one image per page and wrong for every
+   * other one.
+   */
+  priority?: boolean;
+  /**
+   * Renders alt="" and role="presentation", removing the image from the
+   * accessibility tree. Only correct when the surrounding text already
+   * carries everything the image says.
+   */
+  decorative?: boolean;
+  /**
+   * Lets a reader open this image full screen and inspect it — opt in per
+   * figure. All this does is mark the figure; the lightbox component's
+   * runtime (installed separately, rendered once per page) finds the mark
+   * and builds the trigger. Without it, or without JavaScript, the mark
+   * matches no rule and the figure is an ordinary figure.
+   */
+  zoom?: boolean;
+  /** The visible summary above the long-description disclosure. English
+      default; pass your own translation. */
+  longDescriptionLabel?: string;
+  class?: string;
+}
+
+const {
+  src,
+  alt,
+  width,
+  height,
+  srcset,
+  sizes,
+  srcDark,
+  srcsetDark,
+  caption,
+  captionDescribes = false,
+  size = "column",
+  span,
+  aspect,
+  frame = "raised",
+  priority = false,
+  decorative = false,
+  zoom = false,
+  longDescriptionLabel = "Extended description",
+  class: className,
+} = Astro.props;
+
+/* The long-description slot: a disclosure below the figure whose body is
+   the image's aria-describedby target. Slot-based so it carries real
+   markup — lists, tables, links — which is exactly what a complex image's
+   description needs and what a prop string cannot hold. */
+const hasLongDescription = Astro.slots.has("long-description");
+
+assertDimensions("Figure", src, width, height);
+assertAlt("Figure", src, alt, decorative);
+assertCaptionable("Figure", src, caption, decorative);
+assertZoomable("Figure", src, zoom, decorative);
+assertDescribable("Figure", src, hasLongDescription, decorative);
+assertResponsive("Figure", src, srcset, sizes);
+/* The dark pair gets the same responsive rule as the light one — width
+   descriptors in srcsetDark with no sizes would download the 100vw
+   candidate for every dark-scheme reader, the exact silent-bandwidth
+   defect the guard exists to refuse — plus a pairing rule of its own:
+   srcsetDark without srcDark never renders. */
+assertDarkVariant("Figure", src, srcDark, srcsetDark);
+assertResponsive("Figure", srcDark ?? src, srcsetDark, sizes);
+assertSize("Figure", src, size);
+assertFrame("Figure", src, frame);
+assertSpan("Figure", src, span);
+
+/* Parsed and re-emitted rather than passed through: a custom property is
+   substituted into a declaration as raw tokens, so an unvalidated one is
+   a real injection point and not a theoretical one. */
+const aspectValue = aspect ? parseAspect("Figure", aspect) : undefined;
+
+/* Ids only exist when something references them (a diff should not
+   churn), minted from the deterministic per-build sequencer so built HTML
+   stays byte-stable between builds. */
+const uid = captionDescribes || hasLongDescription ? nextFigureId() : null;
+const captionId = uid !== null && captionDescribes && caption ? `${uid}-caption` : undefined;
+const descriptionId = uid !== null && hasLongDescription ? `${uid}-description` : undefined;
+
+const describedBy =
+  [captionId, descriptionId].filter(Boolean).join(" ") || undefined;
+
+const imageAttrs = {
+  class: "blocks-figure__media",
+  "data-blocks-part": "figure-media",
+  src,
+  srcset,
+  sizes,
+  alt: decorative ? "" : alt,
+  role: decorative ? "presentation" : undefined,
+  width,
+  height,
+  loading: priority ? "eager" : "lazy",
+  decoding: priority ? undefined : "async",
+  fetchpriority: priority ? "high" : undefined,
+  "aria-describedby": describedBy,
+} as const;
+---
+
+<figure
+  class:list={[
+    "blocks-figure",
+    size !== "column" && `is-${size}`,
+    frame !== "raised" && `is-frame-${frame}`,
+    span && `blocks-span-${span}`,
+    className,
+  ]}
+  data-blocks-part="figure"
+  data-zoom={zoom ? "" : undefined}
+  style={aspectValue ? `--blocks-figure-aspect: ${aspectValue};` : undefined}
+>
+  {
+    srcDark ? (
+      <picture class="blocks-figure__picture" data-blocks-part="figure-picture">
+        {/* The dark variant first: the first matching source wins. width/
+            height restated on the source per the HTML spec, so the box is
+            reserved from the chosen candidate too. */}
+        <source
+          media="(prefers-color-scheme: dark)"
+          srcset={srcsetDark ?? srcDark}
+          sizes={sizes}
+          width={width}
+          height={height}
+        />
+        <img {...imageAttrs} />
+      </picture>
+    ) : (
+      <img {...imageAttrs} />
+    )
+  }
+  {
+    caption && (
+      <figcaption
+        class="blocks-figure__caption"
+        data-blocks-part="figure-caption"
+        id={captionId}
+      >
+        {caption}
+      </figcaption>
+    )
+  }
+  {
+    hasLongDescription && (
+      <details class="blocks-figure__details" data-blocks-part="figure-details">
+        <summary class="blocks-figure__summary" data-blocks-part="figure-summary">
+          {longDescriptionLabel}
+        </summary>
+        {/* The body carries the aria-describedby id. Description text is
+            computed from the accessibility tree even while the details is
+            closed, so AT gets the description either way; the disclosure
+            is the sighted reader's route to the same words. */}
+        <div
+          class="blocks-figure__description"
+          data-blocks-part="figure-description"
+          id={descriptionId}
+        >
+          <slot name="long-description" />
+        </div>
+      </details>
+    )
+  }
+</figure>

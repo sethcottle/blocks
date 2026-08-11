@@ -1,0 +1,593 @@
+/*
+  blocks — lightbox: the zoom trigger and the enlargement dialog.
+
+  EVERYTHING THIS FILE STYLES IS CREATED AT RUNTIME. Without the script
+  the trigger has no button and the dialog does not exist, so these rules
+  match nothing — which is the intended no-JavaScript state rather than a
+  fallback (the figure is the served content; the full conventions §1
+  reading is in docs/components/lightbox.md). That is also why no rule
+  here needs a [data-blocks-ready] gate: there is nothing served to hide
+  or rearrange — the runtime's ready attribute gates only its own
+  re-entrancy.
+
+  Carved out of the source site's editorial.css (.lightbox / .fig__zoom
+  sections) into a component sheet; the additions over the source are the
+  set-navigation cluster (prev / count / next), the [aria-disabled] state
+  replacing :disabled (focus is never dropped at the ladder's ends — see
+  behaviors/lightbox.ts), the forced-colors and print blocks, and the
+  reduced-transparency backdrop.
+
+  REDUCED MOTION, by composition (conventions §3): every transition here
+  is built from --blocks-transition-quick and every decorative transform
+  multiplies --blocks-motion-scale, both collapsed centrally in
+  tokens.css. No prefers-reduced-motion query appears in this file, and
+  nothing is missing because of it.
+
+  Tokens only; load-bearing colours carry system-colour fallbacks; every
+  ratio measured with the WCAG 2.x relative-luminance formula against the
+  kit palette (hexes from tokens.css, restated at each consumption site).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE ROOT ELEMENT
+
+     Empty in served HTML; the runtime builds the dialog inside it on the
+     first open (so a router swap carries the dialog away with the
+     element). display: contents rather than none, because an ancestor
+     with display: none generates no boxes for its subtree — top layer
+     included — and would blank the very dialog it hosts.
+     ======================================================================== */
+
+  blocks-lightbox {
+    display: contents;
+  }
+
+  /* ========================================================================
+     THE TRIGGER
+
+     A button wrapping the figure's image (the picture IS the control —
+     exactly the size of the image at every viewport, with nobody
+     measuring anything). The kit's figure styles select the image by its
+     own class, so no restore rule is needed here: wrapping moves the
+     element, and its classes travel with it.
+     ======================================================================== */
+
+  .blocks-lightbox__trigger {
+    display: block;
+    position: relative;
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    /* The pointer the platform reserves for exactly this. */
+    cursor: zoom-in;
+    border-radius: var(--blocks-figure-radius, var(--blocks-radius-3, 8px));
+  }
+
+  /* The figure's own bleed rule zeroes the image's radius through a
+     descendant selector; this is the same statement for the wrapper the
+     image now sits in. (Cross-component selector, documented from both
+     sides: the trigger lives inside the figure component's markup.) */
+  .blocks-figure.is-bleed .blocks-lightbox__trigger {
+    border-radius: 0;
+  }
+
+  /*
+    ALWAYS VISIBLE, not on hover. A hover-only affordance is invisible on
+    a touch screen, invisible to a keyboard reader until the moment focus
+    lands, and invisible to anyone who does not happen to sweep the
+    pointer across it. It sits quietly at rest and comes forward on hover
+    and on focus — a change in emphasis, not in existence.
+
+    CONTRAST, stated honestly: the glyph is --blocks-ink-2 over a
+    72%-ground translucent chip over UNKNOWN image pixels, so no fixed
+    ratio can be claimed for the composite (against the pure ground the
+    pair measures light 10.73:1 · dark 11.75:1, and the chip pulls any
+    backdrop most of the way toward that ground). The mark is a
+    supplemental indicator, not the control and not its name: the target
+    is the whole picture, the accessible name is hidden document text plus
+    the image's own alt, the cursor is the platform's zoom-in, and the
+    focus ring is base.css's — four channels that do not depend on the
+    chip. 2.25rem = 36px at a 16px root: the kit's floor for an
+    interactive-looking mark, though the true target (the button) is the
+    full image.
+  */
+  .blocks-lightbox__trigger-mark {
+    position: absolute;
+    inset-block-start: var(--blocks-lightbox-mark-inset, var(--blocks-space-3, 0.75rem));
+    inset-inline-end: var(--blocks-lightbox-mark-inset, var(--blocks-space-3, 0.75rem));
+    display: grid;
+    place-items: center;
+    inline-size: var(--blocks-lightbox-mark-size, 2.25rem);
+    block-size: var(--blocks-lightbox-mark-size, 2.25rem);
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: color-mix(in srgb, var(--blocks-bg-ground, Canvas) 72%, transparent);
+    color: var(--blocks-ink-2, CanvasText);
+    opacity: 0.75;
+    transition:
+      opacity var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  /* Focused or hovered, the glyph lifts to full ink: light 17.43:1 ·
+     dark 16.93:1 against the chip's ground tint. */
+  .blocks-lightbox__trigger:hover .blocks-lightbox__trigger-mark,
+  .blocks-lightbox__trigger:focus-visible .blocks-lightbox__trigger-mark {
+    opacity: 1;
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  /* ========================================================================
+     THE DIALOG
+
+     A <dialog> opened with showModal() is in the top layer — above
+     everything without a z-index — and the page behind it is inert
+     without an aria-hidden sweep.
+
+     THREE ROWS, AND THE MIDDLE ONE SCROLLS. The bars are real layout (the
+     source's fixed-position bars overlapped the picture by whatever a
+     constant failed to predict — measured, 5px at 1280 and 21px at 375):
+     they take the height they take, the picture gets what is left, and an
+     overlap is not a bug that was fixed but a state the layout can no
+     longer express. The visually hidden text nodes (name, keys, stage
+     name, live region) are position: absolute, so the grid sees only its
+     three in-flow children.
+
+     minmax(0, 1fr) rather than 1fr: a grid row has an automatic minimum,
+     so a large picture would push the row past the dialog and take the
+     toolbar off screen with it.
+     ======================================================================== */
+
+  .blocks-lightbox__dialog {
+    position: fixed;
+    inset: 0;
+    max-inline-size: 100vw;
+    max-block-size: 100dvh;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    /* The stage carries this too. Both are needed: the stage stops a
+       scroll that runs out of picture, and this stops a wheel over the
+       toolbar or the caption — which are not scroll containers — from
+       chaining out to the document. Together they are what a body scroll
+       lock is normally written to do, without removing a scrollbar and
+       shifting the page underneath. */
+    overscroll-behavior: contain;
+    background-color: var(--blocks-bg-ground, Canvas);
+    color: var(--blocks-ink, CanvasText);
+  }
+
+  .blocks-lightbox__dialog::backdrop {
+    background-color: var(
+      --blocks-lightbox-backdrop,
+      color-mix(in srgb, var(--blocks-bg-ground, Canvas) 92%, transparent)
+    );
+  }
+
+  /* A translucent backdrop is texture, not information; readers who ask
+     for reduced transparency get the plane solid. (This media query is
+     legal in component CSS — only reduced-MOTION queries are centralised,
+     conventions §3.) */
+  @media (prefers-reduced-transparency: reduce) {
+    .blocks-lightbox__dialog::backdrop {
+      background-color: var(--blocks-bg-ground, Canvas);
+    }
+  }
+
+  /* Discrete property transitions, so the fade also runs on close. Both
+     duration tokens are 0s under reduced motion (tokens.css), which is
+     the whole of this component's reduced-motion story. */
+  .blocks-lightbox__dialog,
+  .blocks-lightbox__dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--blocks-transition-quick),
+      overlay var(--blocks-transition-quick) allow-discrete,
+      display var(--blocks-transition-quick) allow-discrete;
+  }
+
+  .blocks-lightbox__dialog[open],
+  .blocks-lightbox__dialog[open]::backdrop {
+    opacity: 1;
+  }
+
+  /*
+    The closed state, and the rule the block above cannot work without.
+    `.blocks-lightbox__dialog` sets display: grid, which beats the user
+    agent's `dialog:not([open]) { display: none }` on specificity — so a
+    closed dialog would stay laid out over the whole viewport at
+    opacity: 0 with pointer-events: auto, and every click on the page
+    would go to an invisible dialog (measured in the source system:
+    elementFromPoint at the page's centre returned the lightbox image
+    with the dialog closed). `display` is already in the transition list
+    with allow-discrete, which only ever meant anything if there were two
+    display values to move between; this supplies the second one, so the
+    close fade runs and the box then leaves the layout.
+
+    Specificity (0,2,0): one step above the base rule it corrects, no
+    conflict with [open], which sets no display of its own.
+  */
+  .blocks-lightbox__dialog:not([open]) {
+    display: none;
+  }
+
+  @starting-style {
+    .blocks-lightbox__dialog[open],
+    .blocks-lightbox__dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* --- the bar ------------------------------------------------------------ */
+
+  .blocks-lightbox__bar,
+  .blocks-lightbox__caption {
+    padding: var(--blocks-space-3, 0.75rem) var(--blocks-gutter, clamp(1.25rem, 5vw, 2.5rem));
+    background-color: var(--blocks-bg-ground, Canvas);
+  }
+
+  /* Hairline furniture; carries no meaning, owes no ratio (rule on
+     ground: light 1.24:1 · dark 1.31:1). */
+  .blocks-lightbox__bar {
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  /* --blocks-ink-dim on ground: light 7.13:1 · dark 7.69:1 — AAA at this
+     small size. Free to wrap to as many lines as it needs: the row grows
+     and the picture gets less, which is the correct trade — the caption
+     is what says where to look. */
+  .blocks-lightbox__caption {
+    max-inline-size: none;
+    margin: 0;
+    border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* The set cluster at one end, the zoom ladder in the middle, Close on
+     its own at the far end: Close is the only control here that throws
+     away what the reader was doing, and the far corner is both where a
+     full-screen view is expected to keep it and far enough from the plus
+     button that a fast second click cannot land on it. */
+  .blocks-lightbox__tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-space-3, 0.75rem);
+  }
+
+  .blocks-lightbox__nav,
+  .blocks-lightbox__zoom {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem);
+  }
+
+  /*
+    THE DISC — a contrast decision rather than a style one (the source's
+    report was that four words of faint text at the top of a full-screen
+    picture read as a caption, not as controls): a ground fill inside an
+    ink ring, the far ends of the theme's own scale, measured light
+    #16161a vs #fbfbfa — 17.43:1 · dark #ededef vs #0a0a0b — 16.93:1
+    apart. Whatever is behind it, one of the two separates from it.
+
+    2.75rem = 44px at the default root size: the AAA target size of WCAG
+    2.5.5, not merely the 2.5.8 minimum — these sit in a bar with nothing
+    to cover, so they take the larger size. The gap between neighbours is
+    --blocks-space-2 (8px) on top of full-size targets, so no spacing
+    exception is being leaned on.
+  */
+  .blocks-lightbox__button {
+    display: grid;
+    place-items: center;
+    /* The knob's floor is a documented trade: below 2.75rem the discs
+       give up the 2.5.5 AAA size; 2.25rem (36px) is the kit's hard
+       minimum for any value a theme sets here. */
+    inline-size: var(--blocks-lightbox-button-size, 2.75rem);
+    block-size: var(--blocks-lightbox-button-size, 2.75rem);
+    flex: none;
+    border: 2px solid var(--blocks-ink, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-ground, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    cursor: pointer;
+    transition:
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick),
+      transform var(--blocks-transition-quick);
+  }
+
+  /* Runtime-drawn glyphs are sized here so a 22px glyph in a 44px disc
+     cannot depend on any other stylesheet having loaded. */
+  .blocks-lightbox__icon {
+    display: block;
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+
+  /*
+    RTL: the prev/next chevrons follow the reading direction. The flex
+    bar already mirrors itself (flex order is logical), so in an RTL
+    document the buttons land correctly — but the runtime's chevron marks
+    are fixed LTR polylines, and without this flip "Previous image" would
+    point AGAINST the direction the set actually runs. A mirrored glyph
+    is state, not motion — nothing transitions it — so it owes
+    --blocks-motion-scale nothing; engines without :dir() keep today's
+    LTR glyphs, a cosmetic-only degradation (the accessible names carry
+    the meaning either way).
+  */
+  .blocks-lightbox__nav .blocks-lightbox__button:dir(rtl) .blocks-lightbox__icon {
+    scale: -1 1;
+  }
+
+  /* Hover/focus fill: --blocks-accent-on on --blocks-accent — light
+     8.08:1 · dark 8.19:1, AAA. The scale is decorative and multiplies
+     --blocks-motion-scale, so reduced motion resolves it to scale(1)
+     through the token layer and leaves the colour change as the whole of
+     the response (conventions §3). */
+  .blocks-lightbox__button:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+    border-color: var(--blocks-ink, CanvasText);
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
+    transform: scale(calc(1 + 0.08 * var(--blocks-motion-scale, 0)));
+  }
+
+  /* Restating the global focus ring at the disc's own radius, so it reads
+     as a ring around a ring rather than a rectangle around a circle —
+     an outline-geometry adjustment, never a suppression (the base ring's
+     colour and width are kept verbatim). */
+  .blocks-lightbox__button:focus-visible {
+    outline: 2px solid var(--blocks-focus, CanvasText);
+    outline-offset: 2px;
+  }
+
+  /*
+    aria-disabled, NOT :disabled — the state that keeps focus (the
+    behaviour's one deliberate fix over its source; the activation guard
+    in the runtime is what makes the announced state true). The dimming
+    is the sighted half of the same fact: --blocks-ink-faint measures
+    light 5.10:1 · dark 5.19:1 on the ground — recorded, though a
+    disabled rendering owes no minimum (WCAG 1.4.3 exempts inactive
+    controls); it stays ABOVE the 3:1 non-text floor anyway so the
+    control never visually vanishes. The ring dims with the glyph so the
+    whole disc recedes instead of an outlined button holding a ghost;
+    cursor stays default so the pointer tells the same story.
+  */
+  .blocks-lightbox__button[aria-disabled="true"] {
+    border-color: var(--blocks-ink-faint, GrayText);
+    color: var(--blocks-ink-faint, GrayText);
+    cursor: default;
+  }
+
+  /*
+    The zoom readout. Full ink rather than a dim tier: this is the only
+    thing on screen that says how far in the reader has gone and
+    therefore how far back is back, which makes it content rather than
+    chrome — light 17.43:1 · dark 16.93:1. Tabular figures (the class)
+    stop the bar twitching between 100% and 150%; the 5ch floor keeps the
+    two discs beside it still when the readout gains a digit.
+  */
+  .blocks-lightbox__level {
+    min-inline-size: 5ch;
+    color: var(--blocks-ink, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    text-align: center;
+  }
+
+  /* The set position, between its two buttons. Visible, aria-hidden (the
+     live region announces the same fact with the image's description
+     attached). --blocks-ink-dim: light 7.13:1 · dark 7.69:1, AAA at this
+     size. */
+  .blocks-lightbox__count {
+    min-inline-size: 5ch;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    text-align: center;
+  }
+
+  /* --- the picture -------------------------------------------------------- */
+
+  /*
+    The scroll container, and the reason panning needed no code.
+
+    `safe center` is the load-bearing keyword: a centred item inside a
+    scroll container smaller than itself overflows equally on both sides,
+    and the start-side overflow of a scroll container cannot be scrolled
+    to — half of a zoomed image would be permanently unreachable. `safe`
+    centres while it fits and falls back to start when it does not. The
+    plain place-items is stated first as the fallback for an engine
+    without the overflow keywords: it centres, which is right in the case
+    that matters most and wrong only when zoomed past the window.
+
+    ONE EXPLICIT minmax(0, 1fr) TRACK IN EACH AXIS, and it is not
+    cosmetic: `max-block-size: 100%` on the picture resolves against its
+    grid area, and an implicitly created row is sized to its content —
+    indefinite — so the percentage was being dropped (measured in the
+    source: a "fitted" image 886px tall in a 754px box). The explicit
+    tracks make the area exactly the stage's content box, and definite.
+  */
+  .blocks-lightbox__stage {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    align-items: safe center;
+    justify-items: safe center;
+    box-sizing: border-box;
+    overflow: auto;
+    /* A scroll that runs out of room here does not continue down the page
+       behind — no body scroll lock, no removed scrollbar, no layout
+       shift on open. */
+    overscroll-behavior: contain;
+    padding: var(--blocks-space-4, 1rem) var(--blocks-gutter, clamp(1.25rem, 5vw, 2.5rem));
+  }
+
+  .blocks-lightbox__image {
+    display: block;
+    block-size: auto;
+    /*
+      Releases the kit's own base.css `max-width: 100%` on images — the
+      rule is correct everywhere else and would silently cap the zoomed
+      image at the stage's width, with the readout climbing while the
+      picture stayed put (measured in the source system: 1174px on screen
+      at every level from 75% upward). The is-fit state below puts the cap
+      back for the one state that genuinely wants it.
+    */
+    max-inline-size: none;
+    max-block-size: none;
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    /*
+      The narrowest value that frees the double tap: `manipulation` is
+      `auto` minus the browser's own double-tap-to-zoom, so a finger
+      keeps native panning and native pinch and the script gets the one
+      gesture it counts. `none` would take all three and owe two of them
+      back as hand-written models.
+    */
+    touch-action: manipulation;
+  }
+
+  /*
+    Fitted, in BOTH axes. These percentages resolve against the stage's
+    content box — a grid area of definite size (see the stage comment) —
+    so they are the real available area rather than a guess at it. CSS
+    does the fitting and the script MEASURES the result rather than
+    computing one of its own, which is what lets the readout say 100% and
+    mean it.
+  */
+  .blocks-lightbox__image.is-fit {
+    inline-size: auto;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+  }
+
+  /* Zoomed past fit, so there is somewhere to drag to. `grab` and
+     `grabbing` are the platform's own vocabulary for this. */
+  .blocks-lightbox__stage:has(.blocks-lightbox__image:not(.is-fit)) {
+    cursor: grab;
+  }
+
+  .blocks-lightbox__stage.is-dragging {
+    cursor: grabbing;
+    /* A drag over an image otherwise starts a native image drag halfway
+       through the pan. */
+    user-select: none;
+  }
+
+  .blocks-lightbox__stage.is-dragging .blocks-lightbox__image {
+    pointer-events: none;
+  }
+
+  /* ========================================================================
+     NARROW SCREENS — the bar keeps its target sizes and gives up its
+     gutter first, and the stage gives up its padding, because on a phone
+     the picture is the point and the chrome is not.
+     ======================================================================== */
+
+  @media (max-width: 34rem) /* bp */ {
+    .blocks-lightbox__bar,
+    .blocks-lightbox__caption {
+      padding-inline: var(--blocks-space-3, 0.75rem);
+    }
+
+    .blocks-lightbox__stage {
+      padding: var(--blocks-space-2, 0.5rem) var(--blocks-space-3, 0.75rem);
+    }
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1)
+
+     The runtime toggles [hidden] on the caption (no caption to show) and
+     the nav cluster (a set of one shows no navigation). The UA implements
+     [hidden] at (0,1,0), which any later class rule of equal specificity
+     would silently beat; doubling the attribute puts these at (0,3,0),
+     above every rule in this file. (An UNLAYERED consumer display rule
+     still wins by the kit's cascade contract; the component doc lists
+     exactly that as an anti-pattern.)
+     ======================================================================== */
+
+  .blocks-lightbox__caption[hidden][hidden],
+  .blocks-lightbox__nav[hidden][hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the button borders and
+     text (forced to ButtonText), the focus outline, the images
+     themselves, and every text run. What it would take away, restated
+     here:
+
+     - the trigger chip's color-mix backdrop (forced backgrounds keep
+       only alpha, and a translucent mix over unknown pixels is exactly
+       what forcing exists to remove) — the chip goes solid Canvas with a
+       CanvasText glyph at full opacity, the palette's own maximum;
+     - the aria-disabled state (only :disabled gets GrayText from the UA;
+       an ARIA state must ask for it — two channels remain: GrayText plus
+       the press that honestly does nothing);
+     - the hover/focus emphasis (the accent fill flattens to Canvas, so
+       the state is re-carried by Highlight on border and glyph — explicit
+       system colours are exempt from forcing, no forced-color-adjust
+       needed);
+     - the backdrop's translucency, solid Canvas for the same reason as
+       the chip.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-lightbox__trigger-mark {
+      background-color: Canvas;
+      color: CanvasText;
+      opacity: 1;
+    }
+
+    .blocks-lightbox__button[aria-disabled="true"] {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    .blocks-lightbox__button:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+      border-color: Highlight;
+      color: Highlight;
+    }
+
+    .blocks-lightbox__dialog::backdrop {
+      background-color: Canvas;
+    }
+  }
+
+  /* ========================================================================
+     PRINT — the served arrangement, deliberately (conventions §1)
+
+     The served arrangement is the figure, and the figure component
+     already prints itself; this component's two marks on the page are
+     removed. The dialog is a modal interaction paper cannot have — a
+     reader printing with it open gets the page, whole (the figure
+     underneath is not display-locked; the print of the dialog would be a
+     cropped zoom state that cannot be panned). The trigger chip is an
+     affordance for a press that cannot happen on paper; the trigger
+     BUTTON stays, because it is the image's wrapper and removing it
+     would remove the picture. By specificity and source order, never
+     !important.
+     ======================================================================== */
+
+  @media print {
+    .blocks-lightbox__dialog[open],
+    .blocks-lightbox__dialog {
+      display: none;
+    }
+
+    .blocks-lightbox__trigger-mark {
+      display: none;
+    }
+  }
+}

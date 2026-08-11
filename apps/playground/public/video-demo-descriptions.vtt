@@ -1,0 +1,15 @@
+WEBVTT
+
+NOTE
+A kind="descriptions" track: timed audio descriptions for readers whose
+assistive technology voices them. In this demo it describes what is on
+screen between the narration's sentences.
+
+00:00.000 --> 00:03.200
+A dark player frame with the blocks wordmark centered.
+
+00:03.200 --> 00:07.000
+Caption text appears along the bottom edge as it is spoken.
+
+00:07.000 --> 00:10.400
+The frame holds steady; nothing moves but the caption line.

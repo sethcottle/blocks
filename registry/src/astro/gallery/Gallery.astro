@@ -1,0 +1,177 @@
+---
+/*
+  blocks — gallery, Astro skin: a row or grid of images, as one figure.
+
+  Every multi-image shape comes from two properties of the GROUP and one
+  property of a CHILD:
+
+    cols   how many equal tracks              2, 3, 4
+    ratio  unequal tracks, stated as weights  "2 1", "1 2", "2 1 1"
+    span   a child covering several tracks    on <Figure span={2}>
+
+  2-up, 3-up, 4-up, and 2×2 are `cols` (the 2×2 is just four children at
+  cols={2} — a class for it would be a second name for a layout that
+  already exists). Two-thirds-plus-one-third and its mirror are `ratio`. A
+  hero above a row of thumbnails is `span`. The quilt shapes are the same
+  vocabulary composed — see the doc's Usage — and every one of them
+  preserves DOM reading order: the grid places children in source order,
+  and no preset here (or ever) may reorder visually what AT reads
+  linearly.
+
+  SEMANTICS — the audit's first keeper. A group of images is not a list of
+  decorations, so the wrapper is real:
+
+    with `caption`   a <figure> whose <figcaption> describes the whole
+                     group. Nested <Figure> children keep their own
+                     captions, which is exactly what a figure inside a
+                     figure means.
+    with `label`     a <div role="group"> with an accessible name, for a
+                     group that needs naming but has nothing to say out
+                     loud.
+    with neither     a plain <div>. An unnamed role="group" is an
+                     announcement of the word "group" and nothing else,
+                     which is noise.
+
+  Blank strings cannot reach any of those states (assertWrapper), and
+  caption+label together is refused so the group can never carry two names
+  that disagree.
+
+  INJECTION — the audit's second keeper. `ratio` and `aspect` are parsed
+  and re-emitted rather than passed through: a custom property is
+  substituted into a declaration as raw tokens, so an unvalidated one is a
+  real injection point and not a theoretical one.
+
+  STATIC BY DESIGN: no behavior module, no data-blocks-ready, nothing
+  hidden — the served grid is the component. The gallery-to-lightbox flow
+  costs this file nothing: member <Figure zoom> figures carry data-zoom,
+  the lightbox runtime marks the ones it enhances, and its open() gathers
+  the set from the nearest .blocks-gallery ancestor — this class IS that
+  contract (renaming it breaks the set flow; the lightbox doc records the
+  coupling from its side).
+*/
+
+import type { GallerySizeValue } from "./guards";
+import {
+  assertCols,
+  assertGallerySize,
+  assertWrapper,
+  nextGalleryId,
+  parseAspect,
+  parseRatioTracks,
+} from "./guards";
+
+import "./gallery.css";
+
+export type GallerySize = GallerySizeValue;
+
+interface Props {
+  /** Equal tracks. Ignored when `ratio` is set. Four children at
+      cols={2} is the 2×2. */
+  cols?: 2 | 3 | 4;
+  /** Unequal tracks as plain weights: `"2 1"` is two thirds then one
+      third. Parsed and re-emitted; never passed through. */
+  ratio?: string;
+  /**
+   * Default `wide`, unlike <Figure>, which defaults to the reading
+   * measure: asking for several images side by side is asking for more
+   * room than a line of text, and three images at 65ch are three
+   * thumbnails. Same container contract as the figure (see the doc).
+   */
+  size?: GallerySize;
+  /**
+   * Crops every image in the group to one shape, as `"4 / 3"`, `"16 / 9"`,
+   * or `"1"`. Off by default: an image is shown at the shape it was made
+   * in, and a ragged bottom edge is the price of not cutting anything
+   * off. Set on the group rather than per image so a row can never be
+   * half cropped.
+   */
+  aspect?: string;
+  /** Describes the whole group. Renders the wrapper as a real <figure>. */
+  caption?: string;
+  /** An accessible name for a group with no visible caption. */
+  label?: string;
+  class?: string;
+}
+
+const {
+  cols = 2,
+  ratio,
+  size = "wide",
+  aspect,
+  caption,
+  label,
+  class: className,
+} = Astro.props;
+
+assertCols("Gallery", cols);
+assertGallerySize("Gallery", size);
+assertWrapper("Gallery", caption, label);
+
+const ratioTracks = ratio ? parseRatioTracks("Gallery", ratio) : null;
+
+const declarations = [
+  ratioTracks && `--blocks-gallery-cols: ${ratioTracks.join(" ")}`,
+  aspect && `--blocks-gallery-aspect: ${parseAspect("Gallery", aspect)}`,
+].filter(Boolean);
+
+const style = declarations.length > 0 ? `${declarations.join("; ")};` : undefined;
+
+/* A <figure> is only honest when there is a <figcaption> in it. */
+const Wrapper = caption ? "figure" : "div";
+
+/*
+  The label as visually hidden DOCUMENT TEXT referenced by aria-labelledby,
+  not an aria-label (conventions §5, the DECISIONS #7 house rule): text in
+  the document survives machine translation, and the span costs nothing —
+  visually hidden is position: absolute, so the grid sees no extra item.
+  The id comes from the deterministic sequencer so built HTML stays
+  byte-stable between builds.
+*/
+const isNamedGroup = Boolean(!caption && label);
+const labelId = isNamedGroup ? `${nextGalleryId()}-label` : undefined;
+
+/*
+  The count class is emitted for EVERY grid, ratio ones included — it is
+  what scopes the span-clamp rules and the narrow steps in gallery.css,
+  and both apply to a ratio grid exactly as to an equal one (an unclamped
+  span invents implicit tracks and breaks every row; four ratio tracks at
+  phone width are still four thumbnails). The class's own track-list
+  declaration is inert under a ratio: the parsed tracks are written as an
+  INLINE custom property, and an inline style beats any stylesheet rule
+  for the same property. Ratios wider than four tracks wear the 4 class —
+  the clamp and narrow rules for "four or more tracks" are the right ones,
+  and no span can exceed four anyway.
+*/
+const trackCount = ratioTracks ? Math.min(ratioTracks.length, 4) : cols;
+
+const classes = [
+  "blocks-gallery",
+  `blocks-gallery--${trackCount}`,
+  size !== "column" && `is-${size}`,
+  className,
+];
+---
+
+<Wrapper
+  class:list={classes}
+  style={style}
+  data-blocks-part="gallery"
+  role={isNamedGroup ? "group" : undefined}
+  aria-labelledby={labelId}
+>
+  {
+    isNamedGroup && (
+      <span class="blocks-visually-hidden" id={labelId}>
+        {label}
+      </span>
+    )
+  }
+  <slot />
+  {
+    caption && (
+      <figcaption class="blocks-gallery__caption" data-blocks-part="gallery-caption">
+        {caption}
+      </figcaption>
+    )
+  }
+</Wrapper>

@@ -1,0 +1,803 @@
+/*
+  blocks — carousel: a set of related images, one shown large, chosen from a
+  strip of thumbnails, a row of dots, or ridden directly as a filmstrip.
+
+  FOUR STATES, and only one of them involves a picker.
+
+    served                every image, in order, as a plain vertical figure
+                          list with captions. The controls are `hidden`, so
+                          they are out of the layout and out of the
+                          accessibility tree.
+    [data-blocks-ready]   thumbnails/dots: one slide visible, the picker
+                          revealed under it. filmstrip: the same figure list
+                          turned into a focusable horizontal scroller.
+    @media print          back to the served arrangement, deliberately: a
+                          printed picker is a row of marks that cannot be
+                          pressed, and a printed scroller clips every figure
+                          it was hiding. Paper gets the whole set.
+    forced colors         the same states, carried by system colours.
+
+  The served state is what the plain selectors describe and the carousel is
+  what the [data-blocks-ready] attribute — which only the runtime sets —
+  adds. A stylesheet written the other way round leaves the no-script state
+  as whatever is left over (conventions §1).
+
+  THE SLIDE HAS NO `display` ANYWHERE IN THIS FILE, and that is load bearing
+  rather than an omission. The runtime hides a slide with the `hidden`
+  attribute, and any author `display` on the same element beats the UA rule
+  that implements it. The stage is a grid and the slides are its items; a
+  hidden item is removed from the grid by the user agent and nothing here
+  can override that. The restatement block near the end re-arms `[hidden]`
+  at class specificity for both of its forms — bare boolean and
+  `until-found`, whose UA pair (display: none / content-visibility: hidden)
+  must be mirrored exactly, because a slide put away by the picker still
+  holds caption text find-in-page should reach.
+
+  THE STRIP IS THE GEAR SHELF'S STRIP, carried with its reasons: the
+  fractional per-view, so a partly visible item is a layout fact rather
+  than a rendered hint — correct before any script runs, and true in a
+  screenshot; edge fades painted as a gradient OVER the content rather than
+  as a mask, because a mask makes the item under it transparent and erases
+  the focus ring at the edge the keyboard just moved to; ring room opened
+  at both ends and taken back with a negative margin; the deliberately
+  visible scrollbar (the only affordance that says how much more there is,
+  and a drag target); `scroll-padding-inline` so a focused item is never
+  parked under a fade; and `overscroll-behavior-inline` so a sideways fling
+  does not chain out into a browser back gesture.
+
+  NOTHING BRANCHES ON REDUCED MOTION. Every transition composes from tokens
+  tokens.css already zeroes centrally (conventions §3), and the one place a
+  branch is genuinely needed — the scrollTo() that reveals a focused item —
+  reads the media query live in JavaScript. The two caret rotations below
+  are exempt from --blocks-motion-scale by conventions §3's own rule: the
+  angle is what the control means, not an animation of it, and multiplying
+  it by a token that collapses to 0 would leave two buttons whose arrows
+  both point the same way.
+
+  Everything lives in @layer blocks.components and consumes --blocks-*
+  tokens only. Load-bearing colour tokens carry system-colour fallbacks so
+  partial token adoption degrades to legible rather than to invisible
+  (conventions §2). Every ratio below was re-measured against the kit
+  palette with the WCAG 2.x relative-luminance formula (values from
+  tokens.css, restated at each consumption site).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE ROOT
+
+     A custom element, so no default display of its own; element selector
+     rather than a class so hand-written markup cannot forget it — the
+     element name is bound to the script. Block margins collapse, so a
+     consumer flow system that grants a larger gap wins by collapse, and one
+     that owns spacing sets the knob to 0 (same contract as blocks-tabs).
+     ======================================================================== */
+
+  blocks-carousel {
+    /* How many items fit across the strip. FRACTIONAL ON PURPOSE: whenever
+       the set is larger than the strip, part of the next item is showing,
+       which is a layout fact rather than a rendered hint, so it is right
+       before any script runs and cannot go stale. */
+    --blocks-carousel-per-view: 3.35;
+    --blocks-carousel-gap: var(--blocks-space-2, 0.5rem);
+
+    /* Focus ring room. Opened at both ends of the scrollport and taken back
+       with a negative margin, so the ring of a thumbnail sitting hard
+       against an edge is drawn in full instead of being clipped by the
+       scroller. */
+    --blocks-carousel-bleed: var(--blocks-space-2, 0.5rem);
+
+    /* The width of each edge fade, and the distance a focused item is kept
+       clear of one (scroll-padding-inline reads it below; the runtime reads
+       the computed scroll-padding, so the two mechanisms share one
+       number). */
+    --blocks-carousel-fade: var(--blocks-space-6, 1.5rem);
+
+    /* Overwritten inline by the `aspect` prop, which parses and re-emits it
+       before it gets here (guards.ts: an unvalidated custom property in a
+       style attribute is a CSS injection point). This declaration is only
+       the fallback for hand-written markup that lost the inline style. */
+    --blocks-carousel-aspect: 3 / 2;
+
+    display: block;
+    margin-block: var(--blocks-carousel-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /* The filmstrip shows the figures themselves, so far fewer fit across,
+     and its fades are wider because whole figures slide under them. */
+  blocks-carousel[variant="filmstrip"] {
+    --blocks-carousel-per-view: 1.35;
+    --blocks-carousel-gap: var(--blocks-space-4, 1rem);
+    --blocks-carousel-fade: var(--blocks-space-8, 2rem);
+  }
+
+  @media (min-width: 34rem) /* bp */ {
+    blocks-carousel {
+      --blocks-carousel-per-view: 4.4;
+    }
+
+    blocks-carousel[variant="filmstrip"] {
+      --blocks-carousel-per-view: 2.35;
+    }
+  }
+
+  @media (min-width: 46rem) /* bp */ {
+    blocks-carousel {
+      --blocks-carousel-per-view: 6.4;
+    }
+
+    blocks-carousel[variant="filmstrip"] {
+      --blocks-carousel-per-view: 3.4;
+    }
+  }
+
+  @media (min-width: 64rem) /* bp */ {
+    blocks-carousel {
+      --blocks-carousel-per-view: 8.4;
+    }
+
+    blocks-carousel[variant="filmstrip"] {
+      --blocks-carousel-per-view: 4.4;
+    }
+  }
+
+  /* ========================================================================
+     THE STAGE (served: the whole component)
+
+     A grid rather than a flow of blocks, so the gap between figures belongs
+     to the container. In the enhanced picker state every slide shares one
+     named cell, so there is only one track and the same gap serves both
+     layouts without restatement. The frame wrapper is inert here; the
+     filmstrip section below makes it the positioned box for the edge fades.
+     ======================================================================== */
+
+  .blocks-carousel__stage {
+    display: grid;
+    gap: var(--blocks-space-8, 2rem);
+  }
+
+  .blocks-carousel__slide {
+    margin: 0;
+    /* NO display — see the file header. */
+  }
+
+  .blocks-carousel__media {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--blocks-carousel-radius, var(--blocks-radius-3, 8px));
+  }
+
+  /* Caption: --blocks-ink-dim on --blocks-bg-ground, measured (WCAG 2.x
+     relative luminance): light #55555d on #fbfbfa — 7.13:1 · dark #a1a1a6
+     on #0a0a0b — 7.69:1. AAA at this small size in both themes. */
+  .blocks-carousel__caption {
+    margin-block-start: var(--blocks-space-2, 0.5rem);
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* ========================================================================
+     THE PICKER STATE (thumbnails and dots)
+
+     Every slide into ONE named cell. Engines without until-found remove
+     hidden slides from the grid entirely (display: none); engines with it
+     keep a zero-size, paint-skipped box overlapping the same cell — either
+     way one slide shows and the cell is its size. The runtime normalises a
+     missing variant attribute to "thumbnails", so these explicit selectors
+     match hand-written markup too.
+
+     touch-action is the swipe contract: vertical panning and pinch zoom
+     stay the browser's, and only a horizontally-committed drag reaches the
+     runtime's pointerup arithmetic. The runtime never calls preventDefault
+     on a pointer event, so nothing here can trap a reader's scroll.
+     ======================================================================== */
+
+  blocks-carousel[variant="thumbnails"][data-blocks-ready] .blocks-carousel__stage,
+  blocks-carousel[variant="dots"][data-blocks-ready] .blocks-carousel__stage {
+    grid-template-areas: "media";
+    touch-action: pan-y pinch-zoom;
+  }
+
+  blocks-carousel[variant="thumbnails"][data-blocks-ready] .blocks-carousel__slide,
+  blocks-carousel[variant="dots"][data-blocks-ready] .blocks-carousel__slide {
+    grid-area: media;
+  }
+
+  /* ========================================================================
+     THE CONTROLS
+
+     Served `hidden`; the runtime lifts the attribute only after every
+     listener is attached. The only declarations here are spacing — nothing
+     sets `display` on the block, so the attribute (restated at the end of
+     this file) stays the single writer of its visibility.
+     ======================================================================== */
+
+  blocks-carousel[data-blocks-ready] .blocks-carousel__controls {
+    margin-block-start: var(--blocks-space-4, 1rem);
+  }
+
+  .blocks-carousel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-space-3, 0.75rem);
+    margin-block-end: var(--blocks-space-3, 0.75rem);
+  }
+
+  /* The filmstrip's head holds only the pointer-only nav; keep it at the
+     inline end, over from the strip it steps. */
+  blocks-carousel[variant="filmstrip"] .blocks-carousel__head {
+    justify-content: flex-end;
+    margin-block-end: 0;
+  }
+
+  /* Count readout: --blocks-ink-faint on ground, measured: light #6b6b74 on
+     #fbfbfa — 5.10:1 · dark #82828a on #0a0a0b — 5.19:1. AA at this meta
+     size; it is an aria-hidden duplicate — the tab announces the same
+     position in a better form. */
+  .blocks-carousel__count {
+    margin: 0;
+    color: var(--blocks-ink-faint, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta, 0.01em);
+  }
+
+  .blocks-carousel__nav {
+    display: flex;
+    flex: none;
+    gap: var(--blocks-space-1, 0.25rem);
+  }
+
+  /* The filmstrip's steps appear only when BOTH things are true: the
+     runtime is attached AND this strip actually has somewhere to go. A set
+     that fits at the current width gets no controls rather than two
+     permanently dead ones. Hidden with `visibility` rather than `display`,
+     so the box is reserved from the first paint and a resize that makes the
+     strip scrollable shifts nothing. */
+  blocks-carousel[variant="filmstrip"] .blocks-carousel__nav {
+    visibility: hidden;
+  }
+
+  blocks-carousel[variant="filmstrip"][data-blocks-ready][data-scrollable] .blocks-carousel__nav {
+    visibility: visible;
+  }
+
+  /*
+    Step buttons. Target-size arithmetic (conventions §5): 2.25rem = 36px at
+    a 16px root, on both axes — exactly the kit's 36px floor, scaling with
+    the reader's font size. (The source drew these at 32px against WCAG
+    2.5.8's 24px minimum; the kit floor is higher, so the pair grew.) The
+    44px ideal is deliberately not chased here: on the picker variants every
+    image these buttons can reach is also reachable through the tablist, and
+    on the filmstrip they are redundant pointer conveniences.
+
+    Glyph: --blocks-ink-dim on ground — light 7.13:1 · dark 7.69:1. Hover
+    lifts to --blocks-ink on --blocks-bg-raised — light 15.95:1 · dark
+    15.30:1. The hairline border is non-informational furniture (rule on
+    ground: light 1.24:1 · dark 1.31:1) — the caret is what identifies the
+    control, and it clears the 3:1 of WCAG 1.4.11 on its own.
+  */
+  .blocks-carousel__step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: transparent;
+    color: var(--blocks-ink-dim, ButtonText);
+    cursor: pointer;
+    transition:
+      color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      background-color var(--blocks-transition-quick),
+      opacity var(--blocks-transition-quick);
+  }
+
+  .blocks-carousel__step:hover:not([aria-disabled="true"]):not(:disabled) {
+    border-color: var(--blocks-rule-strong, ButtonBorder);
+    background-color: var(--blocks-bg-raised, ButtonFace);
+    color: var(--blocks-ink, ButtonText);
+  }
+
+  /*
+    The unavailable state is `aria-disabled` on the picker variants, so the
+    selector is an attribute rather than a pseudo-class: a disabled element
+    cannot hold focus, and pressing next to the end of a set would destroy
+    the focus of the reader who was pressing it. (`:disabled` is the
+    filmstrip's pointer-only pair, where there is no focus to lose.)
+    Composited over the ground the dimmed glyph measures ≈1.74:1 light ·
+    ≈1.88:1 dark — inactive controls are exempt from contrast minima (WCAG
+    1.4.3/1.4.11 exceptions), recorded rather than estimated; forced colors
+    below carries the state as GrayText instead.
+  */
+  .blocks-carousel__step[aria-disabled="true"],
+  .blocks-carousel__step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* The caret glyph. `--back` is turned to point against the reading
+     direction, and both flip under :dir(rtl) so the arrows always point
+     along the axis they move. The rotation is what the control MEANS — the
+     direction — not an animation of it, so it is exempt from
+     --blocks-motion-scale (conventions §3's caret-angle exception) and is
+     never transitioned. */
+  .blocks-carousel__caret {
+    display: block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+  }
+
+  .blocks-carousel__caret--back {
+    rotate: 180deg;
+  }
+
+  blocks-carousel:dir(rtl) .blocks-carousel__caret {
+    rotate: 180deg;
+  }
+
+  blocks-carousel:dir(rtl) .blocks-carousel__caret--back {
+    rotate: 0deg;
+  }
+
+  /* ========================================================================
+     THE STRIP (thumbnails)
+
+     The wrapper exists to hold the two edge fades and to carry the negative
+     margin that gives the ring room back. The fades are gated on the
+     data-overflow-* attributes the runtime maintains, so a fade only ever
+     appears at an end with genuinely more content — which also means the
+     scrollbar's thumb is never tinted by one.
+     ======================================================================== */
+
+  .blocks-carousel__strip {
+    position: relative;
+    margin-inline: calc(var(--blocks-carousel-bleed) * -1);
+  }
+
+  /* Dots do not scroll: no bleed to give back, no fades to hold. */
+  .blocks-carousel__strip--dots {
+    margin-inline: 0;
+  }
+
+  /* A gradient painted OVER the content, not a mask. A mask makes the item
+     under it transparent, so the last thumbnail and, worse, its focus ring
+     are literally erased at the edge the keyboard has just moved to. The
+     gradient runs from --blocks-bg-ground (decorative — no contrast claim
+     owed) and flips with the writing direction below, because gradient
+     directions are physical. */
+  .blocks-carousel__strip::before,
+  .blocks-carousel__strip::after,
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::before,
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    inline-size: var(--blocks-carousel-fade);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--blocks-transition-quick);
+  }
+
+  .blocks-carousel__strip::before,
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::before {
+    inset-inline-start: 0;
+    background-image: linear-gradient(to right, var(--blocks-bg-ground, Canvas), transparent);
+  }
+
+  .blocks-carousel__strip::after,
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::after {
+    inset-inline-end: 0;
+    background-image: linear-gradient(to left, var(--blocks-bg-ground, Canvas), transparent);
+  }
+
+  /* The logical insets flip for free in RTL; the physical gradients do not. */
+  .blocks-carousel__strip:dir(rtl)::before,
+  blocks-carousel:dir(rtl)[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::before {
+    background-image: linear-gradient(to left, var(--blocks-bg-ground, Canvas), transparent);
+  }
+
+  .blocks-carousel__strip:dir(rtl)::after,
+  blocks-carousel:dir(rtl)[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::after {
+    background-image: linear-gradient(to right, var(--blocks-bg-ground, Canvas), transparent);
+  }
+
+  blocks-carousel[data-overflow-start] .blocks-carousel__strip::before,
+  blocks-carousel[data-overflow-start][variant="filmstrip"] .blocks-carousel__frame::before,
+  blocks-carousel[data-overflow-end] .blocks-carousel__strip::after,
+  blocks-carousel[data-overflow-end][variant="filmstrip"] .blocks-carousel__frame::after {
+    opacity: 1;
+  }
+
+  .blocks-carousel__viewport {
+    overflow: auto hidden;
+
+    /* Keeps a sideways fling inside the strip. Without it an overscroll
+       chains out to the page, and on a trackpad that is the browser's back
+       gesture. Inline axis only, so the page still scrolls vertically over
+       the strip exactly as it does everywhere else. */
+    overscroll-behavior-inline: contain;
+
+    /* Proximity, not mandatory. Mandatory re-snaps after a thumbnail has
+       been scrolled into view, so the two mechanisms argue about where the
+       one the keyboard just reached should sit, and mandatory wins.
+       Proximity still settles the strip on a thumbnail when the reader lets
+       go near one, which is the part worth having. */
+    scroll-snap-type: inline proximity;
+
+    /* The reason a focused thumbnail is never revealed under a fade. This
+       applies to the browser's own focus reveal as well as to the
+       runtime's, which is what makes it a fix rather than a decoration. */
+    scroll-padding-inline: var(--blocks-carousel-fade);
+
+    /* Deliberately not hidden. It is the only affordance that says how much
+       more there is and how far in the reader already is, and it is a drag
+       target. */
+    scrollbar-width: thin;
+
+    /* Vertical ring room. The inline axis gets its room from the track's
+       padding instead, because padding-inline-end on a scroll container is
+       not reliably included in the scrollable area, and padding on the
+       content always is. */
+    padding-block: var(--blocks-carousel-bleed);
+  }
+
+  .blocks-carousel__track {
+    display: flex;
+    align-items: stretch;
+    gap: var(--blocks-carousel-gap);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--blocks-carousel-bleed);
+  }
+
+  /* ========================================================================
+     THUMBNAILS
+
+     THE SELECTED STATE IS NOT COLOUR ALONE (WCAG 1.4.1). The accent border
+     is the obvious channel and it is the one a reader with a colour vision
+     deficiency is least likely to get, so the second channel is luminance:
+     every thumbnail that is not the current one is held back to 62% opacity
+     against the page ground, and choosing one brings it to full. The
+     difference is legible in greyscale, which is the test that matters.
+     The border is a constant 2px in every state and only its colour
+     changes, so selecting a thumbnail cannot move the one beside it.
+     Selected border: --blocks-accent against ground — light #6123c0 on
+     #fbfbfa — 8.08:1 · dark #af97ff on #0a0a0b — 8.19:1; both clear WCAG
+     1.4.11's 3:1 non-text minimum with room to spare. The resting hairline
+     border is furniture — the miniature itself is the visible object.
+     ======================================================================== */
+
+  /*
+    `position: relative` is load bearing and is the fix for a real
+    horizontal page scroll the source measured rather than reasoned about:
+    719px of document against a 309px viewport at 320px — a WCAG 1.4.10
+    reflow failure invisible to every reading of this file. Each thumbnail
+    carries a visually hidden span for its accessible name, and the hidden
+    utility is `position: absolute` with no insets; an absolutely positioned
+    box is clipped by its CONTAINING BLOCK — without this rule that was the
+    strip (relative so it can hold the fades), which sits OUTSIDE the scroll
+    container. So the name of the ninth thumbnail was laid out at its static
+    position, several hundred pixels along a strip that scrolls, clipped by
+    nothing: it escaped the scrollport and pushed the document's scrollable
+    overflow past the window. Making the thumbnail a containing block puts
+    the name back inside a box that clips it, which the overflow: hidden
+    below already does for the image.
+  */
+  .blocks-carousel__thumb {
+    position: relative;
+    flex: 0 0
+      calc(
+        (100% - (var(--blocks-carousel-per-view) - 1) * var(--blocks-carousel-gap)) /
+          var(--blocks-carousel-per-view)
+      );
+    padding: 0;
+    border: 2px solid var(--blocks-rule, ButtonBorder);
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: var(--blocks-bg-raised, ButtonFace);
+    /* Clips the image to the rounded corner. It cannot clip the focus ring,
+       which is an outline drawn outside this box rather than a descendant
+       of it. */
+    overflow: hidden;
+    opacity: 0.62;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition:
+      opacity var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick);
+  }
+
+  .blocks-carousel__thumb:hover,
+  .blocks-carousel__thumb:focus-visible {
+    opacity: 1;
+    border-color: var(--blocks-rule-strong, ButtonBorder);
+  }
+
+  /* After the hover rule, so choosing a thumbnail and then pointing at it
+     does not take its accent away. */
+  .blocks-carousel__thumb[aria-selected="true"] {
+    border-color: var(--blocks-accent, SelectedItem);
+    opacity: 1;
+    cursor: default;
+  }
+
+  .blocks-carousel__thumb-media {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    /* A uniform shape across the strip, which is right here and wrong in a
+       gallery: this is a picker, so the row holding together matters more
+       than each miniature keeping the shape it was made in. The declared
+       ratio reserves the box exactly the way the width and height
+       attributes do. */
+    aspect-ratio: var(--blocks-carousel-aspect);
+    object-fit: cover;
+    /* The button already carries the radius and clips to it; a second one
+       here would be two curves half a pixel apart. */
+    border-radius: 0;
+    background-color: var(--blocks-bg-raised, ButtonFace);
+  }
+
+  /* ========================================================================
+     DOTS
+
+     The most-shipped and most-broken variant on the web, so the arithmetic
+     is on the record. Target size (conventions §5): each dot button is
+     2.25rem = 36×36px at a 16px root — the kit's 36px floor met by SIZE, so
+     the 24px-spacing exception is never leaned on; adjacent targets touch,
+     and because the visible dot is 0.625rem (10px) centred in its 36px
+     cell, the visible marks still sit 26px apart. Everything scales with
+     the reader's font size.
+
+     TWO CHANNELS for the selected state (WCAG 1.4.1): colour (the accent
+     fill) AND shape (the selected dot stretches to a 1.375rem pill —
+     legible in greyscale, and it survives forced colors below). Ring:
+     --blocks-ink-faint on ground — light 5.10:1 · dark 5.19:1; fill:
+     --blocks-accent on ground — light 8.08:1 · dark 8.19:1. Both clear
+     WCAG 1.4.11's 3:1 non-text minimum.
+     ======================================================================== */
+
+  .blocks-carousel__strip--dots .blocks-carousel__track {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .blocks-carousel__dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .blocks-carousel__dot::before {
+    content: "";
+    display: block;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border: 2px solid var(--blocks-ink-faint, ButtonText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: transparent;
+    transition:
+      inline-size var(--blocks-transition-quick),
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick);
+  }
+
+  .blocks-carousel__dot:hover::before {
+    border-color: var(--blocks-ink-dim, ButtonText);
+  }
+
+  .blocks-carousel__dot[aria-selected="true"] {
+    cursor: default;
+  }
+
+  .blocks-carousel__dot[aria-selected="true"]::before {
+    inline-size: 1.375rem;
+    border-color: var(--blocks-accent, SelectedItem);
+    background-color: var(--blocks-accent, SelectedItem);
+  }
+
+  /* ========================================================================
+     THE FILMSTRIP
+
+     The served figure list itself becomes the scroller — nothing is hidden,
+     nothing is layered; the same figures, on a rail. The stage is the
+     runtime's focusable group (conditional tabindex), so the base.css focus
+     ring lands on the scroller itself; the radius gives that ring a shape.
+     ======================================================================== */
+
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame {
+    position: relative;
+  }
+
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__stage {
+    display: flex;
+    align-items: stretch;
+    gap: var(--blocks-carousel-gap);
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: var(--blocks-carousel-fade);
+    scrollbar-width: thin;
+    /* Block-axis breathing room for the scroller's own focus ring; the
+       inline axis needs none, because nothing focusable rides the strip's
+       edges (the figures are not focusable, and the ring for the viewport
+       itself is an outline, which no ancestor here clips). */
+    padding-block: var(--blocks-carousel-bleed);
+    border-radius: var(--blocks-radius-2, 4px);
+  }
+
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__slide {
+    flex: 0 0
+      calc(
+        (100% - (var(--blocks-carousel-per-view) - 1) * var(--blocks-carousel-gap)) /
+          var(--blocks-carousel-per-view)
+      );
+    scroll-snap-align: start;
+  }
+
+  /* A uniform rail: the same declared shape the thumbnail strip uses, so a
+     mixed-ratio set does not saw-tooth. Print restores the intrinsic
+     shapes. */
+  blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__media {
+    aspect-ratio: var(--blocks-carousel-aspect);
+    object-fit: cover;
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1)
+
+     The UA implements `[hidden]` at (0,1,0), which any later class rule of
+     equal specificity would silently beat — so the slide rules below sit at
+     class-plus-attribute specificity, mirroring the UA pair for
+     until-found EXACTLY: a slide hidden as until-found must keep its box
+     (content-visibility: hidden), not lose it (display: none), or
+     find-in-page would have nothing to search. The `i` flag matches the UA
+     sheet's case-insensitive attribute match. (An UNLAYERED consumer
+     display rule still wins by the kit's own cascade contract; the
+     component doc lists exactly that as an anti-pattern.)
+     ======================================================================== */
+
+  .blocks-carousel__slide[hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  .blocks-carousel__slide[hidden="until-found" i] {
+    content-visibility: hidden;
+  }
+
+  .blocks-carousel__controls[hidden][hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the buttons render in
+     ButtonText, borders survive with their colours forced, the focus ring
+     is base.css's outline, and the images themselves are untouched. What it
+     takes away is exactly the selection's two channels: the luminance
+     channel dies (opacity is not a colour the user agent can reason about —
+     it is reset so unselected thumbnails are not dimmed against an
+     unknowable forced ground), and authored border/background colours are
+     replaced. SelectedItem is the palette's own word for "the chosen one of
+     a set" (the same colour the platform paints selected list rows, and the
+     same choice recorded for blocks-tabs in DECISIONS.md entry 8);
+     explicitly specified system colours are exempt from forcing, so no
+     forced-color-adjust escape hatch is needed. The dots keep their SHAPE
+     channel too — the selected pill's stretch survives any palette.
+
+     The edge fades are deliberately allowed to vanish: forcing neutralises
+     non-url() background-image regardless of the colours inside it, and the
+     fades are decorative overflow hints — the deliberately visible
+     scrollbar remains the overflow affordance, which is why it was never
+     hidden in the first place.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-carousel__thumb {
+      opacity: 1;
+      border-color: ButtonText;
+    }
+
+    .blocks-carousel__thumb[aria-selected="true"] {
+      border-color: SelectedItem;
+    }
+
+    .blocks-carousel__dot::before {
+      border-color: ButtonText;
+    }
+
+    .blocks-carousel__dot[aria-selected="true"]::before {
+      border-color: SelectedItem;
+      background-color: SelectedItem;
+    }
+
+    /* GrayText carries the unavailable state; the translucency is reset so
+       the state is not double-dimmed against a forced palette. */
+    .blocks-carousel__step[aria-disabled="true"],
+    .blocks-carousel__step:disabled {
+      opacity: 1;
+      color: GrayText;
+      border-color: GrayText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT — the served document, deliberately (conventions §1)
+
+     A printed picker is a row of marks that cannot be pressed above one of
+     N images, with the other N−1 simply gone from the paper; a printed
+     filmstrip is a scroller clipping every figure past the first screenful.
+     Paper gets the whole set: the stage returns to the served vertical
+     list, every slide is unhidden, and the controls — chrome for an
+     interaction paper cannot have — go. No !important anywhere: each
+     selector repeats its on-screen counterpart exactly (or over-specifies
+     [hidden]) so print wins by the cascade's ordinary rules.
+     ======================================================================== */
+
+  @media print {
+    blocks-carousel[data-blocks-ready] .blocks-carousel__controls {
+      display: none;
+    }
+
+    /* Back to the flow grid: one column of figures, the served gap. */
+    blocks-carousel[variant="thumbnails"][data-blocks-ready] .blocks-carousel__stage,
+    blocks-carousel[variant="dots"][data-blocks-ready] .blocks-carousel__stage {
+      grid-template-areas: none;
+    }
+
+    blocks-carousel[variant="thumbnails"][data-blocks-ready] .blocks-carousel__slide,
+    blocks-carousel[variant="dots"][data-blocks-ready] .blocks-carousel__slide {
+      grid-area: auto;
+    }
+
+    /* (0,3,0), covering both hidden forms in one rule: one attribute over
+       the until-found mirror at (0,2,0), so it wins on specificity, and a
+       tie with the boolean restatement at (0,3,0) resolved by this rule
+       coming later in the same file — deterministic. content-visibility is
+       restored too: display alone would not undo the until-found box's
+       hidden contents. `block` and not `revert`, because revert rolls back
+       to the user agent sheet, which is where [hidden]{display:none}
+       lives. */
+    .blocks-carousel__slide[hidden][hidden] {
+      display: block;
+      content-visibility: visible;
+    }
+
+    /* The filmstrip back to the served list: same selectors as its
+       on-screen rules, later in source, so they win without !important. */
+    blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__stage {
+      display: grid;
+      gap: var(--blocks-space-8, 2rem);
+      overflow: visible;
+      scroll-snap-type: none;
+      padding-block: 0;
+    }
+
+    blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__media {
+      aspect-ratio: auto;
+      object-fit: fill;
+    }
+
+    blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::before,
+    blocks-carousel[variant="filmstrip"][data-blocks-ready] .blocks-carousel__frame::after {
+      content: none;
+    }
+  }
+}

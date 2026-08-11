@@ -1,0 +1,192 @@
+---
+/*
+  Figure demo — exercises:
+
+  - the default figure: reading-measure width, required intrinsic
+    dimensions (the box is reserved before bytes arrive — zero CLS by
+    construction), lazy loading, a caption, the raised frame
+  - the width tiers: wide and bleed, riding the container contract this
+    page's layout opts into (Demo.astro's mediaShell prop marks <main>
+    as the blocks-media-container shell and re-imposes the reading
+    measure on the text, so break-outs mean what they mean in a real
+    article)
+  - the responsive pair + the light/dark <picture> variant: srcset with
+    width descriptors (which the guard refuses without sizes) and a
+    srcDark file served via prefers-color-scheme
+  - the long-description slot: a real disclosure below the figure whose
+    body is the image's aria-describedby target — rich markup, not a
+    prop string
+  - frame and crop presets: hairline and plain frames, an aspect crop
+    parsed-and-re-emitted so the style attribute cannot inject CSS
+  - zoom into the lightbox: <Figure zoom> stamps data-zoom and nothing
+    else; the <Lightbox /> rendered once at the end of this page finds
+    the mark and builds the trigger. With JavaScript disabled there is
+    no trigger and no dead control — a figure is a figure.
+
+  The figure component itself ships no behavior module and nothing on
+  this page is hidden before enhancement: everything except the lightbox
+  runtime is the served document.
+*/
+
+import Figure from "../../../../registry/src/astro/figure/Figure.astro";
+import Lightbox from "../../../../registry/src/astro/lightbox/Lightbox.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Figure"
+  lede="One content image at one of three widths, with an optional caption and an optional long description — and the guarantee the guards make: no layout shift, no missing alt, ever."
+  mediaShell
+>
+  <section class="demo-section" aria-labelledby="default-heading">
+    <h2 id="default-heading">The default figure</h2>
+    <p class="demo-note">
+      Reading-measure width, lazy-loaded, on the raised plane (so a transparent image reads as
+      an image and a slow load reads as loading, not as a hole). <code>width</code> and
+      <code>height</code> are required props — omitting them is a type error, zero is a build
+      error — so the browser reserves this exact box before a single byte arrives.
+    </p>
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      alt="A mock settings screen: header with search, a sidebar of sections, toggle rows, and a delete-workspace button."
+      width={600}
+      height={400}
+      caption="The settings screen the annotated-image demo dissects, here as a plain captioned figure."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="tiers-heading">
+    <h2 id="tiers-heading">The width tiers</h2>
+    <p class="demo-note">
+      <code>size="wide"</code> and <code>size="bleed"</code> break out of the reading column —
+      to the right, because a centred figure pulls its left edge off the text it belongs to.
+      They need the container contract: this page's layout marks the shell with
+      <code>blocks-media-container</code> and keeps these figures at the top level of the flow.
+      Break either half of that contract and the failure is the correct one — the figure stays
+      at column width, still readable, just not wide. The widths are measured in
+      <code>cqi</code>, not <code>vw</code>, so a classic scrollbar can never make a bleed
+      scroll the page sideways.
+    </p>
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      alt="The valley in summer: a deep green hillside and a full-canopied tree under a bright sun."
+      width={600}
+      height={400}
+      size="wide"
+      caption="size=&quot;wide&quot; — min(60rem, 100cqi), left-aligned with the column."
+    />
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      alt="The valley in spring: a soft green hillside, meadow flowers, and the tree in white blossom."
+      width={600}
+      height={400}
+      size="bleed"
+      caption="size=&quot;bleed&quot; — the container's full outer width, corner radius dropped because a corner at the window edge is neither."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="responsive-heading">
+    <h2 id="responsive-heading">Responsive candidates and the dark variant</h2>
+    <p class="demo-note">
+      <code>srcDark</code> wraps the image in a <code>&lt;picture&gt;</code> whose dark source
+      rides <code>prefers-color-scheme</code> — switch your OS scheme and the diagram re-inks
+      itself instead of glowing at you. <code>srcset</code> uses width descriptors, which the
+      build guard refuses without a <code>sizes</code> description (otherwise the browser
+      assumes 100vw and downloads the largest candidate for a reading-column figure). These
+      demo files are SVG, so both candidates here honestly point at the same
+      resolution-independent file — the mechanism and its guard are what is on display; a
+      raster pipeline lists distinct exports.
+    </p>
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      srcDark="/placeholder-600x400-dark.svg"
+      srcset="/placeholder-600x400.svg 800w, /placeholder-600x400.svg 1600w"
+      srcsetDark="/placeholder-600x400-dark.svg 800w, /placeholder-600x400-dark.svg 1600w"
+      sizes="(max-width: 46rem) 100vw, 46rem"
+      alt="The kit's cascade as a stack: blocks.tokens under blocks.base under blocks.components, with unlayered consumer CSS above all three and an arrow of precedence pointing up."
+      width={600}
+      height={400}
+      caption="The same diagram, exported per scheme. Both variants must share the declared intrinsic dimensions."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="description-heading">
+    <h2 id="description-heading">The long-description slot</h2>
+    <p class="demo-note">
+      A complex image owes more than one alt sentence. The slot renders a native
+      <code>&lt;details&gt;</code> below the figure whose body is the image's
+      <code>aria-describedby</code> target — AT computes the description from the accessibility
+      tree even while the disclosure is closed, so a screen reader gets it either way; the
+      disclosure is the sighted reader's route to the same words. Slot, not prop, because a
+      real description carries lists and emphasis.
+    </p>
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      alt="The valley in winter. Extended description below."
+      width={600}
+      height={400}
+      caption="The fourth season of the set the gallery demo composes."
+    >
+      <div slot="long-description">
+        <p>The same valley the other three seasons draw, reduced to its winter state:</p>
+        <ul>
+          <li>The hillside and the ground plane are under unbroken snow, with two low drifts.</li>
+          <li>The tree keeps its place at the right third but is bare — five dark boughs, each carrying a line of snow.</li>
+          <li>The sun is a small white disc behind haze, and six flakes hang in the air between it and the ground.</li>
+        </ul>
+      </div>
+    </Figure>
+  </section>
+
+  <section class="demo-section" aria-labelledby="frames-heading">
+    <h2 id="frames-heading">Frames and crops</h2>
+    <p class="demo-note">
+      <code>frame="hairline"</code> swaps the raised plane for a rule; <code>frame="plain"</code>
+      removes the box entirely. <code>aspect</code> crops to a stated shape — parsed and
+      re-emitted, never passed through, so the style attribute cannot become a CSS injection
+      point. Off by default: an image is shown at the shape it was made in.
+    </p>
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      alt="The valley in autumn, cropped to a square centred on the golden hillside and the orange tree."
+      width={600}
+      height={400}
+      aspect="1"
+      frame="hairline"
+      caption="aspect=&quot;1&quot; with the hairline frame."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="zoom-heading">
+    <h2 id="zoom-heading">Zoom, via the lightbox</h2>
+    <p class="demo-note">
+      <code>zoom</code> stamps <code>data-zoom</code> on the figure and does nothing else. The
+      lightbox component — rendered once at the end of this page — finds the mark, wraps the
+      image in an <em>Enlarge</em> trigger, and owns everything after the press: a native
+      <code>&lt;dialog&gt;</code>, real-pixel zoom where panning is native scroll, a keyboard
+      ladder (<kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> <kbd>1</kbd>, arrows to pan,
+      <kbd>Escape</kbd> to close, focus returned to the trigger). Disable JavaScript and reload:
+      no trigger, no dialog, no attribute doing nothing — a figure is a figure, which is the
+      lightbox's correct served state, not an exemption from the invariant.
+    </p>
+
+    <Figure
+      src="/placeholder-600x400.svg"
+      alt="The mock settings screen again, dense enough to be worth inspecting at pixel size."
+      width={600}
+      height={400}
+      zoom
+      caption="Press the image (or Tab to it and press Enter) to open the lightbox."
+    />
+  </section>
+
+  {/* Once per page, by convention after the content. The runtime enhances
+      every .blocks-figure[data-zoom] above. */}
+  <Lightbox />
+</Demo>

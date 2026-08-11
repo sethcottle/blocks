@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gallery",
+  "type": "registry:component",
+  "title": "Gallery",
+  "description": "A row or grid of images as one figure. Every multi-image shape comes from one small vocabulary — cols (equal tracks), ratio (weighted tracks, \"2 1\"), and span on a member Figure — with span clamping so moving a figure between grids cannot break rows, and DOM reading order always preserved: no preset may reorder visually what AT reads linearly. Wrapper semantics are conditional and honest: a <figure> when a caption exists, role=\"group\" named by visually-hidden document text when a label exists, a plain <div> otherwise — an unnamed group that announces \"group\" is unrepresentable, and blank or doubled names are build errors. Every style-bound prop (ratio, aspect) is parsed and re-emitted so the style attribute cannot become a CSS injection point. Group-level aspect crop falls through to member crops at the consumption site; named crop classes serve hand-written markup. Zero JavaScript — layout, complete as served; the .blocks-gallery class is also the set contract the lightbox component's prev/next flow gathers members from.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/gallery/Gallery.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/gallery/Gallery.astro"
+    },
+    {
+      "path": "registry/src/astro/gallery/gallery.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/gallery/gallery.css"
+    },
+    {
+      "path": "registry/src/astro/gallery/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/gallery/guards.ts"
+    }
+  ],
+  "docs": "Gallery has no behavior module — the @blocks-md/core dependency is for its stylesheets: import \"@blocks-md/core/styles/blocks.css\" once site-wide to establish the layer order. Members are usually @blocks/figure components, which carry the kit's enforced alt/dimension contracts (the gallery adds no roles or tab stops to them). Give a group a caption (renders a real <figure>) OR a label (renders role=group named by hidden document text) — never both (build error) and never blank (build error). ratio/aspect are validated and re-emitted; do not write --blocks-gallery-cols from raw author strings, which bypasses the injection guard. Width tiers share the figure's container contract (class blocks-media-container on the shell, breakouts at the top level of the flow) and the same --blocks-figure-wide/-gutter/-bleed-max knobs. For click-to-enlarge with prev/next within the group, give members zoom and install @blocks/lightbox; the flow keys off the .blocks-gallery class. Full anatomy and anti-patterns in docs/components/gallery.md."
+}

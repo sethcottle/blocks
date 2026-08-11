@@ -1,0 +1,156 @@
+---
+/*
+  Video demo — exercises:
+
+  - the captioned default: native controls, a real captions track, a timed
+    kind="descriptions" track, a caption, and a transcript slot in a native
+    <details> — this instance ships ZERO component JavaScript
+  - the described-version swap: a real link that navigates to the described
+    file until the runtime upgrades it into an in-place source swap that
+    preserves the playhead (modified clicks still open the file)
+  - the demo loop: silent + demo, playback owned by the IntersectionObserver,
+    the 44px icon pause toggle, and the live reduced-motion standdown —
+    toggle the OS setting mid-loop and watch the native controls come back
+  - the visible-label toggle: toggleLabel="visible" on the same demo, the
+    audit's fix for a lone icon control over moving picture
+  - the enforcement (not renderable, by definition): every illegal state —
+    captions missing without silent, silent with no text equivalent, a
+    caption with no label, an autoplay attribute, a cross-origin track, a
+    non-silent video with no audio-description path — fails `astro build`
+    with a corrective message; the silent claim itself is ffprobe-checked
+    when ffprobe is on PATH (the silent demo cut here has no audio stream,
+    so the probe passes honestly)
+
+  With JavaScript disabled this whole page is paused, captioned, labelled
+  videos with the platform's own controls — nothing degraded anywhere.
+
+  The two "described" assets are the same clip re-muxed: this demo shows the
+  swap MECHANISM, and the copy below says so, because a demo that pretends
+  two identical files differ would be the page lying about the thing it
+  documents.
+*/
+
+import Video from "../../../../registry/src/astro/video/Video.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Video"
+  lede="A native video with native controls, wrapped in the enforcement no mainstream kit ships: captions or a typed, ffprobe-checked silent claim — else the build fails. Autoplay cannot be written; the demo loop is opted in by script only after reading prefers-reduced-motion, live."
+>
+  <section class="demo-section" aria-labelledby="captioned-heading">
+    <h2 id="captioned-heading">The captioned default</h2>
+    <p class="demo-note">
+      A talking clip with a real caption track (press <kbd>C</kbd> or use the player's caption
+      menu), a timed <code>kind="descriptions"</code> track, a visible caption, and a transcript
+      in a native disclosure. This instance ships no component JavaScript at all — the platform's
+      controls are the player. The accessible name is the required <code>label</code>, rendered
+      as hidden document text; the caption alone could not name it.
+    </p>
+
+    <Video
+      src="/video-demo.mp4"
+      poster="/video-demo-poster.jpg"
+      width={1280}
+      height={720}
+      label="blocks video component introduction"
+      captions="/video-demo.vtt"
+      descriptions="/video-demo-descriptions.vtt"
+      caption="Ten seconds of narration about the component you are looking at."
+    >
+      <Fragment slot="transcript">
+        <p>
+          This is the blocks video component. It refuses to build without captions, and it never
+          autoplays. What you are reading right now is a real caption track.
+        </p>
+      </Fragment>
+    </Video>
+  </section>
+
+  <section class="demo-section" aria-labelledby="described-heading">
+    <h2 id="described-heading">The described-version swap</h2>
+    <p class="demo-note">
+      <code>describedSrc</code> serves a real link — before the script runs it navigates to the
+      audio-described file, which is native playback. Enhanced, the same control swaps the source
+      in place, preserves the playhead, flips its own name to <em>“Switch to the standard
+      version”</em>, and reports the swap politely through a served <code>role="status"</code>
+      region. Modified activations (<kbd>⌘</kbd>/<kbd>Ctrl</kbd>-click) still open the file the
+      player is <em>not</em> showing. In this demo both cuts are the same clip re-muxed — the
+      mechanism is what is on display.
+    </p>
+
+    <Video
+      src="/video-demo.mp4"
+      poster="/video-demo-poster.jpg"
+      width={1280}
+      height={720}
+      label="blocks video introduction, with a described cut"
+      captions="/video-demo.vtt"
+      describedSrc="/video-demo-described.mp4"
+      caption="Start playback, swap versions mid-sentence, and the playhead carries over."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="demo-heading">
+    <h2 id="demo-heading">The demo loop</h2>
+    <p class="demo-note">
+      <code>silent</code> + <code>demo</code>: a muted loop the IntersectionObserver starts and
+      stops as it enters and leaves the viewport — but an explicit pause on the 44px toggle
+      outranks it, so scrolling away and back never restarts a demo you stopped. Turn on reduced
+      motion mid-loop and the runtime stands down live: paused, native controls restored, toggle
+      gone. With JavaScript disabled this is simply a paused video with controls. The silent cut
+      genuinely has no audio stream, so the ffprobe guard passes it honestly.
+    </p>
+
+    <Video
+      src="/video-demo-silent.mp4"
+      poster="/video-demo-poster.jpg"
+      width={1280}
+      height={720}
+      label="the silent looping demo"
+      silent
+      demo
+      caption="The same clip with its audio track stripped — a stand-in for a soundless interface demo."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="labeled-heading">
+    <h2 id="labeled-heading">The visible-label toggle</h2>
+    <p class="demo-note">
+      <code>toggleLabel="visible"</code> puts the action in visible words beside the glyph —
+      the option for a lone icon control over moving picture. The name is built from the video's
+      own label (<em>“Pause the sorting demo stand-in”</em>) and re-read from the document on
+      every repaint, so in-browser machine translation reaches the control too.
+    </p>
+
+    <Video
+      src="/video-demo-silent.mp4"
+      poster="/video-demo-poster.jpg"
+      width={1280}
+      height={720}
+      label="the sorting demo stand-in"
+      silent
+      demo
+      toggleLabel="visible"
+      description="The clip loops silently; the visible-label pause control names it in words."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="guards-heading">
+    <h2 id="guards-heading">What refuses to build</h2>
+    <p class="demo-note">
+      Not renderable, by definition — each of these fails <code>astro build</code> with a message
+      that names the component, the offending src, and the fix:
+    </p>
+    <ul>
+      <li>No <code>captions</code> and no <code>silent</code> — the two-legal-states rule.</li>
+      <li><code>silent</code> with a caption track (they contradict), or <code>silent</code> with no caption, description, or transcript (SC 1.2.1 owes text).</li>
+      <li><code>silent</code> on a file ffprobe can see an audio stream in — <code>probe="off"</code> is the documented escape hatch for genuine digital silence.</li>
+      <li>A missing or blank <code>label</code> — the caption-but-anonymous video the source audit caught cannot ship.</li>
+      <li>A video with audio but no <code>descriptions</code>, no <code>describedSrc</code>, and no typed <code>noAudioDescription</code> claim.</li>
+      <li><code>demo</code> without <code>silent</code>, or <code>demo</code> with <code>describedSrc</code>.</li>
+      <li>A caption track on another origin, a missing poster, or zero dimensions.</li>
+      <li>An <code>autoplay</code> attribute — there is no prop that emits one, and the runtime strips a hand-written one defensively.</li>
+    </ul>
+  </section>
+</Demo>

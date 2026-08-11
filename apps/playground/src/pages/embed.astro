@@ -1,0 +1,137 @@
+---
+/*
+  Embed demo — exercises:
+
+  - the form-control adapter (youtube): the served control is a real <form>
+    that GETs youtube.com/watch, so with JavaScript disabled — or before
+    the bundle runs, or after it fails — pressing the poster reaches the
+    video on YouTube; enhanced, the same press builds the player in place,
+    moves focus to the runtime's close control, and announces the swap
+  - the link-control adapter (the generic iframe recipe) with an aspect
+    override: the served control IS the destination's link (target=_blank,
+    with the "(opens in a new tab)" suffix in its hidden name until
+    enhancement removes the new-tab behaviour), and the stage holds a
+    4 / 3 box instead of the default 16:9
+  - persist + a strings override on a second YouTube embed: an explicit
+    activation stores one client-side bit for the provider, later page
+    loads auto-upgrade silently (no focus move, no announcement), close
+    revokes the bit, and Save-Data / prefers-reduced-data veto every
+    automatic load — plus author copy layered over the adapter's defaults
+    through the one legal merge helper
+  - the enforcement (not renderable, by definition): every illegal state —
+    a provider-hosted poster, a title naming the medium, a prop the chosen
+    adapter does not consume, an unusable share URL — fails `astro build`
+    with a corrective message
+
+  The posters are a labelled stand-in SVG rather than stills of the actual
+  content, and the copy below says so — a real page exports a screenshot of
+  the thing in the frame. What the demo shows honestly is the mechanism:
+  nothing is requested from any provider until a control is pressed.
+*/
+
+import Embed from "../../../../registry/src/astro/embed/Embed.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Embed"
+  lede="A consent facade for third-party frames. The served HTML is a self-hosted poster and a real control to the real destination; the provider's frame does not exist — no request, no preconnect — until the reader asks for it."
+>
+  <section class="demo-section" aria-labelledby="form-heading">
+    <h2 id="form-heading">The form-control adapter (YouTube)</h2>
+    <p class="demo-note">
+      The served control is a <code>&lt;form&gt;</code> that GETs
+      <code>youtube.com/watch</code> — disable JavaScript and pressing the poster still reaches
+      the video, because the watch endpoint rebuilds its query from the form's hidden inputs.
+      Enhanced, the press builds the player (from <code>youtube-nocookie.com</code>) in place,
+      focus moves to the close control <em>outside</em> the frame, the swap is announced through
+      the served <code>role="status"</code> region, and <kbd>Escape</kbd> or the close control
+      restores the facade. Modified activations (<kbd>⌘</kbd>/<kbd>Ctrl</kbd>-click) pass through
+      to the browser. The poster is a labelled stand-in — a real page ships a still of the video.
+    </p>
+
+    <Embed
+      provider="youtube"
+      url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+      title="Rick Astley — Never Gonna Give You Up"
+      poster="/placeholder-600x400.svg"
+      width={1280}
+      height={720}
+      caption="The 1987 video, behind a facade that requests nothing from Google until pressed."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="link-heading">
+    <h2 id="link-heading">The link-control adapter, generic recipe, aspect override</h2>
+    <p class="demo-note">
+      The generic <code>iframe</code> adapter — the app-in-an-iframe recipe with the author as
+      the provider. The served control is a real link to the destination in a new tab, and its
+      hidden name ends <em>"(opens in a new tab)"</em> until enhancement, when the control loads
+      the frame in place instead and the suffix leaves the accessibility tree. The stage holds
+      <code>aspect="4 / 3"</code> before anything loads; <code>frameAllow</code> is unset, so
+      every delegated permission is denied. <code>example.com</code> stands in for your Storybook
+      or internal tool — it is one of the few pages that permits framing and never changes.
+    </p>
+
+    <Embed
+      provider="iframe"
+      providerName="Example Domain"
+      url="https://example.com/"
+      embedUrl="https://example.com/"
+      title="The example.com placeholder page"
+      poster="/embed-demo-poster.svg"
+      width={1600}
+      height={900}
+      aspect="4 / 3"
+      caption="A generic third-party application behind the same facade, in a 4:3 box."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="persist-heading">
+    <h2 id="persist-heading">Persist + a strings override</h2>
+    <p class="demo-note">
+      <code>persist</code> is opt-in and per-embed: press this one, reload the page, and it
+      upgrades on arrival — silently, with no focus move and no announcement, because nothing you
+      just did changed. Pressing its close control revokes the stored bit (the only revocation UI
+      a reader has), and turning on Save-Data or <code>prefers-reduced-data</code> vetoes every
+      automatic load, checked live. The bit is stored per provider for named adapters — and per
+      embedded <em>origin</em> for the generic adapter above, whose provider string would
+      otherwise alias every generic embed into one consent. The <code>strings</code> override
+      here replaces the adapter's "Watch … on YouTube" copy; every served and runtime string is
+      overridable the same way.
+    </p>
+
+    <Embed
+      provider="youtube"
+      url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+      title="The persistence demo video"
+      poster="/placeholder-600x400.svg"
+      width={1280}
+      height={720}
+      persist
+      strings={{
+        openName: "Play {title} over on {provider}",
+        note: "Served from {provider} only after you press play — and remembered, because this embed opts into persistence. Press close to forget it.",
+      }}
+      caption="Activate, reload, and watch it upgrade on arrival; close to revoke."
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="guards-heading">
+    <h2 id="guards-heading">What refuses to build</h2>
+    <p class="demo-note">
+      Not renderable, by definition — each of these fails <code>astro build</code> with a message
+      that names the component, the provider, the offending value, and the fix:
+    </p>
+    <ul>
+      <li>An unknown <code>provider</code> — the message lists the adapters that exist.</li>
+      <li>A blank <code>title</code>, or a title that names the medium ("Figma") instead of the content — it is the frame's only accessible name.</li>
+      <li>A poster hosted by the provider (<code>i.ytimg.com</code>, <code>vimeocdn.com</code>, the embedded origin itself) — that is the page-load request the facade exists to prevent.</li>
+      <li>A missing poster, or zero/absent intrinsic dimensions.</li>
+      <li>An unusable share URL: wrong host, non-https, already an embed URL, no video id — each with the exact corrective.</li>
+      <li>A prop the chosen adapter does not consume (<code>start</code> on a Figma embed, <code>embedHost</code> on YouTube) — it would silently do nothing, and the author meant something by it.</li>
+      <li>A missing <code>providerName</code> on the generic adapter — "Hosted by ." discloses nothing.</li>
+      <li>An unparsable <code>aspect</code> — custom properties are an injection point otherwise.</li>
+    </ul>
+  </section>
+</Demo>

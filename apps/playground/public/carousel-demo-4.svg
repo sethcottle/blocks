@@ -1,0 +1,16 @@
+<!-- Playground demo asset: pictured CONTENT, not kit CSS, so literal colors
+     are allowed here (DECISIONS.md entry 13). A mock "usage dashboard". -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img">
+  <title>Mock usage dashboard: one bar chart rising across six bars to its tallest at the right</title>
+  <rect width="1200" height="800" fill="#f4f2ec"/>
+  <rect x="0" y="0" width="1200" height="56" fill="#1f2430"/>
+  <rect x="120" y="120" width="960" height="520" rx="12" fill="#ffffff" stroke="#d8d4c8" stroke-width="2"/>
+  <rect x="180" y="170" width="300" height="22" rx="11" fill="#2a2f3a"/>
+  <rect x="200" y="480" width="90" height="110" fill="#c9d7f7"/>
+  <rect x="330" y="420" width="90" height="170" fill="#a9c1f2"/>
+  <rect x="460" y="360" width="90" height="230" fill="#88aaee"/>
+  <rect x="590" y="300" width="90" height="290" fill="#6796ea"/>
+  <rect x="720" y="330" width="90" height="260" fill="#88aaee"/>
+  <rect x="850" y="240" width="90" height="350" fill="#5b8def"/>
+  <rect x="180" y="606" width="820" height="2" fill="#8b8574"/>
+</svg>

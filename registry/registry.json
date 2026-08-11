@@ -8,13 +8,8 @@
       "type": "registry:component",
       "title": "Annotated Image",
       "description": "A screenshot with numbered callout discs that are a spatial index into a real ordered list of annotations below the image. The list is the published content (a real <ol> in reading order — never tooltips or aria-labels); the discs are fragment links into it, so scroll, focus, and :target highlight all work with zero JavaScript. Markers are named 'Annotation N' via visually hidden text and described by their note through aria-describedby (name by value, description by reference), which frees note bodies to carry <code>, <em>, and links — pass rich notes through named slots (note-1, note-2, …). The @blocks-md/core runtime adds the reverse coupling (hover/focus/tap a note lights its marker and vice versa; tap toggles on touch) and history-preserving marker clicks. Positions are percentage knobs (--blocks-annotated-x/-y), validated 0-100 at build time along with alt (no decorative escape), intrinsic dimensions, marker-note pairing, and unique ids — all as corrective build errors. Two-channel highlight states (accent fill + ring weight; rail + ink step), forced-colors and print support, markers withdrawn below 34rem while the list steps up to body size.",
-      "categories": [
-        "media",
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/annotated-image/AnnotatedImage.astro",
@@ -44,13 +39,8 @@
       "type": "registry:component",
       "title": "Before / After",
       "description": "An image-comparison slider whose divider is a REAL <input type=range> stretched invisibly over the picture: arrow keys, Home/End, touch press-and-drag anywhere on the image, label association, focus ring, and screen-reader value announcement all come from the platform — no pointer or key handling exists in the runtime. aria-valuetext speaks the split as named shares (\"62% After, 38% Before\"; \"Before only\" at the ends) with translator-overridable grammar templates, rendered server-side so the first announcement is never a bare number. Both images keep their alt text in both states (clipping is paint, not removal). Served HTML is the two figures stacked under their state names — complete without JavaScript; the control renders [hidden] and is revealed only after the @blocks-md/core custom element attaches. orientation=\"vertical\" turns the divider top/bottom via writing-mode on the range, so the platform maps keys and pointer to the vertical axis; RTL is handled natively by the range plus a :dir() clip flip. One unitless custom property drives clip, divider, and badge fade so they cannot drift. Print restores the stacked pair; forced-colors keeps the divider as CanvasText. Build guards refuse blank labels, missing alt (no decorative escape), missing dimensions, and aspect-ratio mismatches between the pair.",
-      "categories": [
-        "media",
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/before-after/BeforeAfter.astro",
@@ -75,12 +65,8 @@
       "type": "registry:component",
       "title": "Callout",
       "description": "Static aside for long-form prose with three variants (note, warning, insight), each signalled through three channels — an inlined decorative icon, a printed word in document text, and a border weight — never colour alone (WCAG 1.4.1). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Includes build guards that refuse a callout stripped of its icon, its label, or its variant class.",
-      "categories": [
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/callout/Callout.astro",
@@ -101,16 +87,38 @@
       "docs": "Callout has no behavior module — the @blocks-md/core dependency is for its stylesheets: callout.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML. The three variant icons are inlined in Callout.astro (Phosphor info/warning/lightbulb, MIT), so no icon package is installed. If your project lets authors hand-write callout HTML in plain markdown, call assertCalloutMarkup(body, file) from guards.ts in your content loader so a callout missing its icon, visible label, or variant class fails the build with a corrective message. Full copy blocks and the anatomy live in docs/components/callout.md."
     },
     {
+      "name": "carousel",
+      "type": "registry:component",
+      "title": "Carousel",
+      "description": "An accessible image carousel with three layouts — thumbnail strip, dots, and a gear-shelf-derived filmstrip — that never auto-advances (no timer, no wheel hijack, in any variant: kit policy per WCAG 2.2.2). The picker is a real tablist with MANUAL activation (arrow keys move focus without swapping the image, so a reader passing thumbnails never triggers live-region spam) and a roving tabindex; step buttons use aria-disabled instead of disabled so reaching an end never drops focus to the body; one debounced polite live region announces \"Image N of M. <caption|alt>\" with the description re-read from the document at speak time so machine translation reaches it. Served HTML is a plain vertical figure list — complete without JavaScript; controls render [hidden] and role=tabpanel is absent until the @blocks-md/core custom element attaches (orphan tab panels never announce). Hidden slides are hidden=until-found with beforematch routed through the selection machinery, so find-in-page still reaches put-away captions. Stage-level keyboard (arrows on the focused slide) and touch/pen swipe (pan-y pinch-zoom preserved, no preventDefault) close the source's inert-stage gap. Dots are fully named tabs (\"Image 3 of 9: <name>\") at 36px targets with the arithmetic in a comment; the filmstrip is a focusable native scroller with a conditional tab stop (none when content fits, never demoted under focus), an aria-describedby operating hint, script Home/End, the Chromium inline focus-reveal fix, and gradient-over-content edge fades that cannot erase focus rings. Every name is visually hidden document text, every announcement string is overridable via one strings object, print restores the served figure list, and a forced-colors block carries selection as SelectedItem plus a shape channel. Build guards refuse blank labels, missing alt (no decorative escape), missing dimensions, sub-2 sets, bad start indexes, thumbs without intrinsic sizes, unknown variants, and malformed aspect ratios.",
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/carousel/Carousel.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/carousel/Carousel.astro"
+        },
+        {
+          "path": "registry/src/astro/carousel/carousel.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/carousel/carousel.css"
+        },
+        {
+          "path": "registry/src/astro/carousel/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/carousel/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order carousel.css relies on. Render <Carousel label=\"…\" slides={[{ src, alt, width, height, caption?, label?, thumb?, thumbWidth?, thumbHeight? }, …]} /> where the set belongs; label names the set (build-guarded non-blank), every alt is required with no decorative escape, and thumbs need their own intrinsic dimensions. Choose the layout with variant=\"thumbnails\" (default) | \"dots\" | \"filmstrip\". Pages that hand-write <blocks-carousel> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/carousel\";</script>. Strings default to English; pass strings={{ … }} to localize announcements, control names, and the filmstrip hint (full surface in docs/components/carousel.md). Never add autoplay or a wheel listener — kit-wide policy — and never switch the tablist to automatic activation or the step buttons to disabled."
+    },
+    {
       "name": "disclosure",
       "type": "registry:component",
       "title": "Disclosure",
       "description": "Zero-JavaScript expandable content section for Astro built on native <details>/<summary>. Use it to fold long-form content (full configs, extended arguments, asides) behind a line that names what is inside. The browser supplies keyboard operation, aria-expanded, and find-in-page reveal of closed content; the kit supplies a trailing-edge caret drawn from borders (survives Windows High Contrast), RTL rotation via :dir(), an always-open print restore, and a build guard that fails on a blank summary. The `summary` prop is the accessible name — write the content's name, never 'Show more'. No behavior import: there is no script.",
-      "categories": [
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/disclosure/Disclosure.astro",
@@ -131,16 +139,69 @@
       "docs": "Requires @blocks-md/core for the --blocks-* token and base stylesheets (there is no behavior module — the component is zero-JS by design): import \"@blocks-md/core/styles/blocks.css\" once, before any component CSS, so the cascade-layer order (blocks.tokens < blocks.base < blocks.components) is declared first and the focus ring and tokens are available. The three files must stay siblings — Disclosure.astro imports ./disclosure.css and ./guards.ts by relative path. Full doc: docs/components/disclosure.md."
     },
     {
+      "name": "embed",
+      "type": "registry:component",
+      "title": "Embed",
+      "description": "A consent facade for third-party frames — one <blocks-embed> primitive with per-provider adapters (YouTube, Vimeo, Loom, CodePen, Google Maps, Figma as the reference application-class adapter, and a generic iframe adapter) that are DATA plus build-time URL derivation, never per-provider behaviors. Served HTML is complete without JavaScript: a self-hosted poster (provider-hosted posters fail the build) under a REAL control to the REAL destination — a form that GETs youtube.com/watch, or the share link itself where query/path params must survive (form-vs-link is adapter API) — plus a served plain-language keyboard disclosure and an escape-hatch link that survive every failure state. Nothing is requested from any provider until the reader activates; there is no preconnect, ever. The @blocks-md/core runtime intercepts the click (modified activations pass through to the browser), builds the frame from the build-derived embed-src (the runtime never constructs third-party URLs from author strings), renames the control only after the intercept attaches, moves focus to a close control OUTSIDE the frame for every provider (the keyboard-trap mitigation is the default, not a Figma special case), announces the poster→frame swap through a served role=status region, closes on Escape while focus is outside the frame, and restores the facade — with focus returned — on close. Optional per-provider consent persistence is default OFF, client-side only, revoked by the close control, and vetoed by Save-Data/prefers-reduced-data (checked live). Print restores the served arrangement; a forced-colors block keeps the two-tone control disc a pair. Build guards refuse missing/medium-naming titles, provider-hosted posters, missing dimensions, unusable share URLs, and props the chosen provider does not consume.",
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/embed/Embed.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/embed/Embed.astro"
+        },
+        {
+          "path": "registry/src/astro/embed/embed.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/embed/embed.css"
+        },
+        {
+          "path": "registry/src/astro/embed/adapters.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/embed/adapters.ts"
+        },
+        {
+          "path": "registry/src/astro/embed/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/embed/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order embed.css relies on. Render <Embed provider=\"youtube\" url=\"…\" title=\"…\" poster=\"…\" width={…} height={…} /> in Astro/MDX; pass the share/watch link you already have — the adapter derives and validates the embed URL at build, and unusable input fails with a corrective message. title must name the CONTENT (it is the frame's only accessible name); poster must be self-hosted (provider hosts are refused). maps additionally needs embedUrl (the Share dialog's \"Embed a map\" src); the generic iframe adapter needs embedUrl + providerName and is the documented app-in-an-iframe recipe. persist (consent persistence) is opt-in and default off. Strings default to English with per-adapter consent copy layered underneath; pass strings={{ … }} to localize (full surface in docs/components/embed.md, which also carries the per-provider privacy table). Astro/MDX is the supported authoring path — do not hand-write the served markup, because embed-src is a build-derived value the runtime trusts."
+    },
+    {
+      "name": "figure",
+      "type": "registry:component",
+      "title": "Figure",
+      "description": "A single content image at one of three widths (column / wide / bleed) with optional caption, light/dark <picture> variants, responsive srcset/sizes, crop presets, frame styles, and a long-description disclosure wired to the image with aria-describedby. Layout shift and alt failures are structurally impossible: intrinsic width/height are required (zero fails the build), alt is required or explicitly decorative, and every contradictory combination — decorative with alt, caption, zoom, or a long description — refuses to build with a corrective message. srcset width descriptors without sizes fail the build (the browser would download the 100vw candidate for a column figure). Width tiers measure in cqi against a consumer-marked container (class blocks-media-container), never 100vw, so a bleed cannot scroll the page sideways; tiers, gutter, and a bleed cap are --blocks-figure-* knobs. Zero JavaScript — the served figure is the component; the zoom prop only stamps data-zoom for the separately-installed lightbox component. Includes a hand-written-markup guard (assertFigureMarkup) for component-free markdown pipelines.",
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/figure/Figure.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/figure/Figure.astro"
+        },
+        {
+          "path": "registry/src/astro/figure/figure.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/figure/figure.css"
+        },
+        {
+          "path": "registry/src/astro/figure/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/figure/guards.ts"
+        }
+      ],
+      "docs": "Figure has no behavior module — the @blocks-md/core dependency is for its stylesheets: import \"@blocks-md/core/styles/blocks.css\" once site-wide to establish the tokens/base/components layer order. For size=\"wide\"/\"bleed\", mark the layout element whose content box is the page's widest scrollbar-free measure with class=\"blocks-media-container\" and keep breakout figures at the top level of the flow; without the mark the tiers correctly degrade to column width. width/height are the file's real intrinsic pixels (build-guarded); alt is required unless decorative, and decorative contradicts alt/caption/zoom/long-description (each a build error). zoom pairs with the @blocks/lightbox component (install separately, render <Lightbox /> once per page); srcDark rides prefers-color-scheme and should be avoided on sites that pin a theme against the OS. If authors hand-write figure HTML in plain markdown, call assertFigureMarkup(body, file) from guards.ts in your content loader. Full anatomy, knobs, and anti-patterns in docs/components/figure.md."
+    },
+    {
       "name": "footnote-preview",
       "type": "registry:component",
       "title": "Footnote Preview",
       "description": "Enhances the GFM footnote markup remark-gfm/Astro already emit — no wrapper markup or authoring change. Renames each footnote reference to an accessible name ('Footnote 1' as visually hidden document text, not aria-label) and shows a top-layer hover/focus popover previewing the note, with a styled note list, visible 'Footnotes' heading, backrefs, and two-channel :target marking in both jump directions. The preview panel is aria-hidden with nothing focusable inside; touch and no-JS users get standard working footnote jump links (the served HTML is complete without the script). Includes build-time guards that fail the build with file+line+fix on silently-rendering footnote mistakes (undefined reference, uncited definition, duplicate id, whitespace id, hand-written footnote HTML) and a helper that strips the generated Footnotes heading from a table of contents. Render <FootnotePreview /> once on any page whose Markdown contains footnotes; behavior logic lives in @blocks-md/core so a11y fixes arrive as npm updates.",
-      "categories": [
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/footnote-preview/FootnotePreview.astro",
@@ -161,17 +222,64 @@
       "docs": "Import @blocks-md/core/styles/blocks.css once site-wide, then render <FootnotePreview /> on pages whose Markdown contains GFM footnotes — it renders nothing and wires everything. Recommended: call assertFootnotes(entry.body, '<path shown in errors>') from the guards file in your page frontmatter and render the component only when it returns true, so pages without footnotes ship none of the runtime; pass its headings through stripFootnoteHeading() before your table of contents. Strings default to English; to localize, replace the skin's script with your own footnotePreview({ strings }) call (see the component doc)."
     },
     {
+      "name": "gallery",
+      "type": "registry:component",
+      "title": "Gallery",
+      "description": "A row or grid of images as one figure. Every multi-image shape comes from one small vocabulary — cols (equal tracks), ratio (weighted tracks, \"2 1\"), and span on a member Figure — with span clamping so moving a figure between grids cannot break rows, and DOM reading order always preserved: no preset may reorder visually what AT reads linearly. Wrapper semantics are conditional and honest: a <figure> when a caption exists, role=\"group\" named by visually-hidden document text when a label exists, a plain <div> otherwise — an unnamed group that announces \"group\" is unrepresentable, and blank or doubled names are build errors. Every style-bound prop (ratio, aspect) is parsed and re-emitted so the style attribute cannot become a CSS injection point. Group-level aspect crop falls through to member crops at the consumption site; named crop classes serve hand-written markup. Zero JavaScript — layout, complete as served; the .blocks-gallery class is also the set contract the lightbox component's prev/next flow gathers members from.",
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/gallery/Gallery.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/gallery/Gallery.astro"
+        },
+        {
+          "path": "registry/src/astro/gallery/gallery.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/gallery/gallery.css"
+        },
+        {
+          "path": "registry/src/astro/gallery/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/gallery/guards.ts"
+        }
+      ],
+      "docs": "Gallery has no behavior module — the @blocks-md/core dependency is for its stylesheets: import \"@blocks-md/core/styles/blocks.css\" once site-wide to establish the layer order. Members are usually @blocks/figure components, which carry the kit's enforced alt/dimension contracts (the gallery adds no roles or tab stops to them). Give a group a caption (renders a real <figure>) OR a label (renders role=group named by hidden document text) — never both (build error) and never blank (build error). ratio/aspect are validated and re-emitted; do not write --blocks-gallery-cols from raw author strings, which bypasses the injection guard. Width tiers share the figure's container contract (class blocks-media-container on the shell, breakouts at the top level of the flow) and the same --blocks-figure-wide/-gutter/-bleed-max knobs. For click-to-enlarge with prev/next within the group, give members zoom and install @blocks/lightbox; the flow keys off the .blocks-gallery class. Full anatomy and anti-patterns in docs/components/gallery.md."
+    },
+    {
+      "name": "lightbox",
+      "type": "registry:component",
+      "title": "Lightbox",
+      "description": "Opt-in per-figure image enlargement in a native <dialog>.showModal() — focus containment, Escape, top layer, and page inertness from the platform, with explicit focus return on close (to the trigger of the image last inspected after set navigation). The image is sized in REAL PIXELS inside a real scroll container, never transformed, so panning is native scrolling (arrows, Page keys, Home/End, trackpad, touch, visible scrollbars — none reimplemented). Keyboard-complete by construction: every gesture and every fit mode (contain / width / height, plus step and maxScale presets) funnels through one setScale core a key reaches; +/-/0/1 shortcuts are announced up front via aria-describedby. The ladder's ends and the set navigation use aria-disabled, never disabled, so focus is never dropped — the extraction's mandated fix over its source. wheel=\"zoom\"|\"scroll\" chooses what a plain wheel does (a pinch zooms in both modes). Opened from inside a gallery, prev/next navigate the set with an aria-hidden count and one debounced polite live region (\"Image N of M. <alt>\"), no wrap, focus never moved. Renders NOTHING until enhanced — the figure/gallery are the served content; triggers are created only when behaviour exists to answer them, named by hidden document text plus the image's own alt, with a no-alt-no-trigger refusal. Custom-element lifecycle: the dialog lives inside <blocks-lightbox>, closes and restores every enhanced figure on disconnect, and re-enhances after router swaps. Full strings surface; build guards on wheel/fit/step/maxScale mirrored forgivingly at runtime.",
+      "categories": ["media"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/lightbox/Lightbox.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/lightbox/Lightbox.astro"
+        },
+        {
+          "path": "registry/src/astro/lightbox/lightbox.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/lightbox/lightbox.css"
+        },
+        {
+          "path": "registry/src/astro/lightbox/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/lightbox/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: @import \"@blocks-md/core/styles/blocks.css\". Render <Lightbox /> ONCE per page, anywhere; it enhances every .blocks-figure[data-zoom] in the document — pair it with @blocks/figure (whose zoom prop stamps the mark; zoom+decorative is refused at build, and the runtime refuses alt-less images with no build to stop it) and @blocks/gallery (whose class defines the prev/next set). Hand-written pages add <blocks-lightbox></blocks-lightbox> plus one runtime import: <script type=\"module\">import \"@blocks-md/core/behaviors/lightbox\";</script> — the module registers a custom element at import time and must stay listed in core's sideEffects. Its served state is intentionally empty (the figure is the served content — the full conventions §1 reading is in docs/components/lightbox.md); do not serve trigger buttons yourself, do not swap aria-disabled back to disabled, and do not replace real-pixel sizing with a transform (panning would stop being native scroll). Strings default to English; pass strings={{ … }} to localize everything."
+    },
+    {
       "name": "narration",
       "type": "registry:component",
       "title": "Narration",
       "description": "An article-narration audio player that is served as a WORKING native <audio controls> under a visible title, then upgraded in place by the @blocks-md/core runtime: play/pause with a morphing glyph, an honest five-bar level meter (animates only while audio is audibly moving; buffering is a derived state revealed after 400ms), a native-range scrubber speaking positions in words (aria-valuetext), configurable speed cycling defaulting to [0.75, 1, 1.5, 2], a global space shortcut armed only after first play, multi-player coordination, failure recovery with in-place retry, and a dismissible top-layer floating mini control (progress ring, 15s skip-back) that appears only after the reader starts playback AND scrolls the card off the top. Opt-in Media Session metadata and localStorage position persistence. One disciplined polite live region; every string overridable; no vendor badge or attribution baked in (both are optional props). Build guards enforce the all-or-nothing naming rule: an audio file with no title is an unlabelled control for a screen reader user.",
-      "categories": [
-        "media",
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/narration/Narration.astro",
@@ -196,12 +304,8 @@
       "type": "registry:component",
       "title": "Outcome",
       "description": "Static stat block that states one result as one real sentence — a display-size value, its label, and a REQUIRED basis, joined by real punctuation inside a single <p> — so the number can never be read, seen, or announced without its baseline. The visual hierarchy is painted on by CSS; DOM order stays one readable claim. No tone variant: direction lives in words, never colour (WCAG 1.4.1). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Includes build guards that refuse an unqualified stat — a value with no basis fails the build with a corrective message.",
-      "categories": [
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/outcome/Outcome.astro",
@@ -226,12 +330,8 @@
       "type": "registry:component",
       "title": "Playground",
       "description": "An editable single-file HTML/CSS/JS demo running in a SEALED sandboxed iframe (sandbox without allow-same-origin — ever — plus a default-src 'none' CSP inside the frame document), with the code beneath it as tabbed, optionally editable panes. Served HTML is a complete figure with zero JavaScript: srcdoc renders the live preview and the code shows as named, keyboard-scrollable <pre> blocks; the @blocks-md/core runtime adds editing — textareas with preserved undo, a debounced wholesale srcdoc rebuild on every edit with the sandbox rewritten in the same pass, an APG language picker opening on the first editable pane, and a run/reset flow. The Tab keyboard trap is solved per WCAG 2.1.2: Tab always moves focus until a checkbox met BEFORE the fields opts into indentation, Escape opts back out, and the rule is visible text announced via aria-describedby. Frame script errors announce assertively (role=alert, the one interruption-worthy event); confirmations stay polite. title and height are required and build-guarded; scripts={false} against a source containing a script fails the build. MDX/Astro only — srcdoc escaping is a machine's job, so there is deliberately no hand-written markdown form.",
-      "categories": [
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/playground/Playground.astro",
@@ -256,13 +356,8 @@
       "type": "registry:component",
       "title": "Tabs",
       "description": "Progressive-enhancement tabs for Astro content. Served HTML is a run of headed <section>s (complete without JavaScript); the @blocks-md/core runtime builds the APG tablist at page load from the panel headings, so tab/panel ARIA wiring cannot be mistyped. Automatic activation, roving tabindex, wrap-around arrows, Home/End, hidden=until-found panels with beforematch, print restore, forced-colors support. Use <Tabs label=\"...\"> + <Tab label=\"...\"> in MDX; hand-write <blocks-tabs> in plain markdown and validate it with assertTabsSource from guards.ts, rendering <TabsRuntime /> when it returns true. label is the question the tabs answer (\"Platform\"), never the answers; each panel needs at least two siblings and a heading, enforced as build errors.",
-      "categories": [
-        "navigation",
-        "content"
-      ],
-      "dependencies": [
-        "@blocks-md/core"
-      ],
+      "categories": ["navigation", "content"],
+      "dependencies": ["@blocks-md/core"],
       "files": [
         {
           "path": "registry/src/astro/tabs/Tabs.astro",
@@ -291,6 +386,37 @@
         }
       ],
       "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order tabs.css relies on. Import Tabs.astro/Tab.astro explicitly in each MDX file that uses them (they are deliberately not global components). For plain-markdown pages, call assertTabsSource(entry.body, filePath, \"md\") in the page template — it enforces the accessibility build guards and returns whether to render <TabsRuntime />. Full doc: docs/components/tabs.md."
+    },
+    {
+      "name": "video",
+      "type": "registry:component",
+      "title": "Video",
+      "description": "A self-hosted native <video> whose enforcement system is the product: exactly two legal caption states — a real <track kind=captions> or a typed `silent` claim that then REQUIRES a text equivalent (caption, description, or transcript slot) — with anything else a build failure, and the silent claim itself verified by ffprobe when available (graceful skip otherwise; probe=\"off\" is the documented escape hatch). The accessible name is mandatory at build (visually hidden document text + aria-labelledby — the source's caption-but-no-label anonymous video cannot ship). A video with audio must carry an audio-description path: a kind=descriptions track, a switchable audio-described cut (served as a real link that navigates; enhanced into an in-place source swap that preserves the playhead, renamed only after the intercept attaches), or the typed claim noAudioDescription. No autoplay attribute ever ships, kit-wide: the muted looping demo mode is opted in by the runtime only after a LIVE prefers-reduced-motion read, stands down mid-loop when the preference changes, gives its 44px pause toggle a visible-label option, and lets an explicit reader pause outrank the IntersectionObserver that drives playback. Caption tracks must be same-origin (root-relative), transcript ships as a native <details> associated via aria-details, and plain captioned playback renders zero JavaScript — the platform's own controls are the player.",
+      "categories": ["media", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/video/Video.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/video/Video.astro"
+        },
+        {
+          "path": "registry/src/astro/video/VideoRuntime.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/video/VideoRuntime.astro"
+        },
+        {
+          "path": "registry/src/astro/video/video.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/video/video.css"
+        },
+        {
+          "path": "registry/src/astro/video/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/video/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order video.css relies on. Render <Video src=\"…\" poster=\"…\" width={0} height={0} label=\"…\" captions=\"/captions/name.vtt\" /> where the video belongs; label is the mandatory accessible name, captions must be root-relative WebVTT, and a video with audio also needs descriptions=\"…\", describedSrc=\"…\", or the typed claim noAudioDescription (all build-guarded). Pass silent instead of captions only when the file genuinely has no meaningful audio — the build runs ffprobe against it when available, and silent then requires caption=\"…\", description=\"…\", or a transcript slot. demo (requires silent) is the muted looping interface-demo mode: never an autoplay attribute — the runtime opts in only after reading prefers-reduced-motion live, and toggleLabel=\"visible\" puts visible text on the 44px pause control. Plain captioned playback ships no JavaScript; only demo/describedSrc instances load the runtime. Pages that hand-write <blocks-video> markup with those features must add it once: <script>import \"@blocks-md/core/behaviors/video\";</script>. Strings default to English; pass strings={{ … }} to localize everything (full surface in docs/components/video.md). Have ffprobe on PATH in CI to keep the silent-claim probe active — it is optional by design and never a build dependency."
     }
   ]
 }

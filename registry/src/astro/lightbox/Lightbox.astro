@@ -1,0 +1,114 @@
+---
+/*
+  blocks — lightbox, Astro skin: opt-in, per-figure image enlargement in a
+  native <dialog>, with keyboard, wheel, drag, and double-tap zoom/pan,
+  and prev/next flow through a gallery's set.
+
+  THIS COMPONENT RENDERS (NEXT TO) NOTHING — one empty <blocks-lightbox>
+  element and one script import — and that is its CORRECT SERVED STATE
+  under conventions §1, not an exemption from it. The invariant protects
+  content, and the figure and gallery ARE the served content, complete on
+  their own; everything visible about this feature (the trigger button,
+  the dialog, the zoom ladder) is interaction, created by the runtime at
+  the moment behaviour exists to answer it. With the script blocked,
+  still in flight, or failed, there is no trigger, no dialog, and no
+  attribute doing nothing — a figure is a figure. Serving a dead trigger
+  to wire up later would be the exact shape §1.2 forbids: a control whose
+  name predates its behaviour. The full reading is recorded in
+  docs/components/lightbox.md.
+
+  RENDER ONCE PER PAGE, anywhere (by convention at the end of the
+  content). The runtime enhances every `.blocks-figure[data-zoom]` in the
+  document — <Figure zoom /> stamps that mark and knows nothing else
+  about this component; the two are separate registry items coupled only
+  by the attribute contract. A second copy on one page is harmless (the
+  ready mark makes enhancement idempotent) but pointless.
+
+  Everything interactive lives in @blocks-md/core
+  (behaviors/lightbox.ts) so accessibility fixes reach this skin as
+  versioned npm updates (conventions §7). This file is deliberately thin:
+  option validation + one element + one import.
+*/
+
+import type { LightboxStrings } from "@blocks-md/core/behaviors/lightbox";
+import type { LightboxFitValue, LightboxWheelValue } from "./guards";
+import { assertFit, assertMaxScale, assertStep, assertWheel } from "./guards";
+
+import "./lightbox.css";
+
+export type LightboxWheel = LightboxWheelValue;
+export type LightboxFit = LightboxFitValue;
+
+interface Props {
+  /** What a plain (unmodified) wheel over the picture does: `"zoom"`
+      (default — zoom toward the pointer) or `"scroll"` (native
+      scrolling; only a pinch zooms). A pinch — Ctrl+wheel, what every
+      engine synthesises for the trackpad gesture — zooms in both modes. */
+  wheel?: LightboxWheel;
+  /** What the Fit button, the 0 key, and the opening state target:
+      `"contain"` (default — the whole image), `"width"`, or `"height"`.
+      The zoom-out floor is always the contain scale, so the whole image
+      stays reachable in every mode. */
+  fit?: LightboxFit;
+  /** The multiplier per zoom press. Default 1.5; must be ≥1.01 and ≤8
+      (build-guarded — the bounds are the runtime's own, so a
+      guard-passing value is never re-defaulted). */
+  step?: number;
+  /** The zoom ceiling in multiples of the file's intrinsic pixels.
+      Default 4; must be >1 and ≤32 (build-guarded). */
+  maxScale?: number;
+  /** Overrides for any UI string — button names, the dialog name
+      template, the keys sentence, the set-position announcement (English
+      defaults; the full surface is in docs/components/lightbox.md). */
+  strings?: Partial<LightboxStrings>;
+  class?: string;
+}
+
+const {
+  wheel = "zoom",
+  fit = "contain",
+  step,
+  maxScale,
+  strings,
+  class: className,
+} = Astro.props;
+
+assertWheel("Lightbox", wheel);
+assertFit("Lightbox", fit);
+assertStep("Lightbox", step);
+assertMaxScale("Lightbox", maxScale);
+
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+---
+
+{
+  /*
+    Defaults are omitted rather than restated — an attribute that repeats
+    the default is one more attribute that can rot (the house rule from
+    the before-after skin). The element is empty and display: contents in
+    CSS: the runtime builds the dialog INSIDE it on first open, so a
+    router swap that removes the element carries the dialog away with it,
+    and disconnectedCallback closes it first (a modal left open across a
+    navigation would leave the incoming page inert).
+  */
+}
+<blocks-lightbox
+  class:list={className ? [className] : undefined}
+  data-blocks-part="lightbox"
+  wheel={wheel !== "zoom" ? wheel : undefined}
+  fit={fit !== "contain" ? fit : undefined}
+  step={step !== undefined ? String(step) : undefined}
+  max-scale={maxScale !== undefined ? String(maxScale) : undefined}
+  strings={stringsAttr}></blocks-lightbox>
+
+<script>
+  /* Astro hoists and bundles this once per page however many times the
+     component renders, and not at all on a page that renders none. Bare
+     import: the module's entire point is the customElements.define side
+     effect, which is why it must be listed in @blocks-md/core's
+     `sideEffects` (DECISIONS.md entry 9) — an optimizing bundler would
+     otherwise drop it and every zoomable figure would ship as a plain
+     figure with no error anywhere. */
+  import "@blocks-md/core/behaviors/lightbox";
+</script>

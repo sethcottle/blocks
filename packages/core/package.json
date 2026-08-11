@@ -14,7 +14,11 @@
     "./src/behaviors/narration.ts",
     "./src/behaviors/before-after.ts",
     "./src/behaviors/annotated-image.ts",
-    "./src/behaviors/playground.ts"
+    "./src/behaviors/playground.ts",
+    "./src/behaviors/carousel.ts",
+    "./src/behaviors/embed.ts",
+    "./src/behaviors/lightbox.ts",
+    "./src/behaviors/video.ts"
   ],
   "exports": {
     "./styles/blocks.css": "./src/styles/blocks.css",

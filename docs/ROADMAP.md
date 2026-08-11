@@ -48,12 +48,12 @@ travels with it.
 | before-after | 1 | 4 | medium | planned |
 | outcome | 1 | 5 | low | planned |
 | playground | 1 | 5 | high | planned |
-| figure | 2 | 4 | medium | planned |
-| gallery | 2 | 1 (source) | low | planned |
-| lightbox | 2 | 4 | medium | planned |
-| carousel | 2 | 4 | high | planned |
-| video | 2 | 4 | medium | planned |
-| embed-facade (+ adapters) | 2 | 5 (Figma) / 4 (YouTube) | high | planned |
+| figure | 2 | 4 | medium | **shipped** |
+| gallery | 2 | 1 (source) | low | **shipped** |
+| lightbox | 2 | 4 | medium | **shipped** |
+| carousel | 2 | 4 | high | **shipped** |
+| video | 2 | 4 | medium | **shipped** |
+| embed-facade (+ adapters) | 2 | 5 (Figma) / 4 (YouTube) | high | **shipped** (YouTube, Vimeo, Loom, CodePen, Maps, Figma, generic iframe) |
 | table-of-contents | 3 | 3 | medium | planned |
 | breadcrumbs | 3 | 1 | low | planned |
 | page-nav | 3 | 2 | low | planned |
@@ -460,9 +460,15 @@ audio-description slots):
   to); guard nudges toward AD or an explicit declaration that none is needed.
 - **Transcript slot**: a paired disclosure/section associated with the video —
   shared pattern with the narration player.
-- **Chapters**: WebVTT chapters rendered as a navigation menu.
 - Figure/caption integration and poster enforcement (self-hosted, like the
   facade posters).
+- **Tracked, not committed (deferred from Wave 2): chapters** — WebVTT
+  chapters rendered as a navigation menu. Browsers ship no native
+  `kind="chapters"` UI, so the menu means the runtime fetching and parsing
+  a VTT file and driving seeks — the first scripted player surface in a
+  component whose whole stance is that the player is the platform's. It
+  needs its own design pass (menu semantics, current-chapter state, seek
+  announcements) rather than an appendix to this extraction.
 
 ### embed-facade — Figma standout 5 / YouTube 4, effort high (as one primitive)
 

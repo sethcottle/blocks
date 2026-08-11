@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "carousel",
+  "type": "registry:component",
+  "title": "Carousel",
+  "description": "An accessible image carousel with three layouts — thumbnail strip, dots, and a gear-shelf-derived filmstrip — that never auto-advances (no timer, no wheel hijack, in any variant: kit policy per WCAG 2.2.2). The picker is a real tablist with MANUAL activation (arrow keys move focus without swapping the image, so a reader passing thumbnails never triggers live-region spam) and a roving tabindex; step buttons use aria-disabled instead of disabled so reaching an end never drops focus to the body; one debounced polite live region announces \"Image N of M. <caption|alt>\" with the description re-read from the document at speak time so machine translation reaches it. Served HTML is a plain vertical figure list — complete without JavaScript; controls render [hidden] and role=tabpanel is absent until the @blocks-md/core custom element attaches (orphan tab panels never announce). Hidden slides are hidden=until-found with beforematch routed through the selection machinery, so find-in-page still reaches put-away captions. Stage-level keyboard (arrows on the focused slide) and touch/pen swipe (pan-y pinch-zoom preserved, no preventDefault) close the source's inert-stage gap. Dots are fully named tabs (\"Image 3 of 9: <name>\") at 36px targets with the arithmetic in a comment; the filmstrip is a focusable native scroller with a conditional tab stop (none when content fits, never demoted under focus), an aria-describedby operating hint, script Home/End, the Chromium inline focus-reveal fix, and gradient-over-content edge fades that cannot erase focus rings. Every name is visually hidden document text, every announcement string is overridable via one strings object, print restores the served figure list, and a forced-colors block carries selection as SelectedItem plus a shape channel. Build guards refuse blank labels, missing alt (no decorative escape), missing dimensions, sub-2 sets, bad start indexes, thumbs without intrinsic sizes, unknown variants, and malformed aspect ratios.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/carousel/Carousel.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/carousel/Carousel.astro"
+    },
+    {
+      "path": "registry/src/astro/carousel/carousel.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/carousel/carousel.css"
+    },
+    {
+      "path": "registry/src/astro/carousel/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/carousel/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order carousel.css relies on. Render <Carousel label=\"…\" slides={[{ src, alt, width, height, caption?, label?, thumb?, thumbWidth?, thumbHeight? }, …]} /> where the set belongs; label names the set (build-guarded non-blank), every alt is required with no decorative escape, and thumbs need their own intrinsic dimensions. Choose the layout with variant=\"thumbnails\" (default) | \"dots\" | \"filmstrip\". Pages that hand-write <blocks-carousel> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/carousel\";</script>. Strings default to English; pass strings={{ … }} to localize announcements, control names, and the filmstrip hint (full surface in docs/components/carousel.md). Never add autoplay or a wheel listener — kit-wide policy — and never switch the tablist to automatic activation or the step buttons to disabled."
+}

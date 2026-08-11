@@ -1,0 +1,299 @@
+/*
+  blocks — video: a self-hosted native <video> with native controls, plus
+  the two things script can add (a demo-mode toggle, a described-version
+  swap link).
+
+  THE SERVED STATE IS THE PRIMARY LAYOUT in this file: a paused, captioned,
+  labelled video with native controls, its caption, its transcript
+  disclosure, and a working link to the described version. Nothing served is
+  hidden pending script — the one runtime-built element (the demo toggle)
+  does not exist in served markup at all, so there is nothing for
+  [data-blocks-ready] to reveal and no rule in this file rearranges content
+  under it (conventions §1 is satisfied by having nothing to gate).
+
+  NO MOTION IS AUTHORED HERE beyond the toggle answering the pointer, and
+  those transitions compose --blocks-* motion tokens, so reduced motion
+  neutralises them through the token layer with no media query in this file
+  (conventions §3). The genuinely moving thing — the looping demo — is not
+  CSS: prefers-reduced-motion is read LIVE in behaviors/video.ts, where it
+  can actually stop a video, standing the demo down mid-loop.
+
+  Everything lives in @layer blocks.components and consumes --blocks-*
+  tokens only. Load-bearing colour tokens carry system-colour fallbacks so
+  partial token adoption degrades to legible rather than to invisible
+  (conventions §2). Every ratio below was measured with the WCAG 2.x
+  relative-luminance formula against the kit palette (values from
+  tokens.css, restated at each consumption site).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE ROOT
+
+     A custom element, so no default display of its own; element selector
+     rather than a class so hand-written markup cannot forget it — the
+     element name is what binds the markup to the script. Block margins
+     collapse, so a consumer flow system that grants a larger gap wins by
+     collapse, and one that owns spacing sets the knob to 0 (same contract
+     as blocks-tabs, DECISIONS entry 8).
+     ======================================================================== */
+
+  blocks-video {
+    display: block;
+    margin-block: var(--blocks-video-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  .blocks-video__figure {
+    margin: 0;
+  }
+
+  /* The demo toggle's positioning context. Declared in the served state
+     rather than under a gate, because a containing block that appears only
+     in one state is a containing block that will be forgotten. */
+  .blocks-video__stage {
+    position: relative;
+  }
+
+  /* ========================================================================
+     THE PLAYER
+
+     No aspect-ratio box: a <video> with width and height attributes and the
+     base layer's `height: auto` derives its own ratio, exactly as an image
+     does — stating the ratio here would be the same number twice, and it
+     would crop anything whose real shape disagreed. The raised plane shows
+     while the poster decodes and letterboxes a poster whose shape differs
+     from the file's.
+     ======================================================================== */
+
+  .blocks-video__media {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--blocks-video-radius, var(--blocks-radius-3, 8px));
+    background-color: var(--blocks-bg-raised, Canvas);
+  }
+
+  /* Shown only by a browser that cannot play the file at all — the last
+     thing between the reader and nothing. --blocks-ink-dim on the raised
+     plane, measured: light #55555d on #f1f1ee — 6.53:1 · dark #a1a1a6 on
+     #17171a — 6.95:1. AAA at this size's requirement (AA large is 3:1;
+     body-size AAA is 7:1 — this is small text, 4.5:1 required, cleared with
+     room). The link inside inherits the consumer's link styling and the
+     underline rule below. */
+  .blocks-video__fallback {
+    margin: 0;
+    padding: var(--blocks-space-4, 1rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* ========================================================================
+     THE DEMO TOGGLE (runtime-built; SC 2.2.2's named mechanism)
+
+     A loop moves for more than five seconds, so 2.2.2 wants a pause
+     mechanism; the native controls are that mechanism everywhere else on
+     the page, and in demo mode they are hidden, so this control replaces
+     them — built and wired BEFORE the controls are removed (the runtime's
+     ordering).
+
+     Target-size arithmetic (conventions §5): 2.75rem = 44px at a 16px
+     root — WCAG 2.5.5's enhanced target, not the 24px floor of 2.5.8,
+     because it is a small control over a moving picture with nothing else
+     nearby competing for the space, and it scales with the reader's font
+     size.
+
+     THE TWO-TONE FILL IS A CONTRAST DECISION, not a style: the control sits
+     on a video frame nobody has measured, so neither a light treatment nor
+     a dark one is safe alone — a pale disc disappears on a pale frame. A
+     ground-coloured fill inside an ink-coloured ring cannot, because the
+     two are the far ends of the theme's own scale, so whichever one the
+     frame happens to match, the other separates the control from it.
+     Mutual contrast of the pair, measured: light #16161a against #fbfbfa —
+     17.43:1 · dark #ededef against #0a0a0b — 16.93:1. The glyph and text
+     are the same ink on the same ground: 17.43:1 / 16.93:1, AAA.
+     ======================================================================== */
+
+  .blocks-video__toggle {
+    position: absolute;
+    inset-block-end: var(--blocks-space-3, 0.75rem);
+    inset-inline-end: var(--blocks-space-3, 0.75rem);
+    display: grid;
+    place-items: center;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-ink, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-ground, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    cursor: pointer;
+    transition:
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  /* Hover/focus: --blocks-accent-on on --blocks-accent, measured in
+     tokens.css: light 8.08:1 · dark 8.19:1 — AAA. The focus RING is the
+     kit-wide one from base.css, never replaced here; the fill change is a
+     supplement. */
+  .blocks-video__toggle:hover,
+  .blocks-video__toggle:focus-visible {
+    border-color: var(--blocks-accent, Highlight);
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
+  }
+
+  .blocks-video__toggle svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+    fill: currentColor;
+  }
+
+  /* The visible-label option (toggle-label="visible"): the action as
+     visible text beside the glyph — the audit's fix for a lone icon over
+     moving picture. Same ink/ground pair as the glyph: 17.43:1 / 16.93:1.
+     The grid gains a column; the pill keeps its 44px block size and grows
+     inline to fit its words. */
+  .blocks-video__toggle--labeled {
+    grid-auto-flow: column;
+    gap: var(--blocks-space-2, 0.5rem);
+    padding-inline: var(--blocks-space-4, 1rem);
+  }
+
+  .blocks-video__toggle-text {
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-none, 1);
+    white-space: nowrap;
+  }
+
+  /* ========================================================================
+     THE DESCRIBED-VERSION ROW
+
+     A real link in the served state (navigates to the described file);
+     intercepted into an in-place swap by the runtime. Underlined HERE, not
+     left to the consumer's link policy, because the kit cannot assume one
+     exists and colour alone may never identify a control (WCAG 1.4.1 —
+     conventions §5's two-channel rule). --blocks-accent on the ground
+     plane, measured in tokens.css: light #6123c0 on #fbfbfa — 8.08:1 ·
+     dark #af97ff on #0a0a0b — 8.19:1. AAA.
+     ======================================================================== */
+
+  .blocks-video__described {
+    margin: var(--blocks-space-3, 0.75rem) 0 0;
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  .blocks-video__described-link {
+    color: var(--blocks-accent, LinkText);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* ========================================================================
+     CAPTION
+
+     --blocks-ink-dim on the ground plane, measured: light 7.13:1 · dark
+     7.69:1 — AAA. The measure cap keeps a wide video's caption from running
+     to a 175-character line (the token's own rationale).
+     ======================================================================== */
+
+  .blocks-video__caption {
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* ========================================================================
+     THE TRANSCRIPT
+
+     A native <details>, so the disclosure is the platform's: keyboard,
+     announcement, and find-in-page behaviour all come from the element.
+     Summary text: --blocks-ink-2 on ground, measured: light 10.73:1 · dark
+     11.75:1 — AAA. The marker is the platform's disclosure triangle — a
+     state channel that is shape, not colour, so no second cue is owed. The
+     body's prose styling belongs to the consumer's flow (a kit cannot name
+     it); only the indent is drawn here.
+     ======================================================================== */
+
+  .blocks-video__transcript {
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+    padding-block-start: var(--blocks-space-3, 0.75rem);
+  }
+
+  .blocks-video__transcript-summary {
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    line-height: var(--blocks-lh-normal, 1.5);
+    cursor: pointer;
+  }
+
+  .blocks-video__transcript-body {
+    padding-block-start: var(--blocks-space-2, 0.5rem);
+    max-inline-size: var(--blocks-measure, 65ch);
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1)
+
+     Nothing in this component is served [hidden], but the restatement is
+     the contract, not an optimization: it guarantees that an author
+     `display` rule on any part of this component can never silently defeat
+     the attribute — including on elements a future runtime or a consumer's
+     own script hides.
+     ======================================================================== */
+
+  .blocks-video [hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast keeps for free: the video and its native
+     controls (the platform's), the transcript disclosure, the link (forced
+     to LinkText with its underline intact — underline is why the link
+     needs no rule here). What it takes away is the toggle's engineered
+     two-tone fill: forcing replaces authored backgrounds, so the pair is
+     restated in the system's own button palette — explicitly specified
+     system colours are exempt from forcing, and ButtonText borders on
+     ButtonFace are the palette's maximum button contrast by definition.
+     The hover/focus accent is restated in the same block so the affordance
+     cannot leak author colours (the narration rail's lesson, DECISIONS
+     entry 11); state on hover is carried by the focus outline and the
+     platform cursor, not by colour alone.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-video__toggle,
+    .blocks-video__toggle:hover,
+    .blocks-video__toggle:focus-visible {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      color: ButtonText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT — the served document, deliberately (conventions §1)
+
+     Paper gets the poster frame (the element's own print rendering), the
+     caption, the transcript in its served closed state, and none of the
+     interaction: the demo toggle and the described-version link are
+     controls paper cannot press, so they go. Selectors match their
+     on-screen counterparts' specificity and win by source order, never by
+     !important.
+     ======================================================================== */
+
+  @media print {
+    .blocks-video__toggle,
+    .blocks-video__described {
+      display: none;
+    }
+  }
+}

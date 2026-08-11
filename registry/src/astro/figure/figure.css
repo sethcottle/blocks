@@ -1,0 +1,343 @@
+/*
+  blocks — figure: one content image at one of three widths, with an
+  optional caption and an optional long-description disclosure.
+
+  STATIC BY DESIGN. There is no behavior module, no [data-blocks-ready]
+  state, and nothing in this file hides content: the served figure is the
+  component, complete (conventions §1 is satisfied by having nothing to
+  gate). The one interactive affordance a figure can grow — the zoom
+  trigger — belongs to the lightbox component, whose stylesheet owns
+  everything the trigger and the dialog look like. This file's images are
+  selected by their own class (.blocks-figure__media), never through child
+  combinators, precisely so the lightbox can wrap the image in a button
+  without a restore rule: the class travels with the element.
+
+  NOTHING HERE ANIMATES. No hover lift, no scroll-linked expansion, so
+  there is no motion to reduce and no reduced-motion consideration owed
+  (the kit's central token collapse covers components that move; this one
+  does not).
+
+  THE CONTAINER CONTRACT (the port's one structural decision — the source
+  coupled these tiers to its own `.article-page` shell):
+
+    1. The consumer marks the layout element whose content box is the
+       page's widest scrollbar-free measure with `blocks-media-container`
+       (or declares `container: blocks-media / inline-size` themselves).
+    2. wide/bleed figures sit at the top level of the flow — breaking out
+       of a column only has a defined meaning one level up.
+
+  Break either half and the @container rules match nothing: the figure
+  stays at its container's width, which is the correct failure — still
+  readable, just not wide. `cqi` rather than `vw` because 100vw counts a
+  classic scrollbar, so a 100vw bleed is ~15px wider than the document on
+  Windows and scrolls the page sideways: the exact defect a bleed exists
+  to avoid.
+
+  Everything lives in @layer blocks.components and consumes --blocks-*
+  tokens only. Load-bearing colour tokens carry system-colour fallbacks so
+  partial token adoption degrades to legible rather than to invisible
+  (conventions §2). Every ratio below was re-measured against the kit
+  palette with the WCAG 2.x relative-luminance formula.
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE CONTAINER
+
+     Consumer-applied. Declared here AND in gallery.css, verbatim, because
+     the two components install independently and each must be complete
+     alone; the duplicate declaration is idempotent. `container-type:
+     inline-size` also applies `contain: layout style` — the marked element
+     becomes a containing block for absolutely positioned descendants and a
+     stacking context, which is why the class belongs on the page shell,
+     not on arbitrary wrappers. Named, and every width below is written
+     inside `@container blocks-media`, so a container introduced between
+     the shell and the prose later cannot silently re-point these
+     measurements at the wrong box.
+     ======================================================================== */
+
+  .blocks-media-container {
+    container: blocks-media / inline-size;
+  }
+
+  /* ========================================================================
+     THE FIGURE
+
+     `margin-inline: 0` unconditionally: the UA sheet gives <figure>
+     `margin: 1em 40px`, and the 40px would indent every figure off the
+     text's left edge. Block spacing is a knob on the kit's standard
+     contract (DECISIONS #8): collapsing block margins mean a consumer
+     flow system that grants a larger gap wins by collapse, and one that
+     owns spacing entirely sets the knob to 0.
+     ======================================================================== */
+
+  .blocks-figure {
+    margin-inline: 0;
+    margin-block: var(--blocks-figure-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /*
+    The raised plane behind the pixels is not decoration: a transparent
+    PNG on the page ground reads as floating fragments; on the raised
+    plane it reads as an image with a transparent background, which is
+    what it is. It also gives every image a visible box the moment its
+    space is reserved and before its bytes arrive, so a slow load looks
+    like a loading image rather than a hole. (Plane fill, no text: no
+    contrast claim owed. Frame variants below swap it out.)
+
+    aspect-ratio reads the per-instance crop custom property, which the
+    skin only ever writes through parseAspect — parse-and-re-emit, never
+    pass-through. At its `auto` default the object-fit has nothing to do,
+    so one pair of declarations serves both states with no extra class.
+  */
+  .blocks-figure__media {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--blocks-figure-radius, var(--blocks-radius-3, 8px));
+    background-color: var(--blocks-bg-raised, Canvas);
+    aspect-ratio: var(--blocks-figure-aspect, auto);
+    object-fit: cover;
+  }
+
+  /* <picture> is a transparent wrapper: block so it does not add inline
+     whitespace geometry; every visual rule stays on the img's own class,
+     which is what lets the lightbox wrap either without a restore rule. */
+  .blocks-figure__picture {
+    display: block;
+  }
+
+  /* --- frame presets ----------------------------------------------------- */
+
+  .blocks-figure.is-frame-plain .blocks-figure__media {
+    background-color: transparent;
+  }
+
+  /* The hairline is furniture, not information (the figure's meaning is
+     its alt text and caption): rule-on-ground measures 1.24:1 light ·
+     1.31:1 dark and owes nothing (conventions §5 — meaning always has a
+     text channel). */
+  .blocks-figure.is-frame-hairline .blocks-figure__media {
+    background-color: transparent;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  /* ========================================================================
+     THE CAPTION
+
+     Spans the thing it captions — a <figcaption> is a block child and
+     fills its figure already — so the only declaration is the bound, for
+     the cases where filling is wrong: the break-out tiers, where an
+     uncapped caption under a bleed becomes a ~175-character line of
+     small text. The bound is the column width, not the prose measure,
+     for the ch-unit reason recorded at --blocks-measure-caption in
+     tokens.css.
+
+     --blocks-ink-dim on --blocks-bg-ground, measured (WCAG 2.x relative
+     luminance): light #55555d on #fbfbfa — 7.13:1 · dark #a1a1a6 on
+     #0a0a0b — 7.69:1. AAA for this small size in both themes.
+     ======================================================================== */
+
+  .blocks-figure__caption {
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* ========================================================================
+     THE LONG DESCRIPTION
+
+     A native <details> below the caption whose body is the image's
+     aria-describedby target: AT computes description text from the
+     accessibility tree even while the disclosure is closed, so a screen
+     reader gets the description either way, and the disclosure is the
+     sighted reader's route to the same words. Native, so keyboard,
+     aria-expanded, and find-in-page auto-expand are all the browser's.
+
+     Summary: --blocks-ink-2 on ground — light 10.73:1 · dark 11.75:1,
+     AAA. Target arithmetic (conventions §5): 13px text × 1.5 line-height
+     = 19.5px + 2 × 0.5rem padding = 35.5px, topped up to the 36px floor
+     by min-block-size 2.25rem; the row is full-width, so the inline axis
+     is far past 44px.
+
+     Body: same measured pair as the caption (ink-dim, 7.13:1 / 7.69:1).
+     ======================================================================== */
+
+  .blocks-figure__details {
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    margin-block-start: var(--blocks-space-2, 0.5rem);
+  }
+
+  .blocks-figure__summary {
+    box-sizing: border-box;
+    min-block-size: 2.25rem;
+    padding-block: var(--blocks-space-2, 0.5rem);
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    cursor: pointer;
+  }
+
+  .blocks-figure__description {
+    padding-block-end: var(--blocks-space-2, 0.5rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* ========================================================================
+     WIDTH
+
+     Three tiers, shared with the gallery, because "how wide" is a
+     property of the block and not of what is inside it:
+
+       default      the reading measure — no rule at all; the figure fills
+                    its container
+       .is-wide     min(--blocks-figure-wide, 100cqi) — the break-out
+                    width (--blocks-width-wide, 60rem, by default)
+       .is-bleed    the container's full outer width, gutters included
+
+     All left-aligned: a centred figure pulls its left edge off the text
+     it belongs to for no gain.
+
+     The bleed pulls left by one gutter to reach the container's outer
+     edge, then runs its full outer width. The gutter cancels: the
+     container's content box is `document width − 2 × gutter`, so
+     `100cqi + 2 × gutter` is the document width exactly, whatever the
+     gutter clamps to at that viewport — worth stating because the default
+     gutter has a vw term, and a vw that did not cancel would put the
+     scrollbar back into the sum.
+
+     --blocks-figure-bleed-max exists for pages where something occupies
+     the space to the right of the reading column (a pinned contents
+     rail): set it to the widest safe bleed at your rail's breakpoint and
+     the min() can only ever make the bleed narrower — if the container is
+     somehow tighter, the full-width term wins and nothing overflows. (The
+     source hard-coded its own rail's arithmetic here; a kit cannot know
+     yours.)
+     ======================================================================== */
+
+  /* The resolved gutter, computed once into a private property (the
+     underscore prefix marks it internal — not API, unlike the
+     --blocks-figure-* knobs feeding it) so the cancellation arithmetic
+     below stays readable. */
+  .blocks-figure.is-bleed {
+    --_figure-gutter: var(
+      --blocks-figure-gutter,
+      var(--blocks-gutter, clamp(1.25rem, 5vw, 2.5rem))
+    );
+  }
+
+  @container blocks-media (min-width: 0px) {
+    /* The tier's default is the token that exists for it —
+       --blocks-width-wide, "figures that earn a break-out" — NOT the
+       reading-column token: in any flow wider than the column, a wide
+       tier that fell back to --blocks-width-column would render narrower
+       than the default figure and invert the tier order. */
+    .blocks-figure.is-wide {
+      inline-size: min(var(--blocks-figure-wide, var(--blocks-width-wide, 60rem)), 100cqi);
+      max-inline-size: none;
+    }
+
+    .blocks-figure.is-bleed {
+      margin-inline-start: calc(-1 * var(--_figure-gutter));
+      inline-size: min(
+        var(--blocks-figure-bleed-max, calc(100cqi + 2 * var(--_figure-gutter))),
+        calc(100cqi + 2 * var(--_figure-gutter))
+      );
+      max-inline-size: none;
+    }
+  }
+
+  /* A corner radius that meets the edge of the window is neither a corner
+     nor an edge. Descendant selector, deliberately: it reaches the image
+     through the lightbox's trigger button too. */
+  .blocks-figure.is-bleed .blocks-figure__media {
+    border-radius: 0;
+  }
+
+  /* The caption and the long description return to the text's left edge —
+     they belong to the prose, not to the bleed. */
+  .blocks-figure.is-bleed .blocks-figure__caption,
+  .blocks-figure.is-bleed .blocks-figure__details {
+    margin-inline-start: var(--_figure-gutter);
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1)
+
+     This component serves nothing hidden, but the restatement is the
+     kit-wide belt: an author `display` rule on a descendant must never
+     silently defeat the attribute (the lightbox, for one, toggles
+     [hidden] on elements it may place near a figure).
+     ======================================================================== */
+
+  .blocks-figure [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     Verified rather than patched: the figure's meaning is carried by the
+     image pixels (which forced colors never repaints), the caption and
+     description text (repainted to CanvasText), and the summary's native
+     disclosure semantics. The raised plane flattens to Canvas, which
+     costs nothing — it was a plane, not a signal. The one restatement
+     pins the hairline frame so a consumer's `--blocks-rule: transparent`
+     — which forced colours honours — cannot delete the frame in the mode
+     where the plane that visually set the figure apart is already gone.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-figure.is-frame-hairline .blocks-figure__media {
+      border-color: CanvasText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1)
+
+     The served arrangement IS the printed arrangement — nothing is
+     hidden, nothing rearranges — so §1.4 is satisfied with almost nothing
+     to restore. Three paper-specific facts:
+
+     - a bleed measured against a screen container has no meaning on a
+       fixed page, and its negative start margin would push the image into
+       the trim: both tiers return to the column. Same (0,2,0)
+       specificity as the on-screen rules, later in source, so they win —
+       never !important.
+     - a caption on the next page from its image is a caption for nothing:
+       the figure declines to fragment.
+     - the long description prints OPEN — a printed page cannot be
+       clicked, and a closed disclosure on paper has removed its content.
+       ::details-content with content-visibility is how current engines
+       hide closed details; engines old enough to lack the selector print
+       the summary alone, stated here rather than papered over.
+     ======================================================================== */
+
+  @media print {
+    .blocks-figure.is-wide,
+    .blocks-figure.is-bleed {
+      inline-size: 100%;
+      margin-inline-start: 0;
+    }
+
+    .blocks-figure.is-bleed .blocks-figure__caption,
+    .blocks-figure.is-bleed .blocks-figure__details {
+      margin-inline-start: 0;
+    }
+
+    .blocks-figure {
+      break-inside: avoid;
+    }
+
+    .blocks-figure__details::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+}

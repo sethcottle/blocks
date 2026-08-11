@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "embed",
+  "type": "registry:component",
+  "title": "Embed",
+  "description": "A consent facade for third-party frames — one <blocks-embed> primitive with per-provider adapters (YouTube, Vimeo, Loom, CodePen, Google Maps, Figma as the reference application-class adapter, and a generic iframe adapter) that are DATA plus build-time URL derivation, never per-provider behaviors. Served HTML is complete without JavaScript: a self-hosted poster (provider-hosted posters fail the build) under a REAL control to the REAL destination — a form that GETs youtube.com/watch, or the share link itself where query/path params must survive (form-vs-link is adapter API) — plus a served plain-language keyboard disclosure and an escape-hatch link that survive every failure state. Nothing is requested from any provider until the reader activates; there is no preconnect, ever. The @blocks-md/core runtime intercepts the click (modified activations pass through to the browser), builds the frame from the build-derived embed-src (the runtime never constructs third-party URLs from author strings), renames the control only after the intercept attaches, moves focus to a close control OUTSIDE the frame for every provider (the keyboard-trap mitigation is the default, not a Figma special case), announces the poster→frame swap through a served role=status region, closes on Escape while focus is outside the frame, and restores the facade — with focus returned — on close. Optional per-provider consent persistence is default OFF, client-side only, revoked by the close control, and vetoed by Save-Data/prefers-reduced-data (checked live). Print restores the served arrangement; a forced-colors block keeps the two-tone control disc a pair. Build guards refuse missing/medium-naming titles, provider-hosted posters, missing dimensions, unusable share URLs, and props the chosen provider does not consume.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/embed/Embed.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/embed/Embed.astro"
+    },
+    {
+      "path": "registry/src/astro/embed/embed.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/embed/embed.css"
+    },
+    {
+      "path": "registry/src/astro/embed/adapters.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/embed/adapters.ts"
+    },
+    {
+      "path": "registry/src/astro/embed/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/embed/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order embed.css relies on. Render <Embed provider=\"youtube\" url=\"…\" title=\"…\" poster=\"…\" width={…} height={…} /> in Astro/MDX; pass the share/watch link you already have — the adapter derives and validates the embed URL at build, and unusable input fails with a corrective message. title must name the CONTENT (it is the frame's only accessible name); poster must be self-hosted (provider hosts are refused). maps additionally needs embedUrl (the Share dialog's \"Embed a map\" src); the generic iframe adapter needs embedUrl + providerName and is the documented app-in-an-iframe recipe. persist (consent persistence) is opt-in and default off. Strings default to English with per-adapter consent copy layered underneath; pass strings={{ … }} to localize (full surface in docs/components/embed.md, which also carries the per-provider privacy table). Astro/MDX is the supported authoring path — do not hand-write the served markup, because embed-src is a build-derived value the runtime trusts."
+}

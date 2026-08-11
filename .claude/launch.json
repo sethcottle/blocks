@@ -2,11 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "playground",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@blocks-md/playground", "dev"],
-      "port": 4321,
-      "autoPort": true
+      "name": "playground-dist",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8123", "-d", "apps/playground/dist"],
+      "port": 8123
     }
   ]
 }

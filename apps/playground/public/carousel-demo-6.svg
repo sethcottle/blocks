@@ -1,0 +1,12 @@
+<!-- Playground demo asset: pictured CONTENT, not kit CSS, so literal colors
+     are allowed here (DECISIONS.md entry 13). A mock "all set" confirmation. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img">
+  <title>Mock confirmation screen: a large green circle with a check mark above a finish button</title>
+  <rect width="1200" height="800" fill="#f4f2ec"/>
+  <rect x="0" y="0" width="1200" height="56" fill="#1f2430"/>
+  <circle cx="600" cy="340" r="110" fill="#7bc47f"/>
+  <path d="M545 340 l40 44 l76 -84" fill="none" stroke="#f4f2ec" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="420" y="510" width="360" height="26" rx="13" fill="#2a2f3a"/>
+  <rect x="470" y="560" width="260" height="14" rx="7" fill="#b9b4a6"/>
+  <rect x="500" y="620" width="200" height="52" rx="26" fill="#5b8def"/>
+</svg>

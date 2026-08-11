@@ -1,0 +1,437 @@
+---
+/*
+  blocks — embed, Astro skin: a consent facade for third-party frames. What
+  ships in the HTML is a self-hosted poster and a REAL control to the REAL
+  destination; the provider's frame does not exist until somebody presses
+  it. One component, one `provider` prop, seven adapters — YouTube, Vimeo,
+  Loom, CodePen, Google Maps, Figma (the reference application-class
+  adapter), and a generic `iframe` adapter for everything else. The
+  adapters are data plus build-time URL derivation (see ./adapters.ts),
+  never per-provider behaviours; one runtime serves them all.
+
+  PRIVACY IS THE FEATURE. An <iframe src="third-party"> in the source is a
+  request to the provider made on the reader's behalf, before they have
+  expressed any interest, on a page they came to read. Not asking at all
+  until the reader asks is the only version of this that is actually
+  private, which is why the poster is REQUIRED to be self-hosted (build
+  guard, per adapter) and why there is no preconnect on hover: moving a
+  pointer across a poster tells the provider nothing. The per-provider
+  specifics — what loads, when, from where — are in the component doc's
+  privacy table.
+
+  THE CONTROL DEGRADES TO THE DESTINATION, and its shape is adapter API:
+  YouTube's control is a <form> that GETs youtube.com/watch (the endpoint
+  rebuilds its query from hidden inputs), everything whose URL keeps
+  meaning in its path or query — a Figma prototype's node-id, a Vimeo
+  unlisted hash, a Maps pb blob — is a real link opening in a new tab.
+  Either way, pressing the control before the runtime loads, with scripting
+  off, or after a bundle failure reaches the content: the correct answer,
+  not a consolation prize. The runtime intercepts the press, builds the
+  frame in place, and only THEN renames the control to say what it now does
+  (conventions §1.2 — a control whose name outlives its behaviour is worse
+  than no enhancement).
+
+  THE WAY OUT IS IN THE HTML. Below the frame sit a plain-language
+  disclosure ("Hosted by X…", naming whose keyboard model applies inside
+  the frame — WCAG 2.1.2 is unfixable across a cross-origin boundary, so it
+  is disclosed instead) and an escape-hatch link to the same destination.
+  Server-rendered, present in every state, including the one where the
+  runtime built a frame and then died — built by script they would be
+  missing exactly when the reader most needs them. The runtime prepends its
+  close control to this row, first in tab order, and focuses it on
+  activation so focus NEVER moves into the frame uninvited.
+
+  ASTRO/MDX IS THE SUPPORTED AUTHORING PATH, deliberately. The element
+  upgrades any conforming markup, but `embed-src` is DERIVED from a parsed
+  URL at build and the runtime trusts it — a hand-typed derivation the kit
+  cannot check produces a frame that loads nothing (or worse, the wrong
+  origin). The source system hand-checked its markdown path with a
+  byte-comparison guard; a kit cannot reach into a consumer's content
+  pipeline, so it does not pretend to. Pages that cannot render components
+  should link to the destination instead.
+
+  All interactive logic lives in @blocks-md/core (behaviors/embed.ts) so
+  accessibility fixes reach this skin as versioned npm updates
+  (conventions §7). This file is deliberately thin: served HTML + guards +
+  one import.
+*/
+
+import type { EmbedStrings } from "@blocks-md/core/behaviors/embed";
+import { formatEmbedString, mergeEmbedStrings } from "@blocks-md/core/behaviors/embed";
+import type { EmbedInput, EmbedProvider } from "./adapters";
+import { EMBED_ADAPTERS } from "./adapters";
+import {
+  assertDimensions,
+  assertEmbedPoster,
+  assertEmbedTitle,
+  assertProvider,
+  assertProviderProps,
+  assertStart,
+  parseAspect,
+} from "./guards";
+
+import "./embed.css";
+
+interface Props {
+  /** Which adapter derives the frame. "iframe" is the generic one — see
+      the doc's app-in-an-iframe recipe. */
+  provider: EmbedProvider;
+  /** The share/watch link — the REAL destination the served control and
+      the escape link reach. Adapter-validated at build. */
+  url: string;
+  /**
+   * The content's real name. It becomes the iframe's `title` (the only
+   * accessible name a frame ever gets) and the name of the control that
+   * builds it. Naming the medium instead of the content fails the build.
+   */
+  title: string;
+  /** Self-hosted poster still. A URL on the provider's own hosts is
+      refused at build: see the header. */
+  poster: string;
+  /** Intrinsic pixel width of the poster file. Not a display size. */
+  width: number;
+  /** Intrinsic pixel height of the poster file. */
+  height: number;
+  /**
+   * Alt text for the poster. Almost always wrong to set: the control
+   * already carries the content's title, so a described poster says it
+   * twice. Set it only when the still shows something the title does not.
+   */
+  posterAlt?: string;
+  /** The frame's shape. Defaults to `16 / 9`; a phone-shaped prototype or
+      a tall map wants something else, and the frame holds the box before
+      anything loads. */
+  aspect?: string;
+  /** youtube + vimeo only: start playback this many seconds in. */
+  start?: number;
+  /** maps + iframe only: the frame URL, where it cannot be derived (Maps'
+      Share → "Embed a map" src; the generic adapter's target). */
+  embedUrl?: string;
+  /** figma only: the attribution string Figma asks embedders to carry.
+      Config, not a constant — omitted from the URL when unset. */
+  embedHost?: string;
+  /** iframe only, REQUIRED there: who serves the frame. Fills every
+      {provider} slot in the served consent copy. */
+  providerName?: string;
+  /** iframe only: the frame's permissions-policy allow list. Defaults to
+      "" — every delegated permission denied. */
+  frameAllow?: string;
+  caption?: string;
+  /**
+   * Opt-in, default OFF: remember an explicit activation (client-side
+   * localStorage only) and auto-load matching embeds on later pages. The
+   * scope is the PROVIDER for named adapters and the EMBEDDED ORIGIN for
+   * the generic iframe adapter — whose provider string is the same
+   * "iframe" for every generic embed, so a provider-wide bit would let
+   * consent to one origin auto-load every other persisted generic embed
+   * (see the consent-key derivation below). Closing an embed revokes it;
+   * Save-Data and prefers-reduced-data veto every auto-load.
+   * Presence-gated boolean.
+   */
+  persist?: boolean;
+  /** Overrides for any served or runtime string (English defaults, with
+      per-adapter consent copy layered underneath). Flat {placeholder}
+      templates — the full surface is in the component doc. */
+  strings?: Partial<EmbedStrings>;
+  class?: string;
+}
+
+const {
+  provider,
+  url,
+  title,
+  poster,
+  width,
+  height,
+  posterAlt,
+  aspect = "16 / 9",
+  start,
+  embedUrl,
+  embedHost,
+  providerName,
+  frameAllow,
+  caption,
+  persist = false,
+  strings,
+  class: className,
+}: Props = Astro.props;
+
+/* The type already narrows `provider`, but MDX and CMS callers arrive
+   untyped, so the table membership is asserted with a message that lists
+   what exists. */
+assertProvider(provider);
+const adapter = EMBED_ADAPTERS[provider];
+
+/* The generic adapter's display name comes from the required prop; the
+   named adapters own theirs. */
+const displayName = provider === "iframe" ? (providerName ?? "").trim() : adapter.providerName;
+
+assertProviderProps(provider, { start, embedUrl, embedHost, providerName, frameAllow });
+assertEmbedTitle(provider, url, title, displayName);
+assertStart(provider, start);
+
+/* Validates the author's link and derives the embed URL in one step, so an
+   unusable link fails the build rather than producing a frame that loads
+   nothing. The runtime never does this work: it reads the result.
+   (Conditional spreads because the kit compiles under
+   exactOptionalPropertyTypes — an explicit undefined is not "absent".) */
+const input: EmbedInput = {
+  url,
+  ...(embedUrl !== undefined ? { embedUrl } : {}),
+  ...(start !== undefined ? { start } : {}),
+  ...(embedHost !== undefined ? { embedHost } : {}),
+};
+const derived = adapter.derive(input);
+/* A const alias so the template's form/link branch narrows the
+   discriminated union cleanly. */
+const control = derived.control;
+
+/* The derived hosts join the adapter's refusal list, so even the generic
+   adapter — whose provider hosts the kit cannot know — refuses a poster
+   served by the very origin the facade is fencing off. */
+const refusedHosts = [
+  new URL(derived.embedSrc).hostname.toLowerCase(),
+  new URL(derived.linkHref).hostname.toLowerCase(),
+];
+assertEmbedPoster(provider, url, poster, adapter, displayName, refusedHosts);
+assertDimensions(provider, poster, width, height);
+
+const ratio = parseAspect(provider, aspect);
+/* Emitted only when it is not the default, so the common case carries no
+   style attribute at all and the value lives in one place (embed.css). */
+const style = ratio === "16 / 9" ? undefined : `--blocks-embed-aspect: ${ratio};`;
+
+/* mergeEmbedStrings, not a spread: Partial<EmbedStrings> permits explicit
+   undefined values, and a spread would let one clobber a default and
+   render an empty disclosure (DECISIONS.md entry 11's hazard, defended
+   with the same shape of helper). Adapter consent copy underneath, author
+   overrides on top. */
+const text: EmbedStrings = mergeEmbedStrings(adapter.strings, strings);
+const values = { title, provider: displayName };
+
+const openName = formatEmbedString(text.openName, values);
+const note = formatEmbedString(text.note, values);
+const escapeLabel = formatEmbedString(text.escapeLabel, values);
+const newTab = formatEmbedString(text.newTab, values);
+
+const allow = provider === "iframe" ? (frameAllow ?? "").trim() : adapter.allow;
+
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+
+/* The consent-persistence scope the runtime stores its one bit under. For
+   the named adapters the provider key IS the scope — it maps 1:1 to an
+   organization, so no attribute is emitted and the runtime falls back to
+   the provider. For the generic adapter the provider string is literally
+   "iframe" for EVERY generic embed, so a provider-keyed bit would alias
+   unrelated third-party origins into one consent: agreeing to a persisted
+   Storybook on one page would silently auto-load a persisted analytics
+   demo — a different origin entirely — on another. Scoping the key to the
+   embedded ORIGIN keeps the stored bit meaning what the reader actually
+   agreed to. Derived here at build, like everything else the runtime only
+   reads. */
+const consentKey =
+  provider === "iframe" ? `iframe:${new URL(derived.embedSrc).origin}` : undefined;
+---
+
+{
+  /*
+    A custom element, for the reason tabs and narration are: a
+    view-transition router swaps the body without re-running bundled
+    modules, and connectedCallback fires on whatever the swap inserted,
+    every time. disconnectedCallback restores THIS served markup — frame
+    out, facade visible, served control name back — so an element a router
+    moves passes through served-complete and re-enhances cleanly.
+
+    `persist` is PRESENCE-gated like every HTML boolean attribute: the
+    runtime reads hasAttribute("persist"), and Astro only omits `false` for
+    its known-boolean list, so `persist={persist}` would serialize
+    persist="false" and silently opt every skin-rendered embed into consent
+    persistence (DECISIONS.md entry 12, the same bug byte-for-byte).
+
+    `embed-src` is the build's derived, validated frame URL — the only URL
+    the runtime will ever point a frame at.
+  */
+}
+<blocks-embed
+  class:list={["blocks-embed", className]}
+  data-blocks-part="embed"
+  provider={provider}
+  provider-name={displayName}
+  consent-key={consentKey}
+  embed-src={derived.embedSrc}
+  frame-title={title}
+  frame-allow={allow === "" ? undefined : allow}
+  persist={persist ? true : undefined}
+  strings={stringsAttr}
+  style={style}
+>
+  <figure class="blocks-embed__figure" data-blocks-part="embed-figure">
+    {
+      /*
+        The stage reserves its box before the poster decodes: unlike an
+        image, a facade has no intrinsic size to derive one from — the
+        frame is 16:9 (or whatever `aspect` says) regardless of what the
+        poster happens to be, so the ratio is declared and the poster laid
+        over it. The runtime appends the iframe HERE on activation; the
+        poster and control are hidden under [data-blocks-active], never
+        removed, so print can restore the served arrangement by CSS alone.
+      */
+    }
+    <div class="blocks-embed__stage" data-blocks-part="embed-stage">
+      <img
+        class="blocks-embed__poster"
+        data-blocks-part="embed-poster"
+        src={poster}
+        alt={posterAlt ?? ""}
+        role={posterAlt ? undefined : "presentation"}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+      />
+
+      {
+        /*
+          The degradation path, in the adapter's shape. FORM: with no
+          JavaScript, or before the bundle has run, this submits a GET to
+          the real destination and the reader watches the video there.
+          LINK: same story, opening the destination in a new tab (the
+          content replacing the article mid-read is not what pressing it
+          should do). The runtime intercepts the CLICK — not the submit,
+          which cannot see modifier keys — and builds the frame in place;
+          modified activations pass through to the browser.
+
+          The visually hidden span is the control's name, and it names the
+          CONTENT ("Watch {title} on YouTube"). The runtime rewrites it to
+          "Load {title} on this page" only once the intercept is attached.
+        */
+      }
+      {
+        control.kind === "form" ? (
+          <form
+            class="blocks-embed__activate"
+            data-blocks-part="embed-activate"
+            action={control.action}
+            method="get"
+          >
+            {Object.entries(control.params).map(([name, value]) => (
+              <input type="hidden" name={name} value={value} />
+            ))}
+            <button class="blocks-embed__control" data-blocks-part="embed-control" type="submit">
+              <span class="blocks-embed__glyph" data-blocks-part="embed-glyph" aria-hidden="true">
+                {
+                  adapter.glyph === "play" ? (
+                    <svg class="blocks-embed__glyph--play" viewBox="0 0 24 24" focusable="false">
+                      <path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11.14-6.86a1 1 0 0 0 0-1.72L9.52 4.28A1 1 0 0 0 8 5.14Z" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path d="M14 3h7v7h-2V6.41l-8.29 8.3-1.42-1.42L17.59 5H14V3ZM5 5h6v2H7v10h10v-4h2v6H5V5Z" />
+                    </svg>
+                  )
+                }
+              </span>
+              <span class="blocks-embed__name blocks-visually-hidden">{openName}</span>
+            </button>
+          </form>
+        ) : (
+          <a
+            class="blocks-embed__activate blocks-embed__control"
+            data-blocks-part="embed-control"
+            href={control.href}
+            target="_blank"
+            rel="noopener"
+          >
+            <span class="blocks-embed__glyph" data-blocks-part="embed-glyph" aria-hidden="true">
+              {
+                adapter.glyph === "play" ? (
+                  <svg class="blocks-embed__glyph--play" viewBox="0 0 24 24" focusable="false">
+                    <path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11.14-6.86a1 1 0 0 0 0-1.72L9.52 4.28A1 1 0 0 0 8 5.14Z" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M14 3h7v7h-2V6.41l-8.29 8.3-1.42-1.42L17.59 5H14V3ZM5 5h6v2H7v10h10v-4h2v6H5V5Z" />
+                  </svg>
+                )
+              }
+            </span>
+            <span class="blocks-embed__name blocks-visually-hidden">{openName}</span>
+            {
+              /*
+                Un-enhanced, this control opens a new tab (target=_blank),
+                and a link that opens a new tab must say so — the same
+                contract the escape link below honours with the same
+                string. OUTSIDE .blocks-embed__name, so the runtime's
+                rename to "Load {title} on this page" leaves it alone; the
+                stylesheet hides it under [data-blocks-ready], because the
+                enhanced control builds the frame in place and no longer
+                opens anything. The form variant carries no such suffix:
+                its GET submits in the same tab.
+              */
+            }
+            <span class="blocks-embed__newtab blocks-visually-hidden"> {newTab}</span>
+          </a>
+        )
+      }
+    </div>
+
+    {
+      /*
+        Present in every state, and in the markup rather than built by the
+        script. Before activation it is the alternative to the embed; after
+        activation it is the way out, and the runtime prepends its close
+        control here — first in the row, the nearest thing to the frame in
+        both reading order and tab order. The disclosure is deliberately
+        quiet rather than a warning box: a standing fact about where the
+        thing comes from and whose keyboard model applies inside it, not an
+        alert.
+      */
+    }
+    <p class="blocks-embed__aside" data-blocks-part="embed-aside">
+      <span class="blocks-embed__note" data-blocks-part="embed-note">{note}</span>
+      <a
+        class="blocks-embed__escape"
+        data-blocks-part="embed-escape"
+        href={derived.linkHref}
+        target="_blank"
+        rel="noopener">{escapeLabel}<span class="blocks-visually-hidden"> {newTab}</span></a
+      >
+    </p>
+
+    {
+      /*
+        The swap's announcement channel (WCAG 4.1.3), served empty so the
+        live region exists before anything needs announcing. Polite:
+        "loaded"/"closed" confirm a state the reader just changed and can
+        wait for a gap — focus is already on the close control saying where
+        they are.
+      */
+    }
+    <p
+      class="blocks-embed__status blocks-visually-hidden"
+      data-blocks-part="embed-status"
+      role="status"
+    >
+    </p>
+
+    {
+      caption && (
+        <figcaption class="blocks-embed__caption" data-blocks-part="embed-caption">
+          {caption}
+        </figcaption>
+      )
+    }
+  </figure>
+</blocks-embed>
+
+<script>
+  /* Astro hoists and bundles this once per page however many embeds
+     render, and not at all on a page that renders none. Bare import: the
+     module's entire point at this call site is the customElements.define
+     side effect, which is why it must be listed in @blocks-md/core's
+     `sideEffects` (DECISIONS.md entry 9) — an optimizing bundler would
+     otherwise drop it and every embed would ship served-only with no error
+     anywhere. */
+  import "@blocks-md/core/behaviors/embed";
+</script>

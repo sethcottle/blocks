@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "figure",
+  "type": "registry:component",
+  "title": "Figure",
+  "description": "A single content image at one of three widths (column / wide / bleed) with optional caption, light/dark <picture> variants, responsive srcset/sizes, crop presets, frame styles, and a long-description disclosure wired to the image with aria-describedby. Layout shift and alt failures are structurally impossible: intrinsic width/height are required (zero fails the build), alt is required or explicitly decorative, and every contradictory combination — decorative with alt, caption, zoom, or a long description — refuses to build with a corrective message. srcset width descriptors without sizes fail the build (the browser would download the 100vw candidate for a column figure). Width tiers measure in cqi against a consumer-marked container (class blocks-media-container), never 100vw, so a bleed cannot scroll the page sideways; tiers, gutter, and a bleed cap are --blocks-figure-* knobs. Zero JavaScript — the served figure is the component; the zoom prop only stamps data-zoom for the separately-installed lightbox component. Includes a hand-written-markup guard (assertFigureMarkup) for component-free markdown pipelines.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/figure/Figure.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/figure/Figure.astro"
+    },
+    {
+      "path": "registry/src/astro/figure/figure.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/figure/figure.css"
+    },
+    {
+      "path": "registry/src/astro/figure/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/figure/guards.ts"
+    }
+  ],
+  "docs": "Figure has no behavior module — the @blocks-md/core dependency is for its stylesheets: import \"@blocks-md/core/styles/blocks.css\" once site-wide to establish the tokens/base/components layer order. For size=\"wide\"/\"bleed\", mark the layout element whose content box is the page's widest scrollbar-free measure with class=\"blocks-media-container\" and keep breakout figures at the top level of the flow; without the mark the tiers correctly degrade to column width. width/height are the file's real intrinsic pixels (build-guarded); alt is required unless decorative, and decorative contradicts alt/caption/zoom/long-description (each a build error). zoom pairs with the @blocks/lightbox component (install separately, render <Lightbox /> once per page); srcDark rides prefers-color-scheme and should be avoided on sites that pin a theme against the OS. If authors hand-write figure HTML in plain markdown, call assertFigureMarkup(body, file) from guards.ts in your content loader. Full anatomy, knobs, and anti-patterns in docs/components/figure.md."
+}

@@ -1,0 +1,433 @@
+---
+name: carousel
+title: Carousel
+description: An image set shown one at a time, chosen from a thumbnail strip, a dot row, or ridden directly as a filmstrip — tablist semantics with manual activation, no autoplay ever, and a no-JS state that is a plain figure list.
+category: media
+a11y_summary: The picker is a real tablist with manual activation (arrowing moves focus without swapping the image), step buttons use aria-disabled so focus is never dropped at the ends, announcements go through one debounced polite live region, and the served document is a complete vertical figure list.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add @blocks/carousel
+```
+
+Manual: copy `registry/src/astro/carousel/` (`Carousel.astro`,
+`carousel.css`, `guards.ts`) into `src/components/blocks/carousel/` and
+install the behavior package the skin imports:
+
+```bash
+pnpm add @blocks-md/core
+```
+
+Load the kit's entry stylesheet once per site (it fixes the cascade-layer
+order the component sheet relies on):
+
+```css
+@import "@blocks-md/core/styles/blocks.css";
+```
+
+## Usage
+
+**It never advances on its own.** There is no timer, no autoplay option, and
+no wheel hijack, in any variant — kit-wide policy (WCAG 2.2.2). The reader
+moves it or it does not move.
+
+Astro/MDX — the default thumbnail-strip layout:
+
+```mdx
+import Carousel from "../components/blocks/carousel/Carousel.astro";
+
+<Carousel
+  label="Screens from the onboarding flow"
+  slides={[
+    {
+      src: "/img/onboarding-1.png",
+      alt: "The welcome screen: one sentence and a single continue button.",
+      width: 1600,
+      height: 1000,
+      caption: "Step 1 — nothing to configure yet.",
+      label: "Welcome",
+      thumb: "/img/onboarding-1-thumb.png",
+      thumbWidth: 320,
+      thumbHeight: 200,
+    },
+    {
+      src: "/img/onboarding-2.png",
+      alt: "The workspace picker with three suggested templates.",
+      width: 1600,
+      height: 1000,
+      caption: "Step 2 — templates instead of a blank page.",
+      label: "Templates",
+      thumb: "/img/onboarding-2-thumb.png",
+      thumbWidth: 320,
+      thumbHeight: 200,
+    },
+  ]}
+/>
+```
+
+Dots (small sets; each dot is still a fully named tab), starting on the
+second image:
+
+```mdx
+<Carousel variant="dots" start={2} label="The three empty states" slides={[…]} />
+```
+
+Filmstrip (no stage — the figures themselves ride a focusable native
+scroller, gear-shelf mechanics):
+
+```mdx
+<Carousel variant="filmstrip" aspect="1" label="Workbench photos" slides={[…]} />
+```
+
+Hand-written HTML for component-free markdown pages (thumbnails variant,
+abbreviated to two slides; the page template must also import the runtime
+once — `<script>import "@blocks-md/core/behaviors/carousel";</script>`):
+
+```html
+<blocks-carousel class="blocks-carousel" role="group" aria-labelledby="c1-label"
+  variant="thumbnails" style="--blocks-carousel-aspect: 3 / 2;">
+  <span class="blocks-visually-hidden" id="c1-label">Screens from the onboarding flow</span>
+
+  <div class="blocks-carousel__frame">
+    <div class="blocks-carousel__stage">
+      <figure class="blocks-carousel__slide" id="c1-slide-1">
+        <img class="blocks-carousel__media" src="/img/a.png"
+          alt="Describe this image." width="1600" height="1000" loading="lazy" />
+        <figcaption class="blocks-carousel__caption">First caption.</figcaption>
+      </figure>
+      <figure class="blocks-carousel__slide" id="c1-slide-2">
+        <img class="blocks-carousel__media" src="/img/b.png"
+          alt="Describe this image." width="1600" height="1000" loading="lazy" />
+      </figure>
+    </div>
+  </div>
+
+  <div class="blocks-carousel__controls" hidden>
+    <div class="blocks-carousel__head">
+      <p class="blocks-carousel__count blocks-tabular" aria-hidden="true">1 / 2</p>
+      <div class="blocks-carousel__nav">
+        <button class="blocks-carousel__step" type="button" aria-disabled="true" data-step="-1">
+          <svg class="blocks-carousel__caret blocks-carousel__caret--back" viewBox="0 0 16 16"
+            fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true"><polyline points="6 3, 11 8, 6 13" /></svg>
+          <span class="blocks-visually-hidden">Previous image</span>
+        </button>
+        <button class="blocks-carousel__step" type="button" aria-disabled="false" data-step="1">
+          <svg class="blocks-carousel__caret" viewBox="0 0 16 16" fill="none"
+            stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true"><polyline points="6 3, 11 8, 6 13" /></svg>
+          <span class="blocks-visually-hidden">Next image</span>
+        </button>
+      </div>
+    </div>
+    <div class="blocks-carousel__strip">
+      <span class="blocks-visually-hidden" id="c1-strip-label">Choose an image</span>
+      <div class="blocks-carousel__viewport">
+        <div class="blocks-carousel__track" role="tablist" aria-labelledby="c1-strip-label">
+          <button class="blocks-carousel__thumb" type="button" role="tab" id="c1-tab-1"
+            aria-selected="true" aria-controls="c1-slide-1" tabindex="0">
+            <img class="blocks-carousel__thumb-media" src="/img/a-thumb.png" alt=""
+              role="presentation" width="320" height="200" loading="lazy" />
+            <span class="blocks-visually-hidden">First image's name</span>
+          </button>
+          <button class="blocks-carousel__thumb" type="button" role="tab" id="c1-tab-2"
+            aria-selected="false" aria-controls="c1-slide-2" tabindex="-1">
+            <img class="blocks-carousel__thumb-media" src="/img/b-thumb.png" alt=""
+              role="presentation" width="320" height="200" loading="lazy" />
+            <span class="blocks-visually-hidden">Second image's name</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="blocks-visually-hidden blocks-carousel__status" aria-live="polite"></p>
+</blocks-carousel>
+```
+
+No JavaScript, script blocked, script still in flight, print: the reader
+gets the served document — every image, in order, as a plain vertical figure
+list with its captions. Nothing about it is degraded. The controls render
+with the `hidden` attribute (out of layout and the accessibility tree — a
+picker that picks nothing must not be offered), `role="tabpanel"` is
+deliberately absent from served HTML (an orphan tab panel announces "tab
+panel" beside tabs that do not exist), and both are added only when the
+runtime attaches and sets `data-blocks-ready` — the only attribute the
+stylesheet rearranges under.
+
+## Props
+
+`<Carousel>`:
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `slides` | `CarouselSlide[]` | — (required) | The set, in order. At least two — one image is a figure, not a set (build-guarded). |
+| `label` | `string` | — (required) | The set's accessible name ("Screens from the onboarding flow"). Rendered as visually hidden document text. Blank fails the build. |
+| `variant` | `"thumbnails" \| "dots" \| "filmstrip"` | `"thumbnails"` | The layout. Every variant keeps the full accessible-name graph; an unrecognized value fails the build. |
+| `start` | `number` | `1` | Which image shows first, counting from 1. Outside `1..slides.length` fails the build. Ignored by the filmstrip. |
+| `aspect` | `string` | `"3 / 2"` | The miniatures' uniform shape (thumbnail strip and filmstrip figures): `"4 / 3"`, `"16 / 9"`, `"1"`. Parsed and re-emitted, never passed through (injection guard). |
+| `priority` | `boolean` | `false` | Loads the starting slide eagerly at high priority. Correct for at most one image per page. |
+| `strings` | `Partial<CarouselStrings>` | English | Overrides for every human-readable string. See below. |
+| `class` | `string` | `undefined` | Extra classes for the `<blocks-carousel>` root. |
+
+`CarouselSlide`:
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `src` | `string` | — (required) | The large image. |
+| `alt` | `string` | — (required) | **No decorative escape**; blank fails the build. Spoken when the slide is chosen (if it has no caption) and read when focus lands on the slide. |
+| `width` / `height` | `number` | — (required) | Intrinsic pixel dimensions of `src`. Zero or missing fails the build. |
+| `caption` | `string` | `undefined` | Shown under the large image; preferred over `alt` in the live-region announcement. Present-but-blank fails the build. |
+| `label` | `string` | `caption`, then `alt` | The slide's short name in the picker — a picker reads better as "Dashboard" than as the description of the dashboard. Present-but-blank fails the build (a blank would name a tab with nothing). |
+| `thumb` | `string` | `src` | A smaller file for the strip. Strongly recommended: without it every thumbnail is a full-size download. |
+| `thumbWidth` / `thumbHeight` | `number` | — | Required whenever `thumb` is set (build-guarded): a wrong thumbnail box moves every thumbnail after it. |
+
+Strings surface (`CarouselStrings` — every entry overridable via the
+`strings` prop, the `strings` JSON attribute, or the element property; flat
+`{placeholder}` templates so grammar survives translation, never
+concatenation):
+
+| Key | English default | Notes |
+| --- | --- | --- |
+| `status` | `Image {index} of {total}. {description}` | The debounced polite announcement. `{description}` is the chosen slide's caption → alt, read from the document at speak time so live machine translation reaches it. |
+| `count` | `{index} / {total}` | The visible, aria-hidden position readout. |
+| `roleDescription` | `carousel` | Applied as `aria-roledescription` at enhance time only (before that there is no carousel to describe). |
+| `chooseImage` | `Choose an image` | The tablist's name (served hidden text; runtime fallback for hand-written markup). |
+| `previousImage` / `nextImage` | `Previous image` / `Next image` | Step-button names — served hidden real text inside each button. |
+| `dotName` | `Image {index} of {total}: {label}` | A dot's name. Position **and** the slide's own name: a dot shows nothing of its image, and a bare position would break the name graph. |
+| `filmstripHint` | `Horizontally scrollable. While the strip is focused, the arrow keys scroll it; Home and End jump to its ends.` | The filmstrip's operating hint — hidden document text referenced by `aria-describedby`, applied and removed in lockstep with the conditional tab stop. |
+
+## Anatomy
+
+Served (complete without JavaScript; ✚-marked parts are revealed or created
+only after enhancement). The controls subtree differs per variant; the stage
+does not:
+
+```text
+blocks-carousel[variant][role=group][aria-labelledby]   data-blocks-part="carousel"
+├── span.blocks-visually-hidden (the set's name)
+├── span.blocks-carousel__hint (filmstrip only; hidden hint text)
+├── div.blocks-carousel__frame                          data-blocks-part="carousel-frame"
+│   └── div.blocks-carousel__stage                      data-blocks-part="carousel-stage"
+│       └── figure.blocks-carousel__slide ×N            data-blocks-part="carousel-slide"
+│           ├── img.blocks-carousel__media              data-blocks-part="carousel-media"
+│           └── figcaption.blocks-carousel__caption     data-blocks-part="carousel-caption"
+├── ✚ div.blocks-carousel__controls (served [hidden])   data-blocks-part="carousel-controls"
+│   ├── div.blocks-carousel__head                       data-blocks-part="carousel-head"
+│   │   ├── p.blocks-carousel__count (aria-hidden; not in filmstrip)  data-blocks-part="carousel-count"
+│   │   └── div.blocks-carousel__nav                    data-blocks-part="carousel-nav"
+│   │       └── button.blocks-carousel__step ×2         data-blocks-part="carousel-step"
+│   │           ├── svg.blocks-carousel__caret (aria-hidden)
+│   │           └── span.blocks-visually-hidden (name; picker variants only)
+│   └── div.blocks-carousel__strip (picker variants)    data-blocks-part="carousel-strip"
+│       ├── span.blocks-visually-hidden (tablist name)
+│       ├── div.blocks-carousel__viewport (thumbnails)  data-blocks-part="carousel-viewport"
+│       └── div.blocks-carousel__track[role=tablist]    data-blocks-part="carousel-track"
+│           ├── button.blocks-carousel__thumb[role=tab] data-blocks-part="carousel-thumb"
+│           │   ├── img.blocks-carousel__thumb-media (alt="" presentation)
+│           │   └── span.blocks-visually-hidden (the slide's name)
+│           └── button.blocks-carousel__dot[role=tab]   data-blocks-part="carousel-dot"
+│               └── span.blocks-visually-hidden ("Image 3 of 9: …")
+└── p.blocks-carousel__status[aria-live=polite] (picker variants)  data-blocks-part="carousel-status"
+```
+
+At enhance time the runtime adds, and at disconnect fully removes:
+`aria-roledescription` on the root; `role="tabpanel"`, `aria-labelledby`,
+a roving `tabindex`, and `hidden="until-found"` on the slides (picker
+variants); `role="group"`, the set's name, the hint reference, and a
+conditional `tabindex="0"` on the stage (filmstrip). `disconnectedCallback`
+is the full inverse, so a client-side router that moves the element passes
+it through served-complete and it re-enhances cleanly.
+
+## Theming
+
+Component-local knobs (set on `blocks-carousel` or any ancestor; the
+per-view and aspect knobs are also settable per instance):
+
+| Token | Default | Description |
+| --- | --- | --- |
+| `--blocks-carousel-margin-block` | `var(--blocks-space-8)` | Block margin around the component; collapses with consumer flow margins. Set `0` if your flow system owns spacing. |
+| `--blocks-carousel-per-view` | `3.35` → `8.4` across breakpoints (`1.35` → `4.4` filmstrip) | How many items fit across the strip. **Fractional on purpose** — the peeking next item is the layout's own "there is more" signal. Keep it low enough that thumbnails stay ≥ 36px tall. |
+| `--blocks-carousel-gap` | `var(--blocks-space-2)` (`--blocks-space-4` filmstrip) | Gap between strip items. |
+| `--blocks-carousel-bleed` | `var(--blocks-space-2)` | Focus-ring room at the scrollport edges (opened, then taken back with a negative margin). |
+| `--blocks-carousel-fade` | `var(--blocks-space-6)` (`--blocks-space-8` filmstrip) | Edge-fade width, and — via `scroll-padding-inline` — the distance a focused item is kept clear of a fade. One number, two mechanisms. |
+| `--blocks-carousel-aspect` | set inline from the `aspect` prop | The miniatures' shape. Prefer the prop (it validates); the token is the hand-written-markup hook. |
+| `--blocks-carousel-radius` | `var(--blocks-radius-3)` | Stage image corner rounding. |
+
+Every themeable element carries a `data-blocks-part` attribute (see
+Anatomy). Style by part, not by class:
+
+```css
+[data-blocks-part="carousel-thumb"] {
+  border-radius: 0;
+}
+
+[data-blocks-part="carousel"] {
+  --blocks-carousel-per-view: 5.5;
+}
+```
+
+Global tokens consumed, with measured ratios (WCAG 2.x relative luminance,
+restated at each consumption site in `carousel.css`): `--blocks-ink-dim`
+(captions and step glyphs, 7.13:1 light · 7.69:1 dark on ground; hover lifts
+to `--blocks-ink` 15.95:1/15.30:1 on raised), `--blocks-ink-faint` (count
+5.10:1/5.19:1 AA at meta size; dot rings — ≥ 3:1 non-text), `--blocks-accent`
+(selected thumb border and dot fill, 8.08:1/8.19:1 — ≥ 3:1 non-text with
+room), `--blocks-bg-ground` (edge fades, decorative), `--blocks-bg-raised`,
+`--blocks-rule`/`-strong` (furniture), plus spacing/type/radius/
+motion-composite tokens. Disabled steps composite to ≈1.74:1/≈1.88:1 —
+inactive-control exemption, recorded not estimated.
+
+## Accessibility
+
+**Semantics.** Served: a named `role="group"` (name is hidden document
+text — it survives machine translation) holding a plain figure list.
+Enhanced picker variants: the strip is a real `role="tablist"` of
+`role="tab"` buttons with `aria-selected` and a roving tabindex; slides
+become `role="tabpanel"`, each named by its tab; the root gains
+`aria-roledescription="carousel"` — at enhance time only, because until then
+there is no carousel to describe. Thumbnail images are `alt=""
+role="presentation"`: the button's hidden-text name already says what the
+miniature shows. Dots carry position **and** name ("Image 3 of 9: The empty
+state") — every variant keeps the full accessible-name graph. Enhanced
+filmstrip: the figure list itself becomes a labelled `role="group"` scroller
+with an `aria-describedby` operating hint and a **conditional** tab stop
+(none when the set fits — and never demoted while it holds focus).
+
+**Manual activation, and why it must stay.** Arrow keys in the tablist move
+focus without selecting; Enter/Space (the button's native click) chooses.
+Automatic activation would swap the image, the caption, and the announcement
+on every arrow press as the reader passes thumbnails on the way to the one
+they want — live-region spam removed at the source rather than throttled
+afterwards. This is the mirror of `<blocks-tabs>`' automatic activation
+(nothing announces there); do not "fix" either to match the other. Arrows do
+not wrap: the set is ordered, so "nothing before the first image" is
+information, and Home/End cover the long jump.
+
+**`aria-disabled`, not `disabled`, on the picker step buttons**: pressing
+next repeatedly to the end of the set would otherwise disable the button
+that has focus, and a disabled element cannot hold focus — focus would fall
+to the document body while the reader was still working. The button stays
+focusable and refuses the press. (The filmstrip's steps are the deliberate
+opposite — `aria-hidden`, `tabindex="-1"`, really `disabled` — they only
+scroll, so they stay out of AT and the tab order entirely.)
+
+**One debounced polite live region** (150 ms): stepping through four images
+queues one announcement ("Image 4 of 9. The settings screen."), not four.
+The description is read from the document (caption → alt) at speak time, so
+in-browser machine translation reaches announcements. The count readout is
+`aria-hidden` — the tab already announces its position, and saying it twice
+helps nobody.
+
+**Keyboard:**
+
+| Where | Key | Behavior |
+| --- | --- | --- |
+| Tablist (thumbnails/dots) | `←` / `→` | Move focus along the strip **without selecting** (direction-aware in RTL). No wrap. |
+| Tablist | `Home` / `End` | Focus first / last thumbnail (without selecting). |
+| Tablist | `Enter` / `Space` | Choose the focused thumbnail (native button click). |
+| Step buttons | `Enter` / `Space` | Previous / next image; at the ends the button refuses and keeps focus. |
+| Stage (focused slide) | `←` / `→` | Previous / next image — the stage-level navigation the source lacked. Focus follows onto the new slide. |
+| Shown slide | `Tab` / `Shift+Tab` | The shown slide is a tab stop (roving panel tabindex — hidden slides never are): Tab reaches it forward from the content above the carousel; from the picker it is `Shift+Tab` back through the two step buttons, because the stage precedes the controls in DOM order. The stop exists so the stage arrow keys have a slide to land on and so carried focus has a target. |
+| Filmstrip (focused strip) | `←` / `→` | Native scrolling (the tab stop exists so a strip of non-focusable figures is keyboard-reachable at all — WCAG 2.1.1). |
+| Filmstrip | `Home` / `End` | Jump to the ends (script — they are block-axis keys the browser would hand to the page). Left alone when the strip cannot scroll. |
+| Everywhere | `↑` / `↓` | Deliberately untouched — the page keeps scrolling from inside the component. |
+
+**Touch.** On the stage a horizontal swipe (touch/pen; 48px, and it must
+dominate the vertical axis) steps the set. `touch-action: pan-y pinch-zoom`
+keeps vertical page panning and pinch zoom native, and the runtime never
+calls `preventDefault` on a pointer event — a vertical swipe over the
+carousel scrolls the page, always. The strip and filmstrip scroll natively;
+`overscroll-behavior-inline: contain` keeps a sideways fling from becoming
+the browser's back gesture. **No wheel listener exists, and none may be
+added** — a strip that captures the wheel is a page the reader cannot
+scroll past.
+
+**Find-in-page.** Hidden slides are `hidden="until-found"`, so a search can
+match caption text in a slide that is put away; `beforematch` routes the
+reveal through the selection machinery (tabs, count, previous slide all
+follow) without moving focus — the reader is mid-search. Engines without
+until-found degrade to boolean hidden and lose only the search reach.
+
+**Motion.** All transitions compose from tokens the kit zeroes centrally
+under reduced motion; the runtime reads `prefers-reduced-motion` **live** at
+every smooth scroll and drops to `auto`. The initial strip positioning is
+never smooth — a strip that scrolls itself on page load is the
+auto-advancing carousel this component exists not to be. Caret rotations are
+exempt from `--blocks-motion-scale`: the angle is what the control means.
+
+**Focus safety.** Hiding the shown slide while it holds focus carries focus
+to the new slide (never dropped to `<body>`); the strip's inline focus
+reveal compensates Chromium's sliver-visibility behavior and parks focused
+items clear of the edge fades (`scroll-padding-inline`, one shared number);
+fades are painted over content, never masks, so a focus ring is never
+erased; the filmstrip's tab stop is never removed under focus (demotion
+defers to blur).
+
+**Build guards** (errors, not warnings — each names the component, the
+offending value, and the fix): blank `label`; fewer than two slides; `start`
+outside the set; blank/missing `alt` (no decorative escape); missing or
+zero `width`/`height`; a supplied slide `label` or `caption` that is blank
+(an interpolation that came up empty would otherwise flow into a tab's or
+dot's hidden-text name — an unnamed control); a `thumb` without its own
+intrinsic dimensions (or thumb dimensions without a thumb); an unrecognized
+`variant`; a malformed `aspect` (also the injection guard — the value lands
+in a style attribute).
+
+**Runtime bail-outs**: a missing stage, controls, tablist, or live region, a
+tab/slide count mismatch, fewer than two slides, an unnamed root, or an
+unknown variant each make the runtime refuse to enhance, leaving the served
+figure list — complete and correct — rather than a half-wired picker.
+
+**Support matrix** (do not claim support until a human has verified the
+named pairing — see AGENTS.md):
+
+| AT / Browser | Status |
+| --- | --- |
+| NVDA / Firefox | not yet verified |
+| JAWS / Chrome | not yet verified |
+| VoiceOver / Safari | not yet verified |
+| TalkBack / Chrome (Android) | not yet verified |
+
+## Anti-patterns
+
+- **Do not add autoplay, a timer, or a "resume" control — there is no
+  option for it, and none may be added.** Auto-advancing content is a WCAG
+  2.2.2 obligation the moment it exists, and it moves the thing a reader is
+  looking at while they are looking at it. This is kit policy, not a
+  default.
+- **Do not add a wheel listener to the strip or the filmstrip.** A scroller
+  that captures the wheel to move itself sideways is a page the reader
+  cannot scroll past. Trackpads, shift+wheel, and touch already work —
+  natively.
+- **Do not convert the tablist to automatic activation** ("select on
+  arrow"): every arrow press would swap the image and fire the live region
+  while the reader is merely looking along the strip. Manual activation is
+  the announcement discipline, not a styling choice.
+- **Do not swap the step buttons' `aria-disabled` for `disabled`.** At the
+  end of the set the disabled attribute would kill the focused button and
+  drop the reader to the document body. The refusal is the feature.
+- **Do not replace the hidden-text names with `aria-label`s.** Real text
+  survives machine translation and composes into accessible names; the kit
+  serves every name as document text (conventions §5).
+- **Do not give dots position-only names** ("slide 3") by overriding
+  `dotName` down to the index. A dot shows nothing of its image; without the
+  slide's name the picker is a row of numbered mystery buttons — the name
+  graph is the variant's admission ticket.
+- **Do not set `display` on `.blocks-carousel__slide` or
+  `.blocks-carousel__controls` in your own (unlayered) CSS.** Slides are
+  hidden by the `hidden` attribute (restated at class specificity inside
+  the kit's layer, including the until-found `content-visibility` mirror),
+  and an unlayered `display` rule defeats it — every slide shows forever,
+  or a dead picker appears before the script attaches.
+- **Do not raise `--blocks-carousel-per-view` until thumbnails fall under
+  36px.** The thumbs are the primary controls; the kit's default ramp keeps
+  them comfortably above the target-size floor at every breakpoint.
+- **Do not set `priority` on more than one carousel per page**, and do not
+  omit `thumb` files on long sets — the strip would lazily fetch full-size
+  images at 80px wide.
+- **Do not bolt a heading into the `label`** ("Figure 3: Screens…"). The
+  label names the group; if the set needs a heading, write one in the
+  document above it, where every reader gets it.

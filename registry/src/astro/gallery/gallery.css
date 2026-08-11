@@ -1,0 +1,326 @@
+/*
+  blocks — gallery: a row or grid of images as one figure.
+
+  A grid, and the track list is the only thing that varies. Symmetric
+  shapes come from the count classes, asymmetric ones from the ratio prop
+  writing the same track list into --blocks-gallery-cols, quilts from
+  composing the two with member spans. There is no fourth mechanism — and
+  no preset may create one that reorders: the grid places children in
+  source order, so the visual order and the reading order AT walks are the
+  same order, always.
+
+  minmax(0, Nfr) rather than Nfr throughout. An fr track has an automatic
+  minimum, so a single image wider than its share blows the track out and
+  the whole grid stops matching its declared ratio. The explicit zero
+  minimum is what makes 2:1 actually mean 2:1.
+
+  STATIC BY DESIGN: no behavior, no [data-blocks-ready], nothing hidden —
+  the served grid is the component (conventions §1 satisfied by having
+  nothing to gate) — and NOTHING HERE ANIMATES, so there is no motion to
+  reduce. The width tiers share the figure's container contract; see
+  figure.css's header for the two-sided contract and the cqi-not-vw
+  reasoning. Tokens only; load-bearing colours carry system fallbacks;
+  ratios measured with the WCAG 2.x relative-luminance formula.
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE CONTAINER — consumer-applied; declared here AND in figure.css,
+     verbatim, because the two components install independently and each
+     must be complete alone (the duplicate is idempotent). See figure.css
+     for the full rationale.
+     ======================================================================== */
+
+  .blocks-media-container {
+    container: blocks-media / inline-size;
+  }
+
+  /* ========================================================================
+     THE GRID
+     ======================================================================== */
+
+  .blocks-gallery {
+    display: grid;
+    gap: var(--blocks-gallery-gap, var(--blocks-space-4, 1rem));
+    grid-template-columns: var(--blocks-gallery-cols, minmax(0, 1fr) minmax(0, 1fr));
+    margin-inline: 0;
+    margin-block: var(--blocks-gallery-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /* The same automatic minimum, one level down: a grid ITEM also refuses
+     to shrink below its content by default. */
+  .blocks-gallery > * {
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  /* Member figures zero their own block knob inside a gallery — the grid
+     gap owns the spacing here. (0,2,0), so it beats .blocks-figure's own
+     (0,1,0) margin rule by specificity rather than by which stylesheet
+     the bundler emitted last. */
+  .blocks-gallery > .blocks-figure {
+    margin: 0;
+  }
+
+  /* --- symmetric --------------------------------------------------------- */
+
+  /* 2×2 is not a separate shape: it is .blocks-gallery--2 with four
+     children, and the grid wraps them. A class for it would be a second
+     name for a layout that already exists. */
+  .blocks-gallery--2 {
+    --blocks-gallery-cols: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .blocks-gallery--3 {
+    --blocks-gallery-cols: repeat(3, minmax(0, 1fr));
+  }
+
+  .blocks-gallery--4 {
+    --blocks-gallery-cols: repeat(4, minmax(0, 1fr));
+  }
+
+  /* --- spans ------------------------------------------------------------- */
+
+  /*
+    The half tracks cannot express: an item covering more than one track
+    of a grid whose other rows are even. A hero across the top of a 3-up,
+    a wide opener above four thumbs — and, composed with `ratio`, the
+    quilt/mosaic shapes. Scoped to a gallery child rather than being a
+    free-floating class, so it cannot mean anything anywhere else.
+  */
+  .blocks-gallery > .blocks-span-2 {
+    grid-column: span 2;
+  }
+
+  .blocks-gallery > .blocks-span-3 {
+    grid-column: span 3;
+  }
+
+  .blocks-gallery > .blocks-span-4 {
+    grid-column: span 4;
+  }
+
+  /* A span wider than the grid it is in does not clamp on its own: it
+     invents implicit tracks and quietly breaks every other row. Clamping
+     here is the source system's guarantee, kept: moving a figure between
+     a 4-up and a 2-up cannot break rows. These rules key off the count
+     classes, which the skin emits for EVERY grid — ratio grids included
+     (their track count wears the same class; the inline-style track list
+     beats the class's own, so only the clamps and narrow steps bite) —
+     so no grid shape exists that a span can escape. */
+  .blocks-gallery--2 > :is(.blocks-span-3, .blocks-span-4) {
+    grid-column: span 2;
+  }
+
+  .blocks-gallery--3 > .blocks-span-4 {
+    grid-column: span 3;
+  }
+
+  /* --- group caption ------------------------------------------------------ */
+
+  /* A caption describes the group, so it sits under all of it rather than
+     sized into the first column. Type pair measured: --blocks-ink-dim on
+     --blocks-bg-ground — light #55555d on #fbfbfa 7.13:1 · dark #a1a1a6
+     on #0a0a0b 7.69:1, AAA at this small size in both themes. */
+  .blocks-gallery__caption {
+    grid-column: 1 / -1;
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
+  /* --- optional uniform crop ---------------------------------------------- */
+
+  /*
+    Off by default, and that default is the honest one: an image is shown
+    at the shape it was made in, and a row with a ragged bottom edge is
+    the price of not cutting anything off. When a row genuinely is a set
+    of thumbnails of one kind of thing, --blocks-gallery-aspect makes them
+    agree — set on the GROUP so a row can never be half cropped, and it
+    does not weaken the no-shift guarantee: a declared aspect-ratio
+    reserves the box exactly as the width/height attributes do, at a
+    different shape.
+
+    The fallback chain falls through to the member figure's own
+    --blocks-figure-aspect, and it lives HERE — at the consumption site on
+    the img — never as a declaration on .blocks-gallery: a var() is
+    substituted at the element that declares it, and the gallery element
+    cannot see a custom property set on its descendant figures, so a
+    gallery-level chain would bake in `auto` and silently erase every
+    member crop (the same substitute-where-declared trap tokens.css
+    documents for the accent scope). At the img, both properties arrive by
+    inheritance from their own levels: group crop wins when present, else
+    the member's, else auto. This (0,1,1) rule beats the figure's (0,1,0)
+    media rule, which is what makes "a row can never be half cropped"
+    true. At full-auto the object-fit has nothing to do, so one pair of
+    declarations serves every state. Descendant selector on the element,
+    deliberately: it reaches hand-written members without the class, and
+    reaches through the lightbox's trigger button.
+  */
+  .blocks-gallery img {
+    aspect-ratio: var(--blocks-gallery-aspect, var(--blocks-figure-aspect, auto));
+    object-fit: cover;
+  }
+
+  /* Named crops, for hand-written markup where a prop is not available. */
+  .blocks-gallery.crop-1x1 {
+    --blocks-gallery-aspect: 1;
+  }
+
+  .blocks-gallery.crop-4x3 {
+    --blocks-gallery-aspect: 4 / 3;
+  }
+
+  .blocks-gallery.crop-3x2 {
+    --blocks-gallery-aspect: 3 / 2;
+  }
+
+  .blocks-gallery.crop-16x9 {
+    --blocks-gallery-aspect: 16 / 9;
+  }
+
+  /* ========================================================================
+     WIDTH — the figure's tiers, restated for the gallery's own classes
+     (the two components install independently). Same knobs, same
+     container, same correct failure when the contract is not met. The
+     private gutter property mirrors figure.css.
+     ======================================================================== */
+
+  .blocks-gallery.is-bleed {
+    --_gallery-gutter: var(
+      --blocks-figure-gutter,
+      var(--blocks-gutter, clamp(1.25rem, 5vw, 2.5rem))
+    );
+  }
+
+  @container blocks-media (min-width: 0px) {
+    /* Defaults to --blocks-width-wide, the break-out token, for the tier
+       -order reason recorded in figure.css. */
+    .blocks-gallery.is-wide {
+      inline-size: min(var(--blocks-figure-wide, var(--blocks-width-wide, 60rem)), 100cqi);
+      max-inline-size: none;
+    }
+
+    .blocks-gallery.is-bleed {
+      margin-inline-start: calc(-1 * var(--_gallery-gutter));
+      inline-size: min(
+        var(--blocks-figure-bleed-max, calc(100cqi + 2 * var(--_gallery-gutter))),
+        calc(100cqi + 2 * var(--_gallery-gutter))
+      );
+      max-inline-size: none;
+    }
+  }
+
+  /* Corners that meet the window's edge are neither corners nor edges. */
+  .blocks-gallery.is-bleed img {
+    border-radius: 0;
+  }
+
+  /* The group caption returns to the text's left edge — it belongs to the
+     prose, not to the bleed. */
+  .blocks-gallery.is-bleed .blocks-gallery__caption {
+    margin-inline-start: var(--_gallery-gutter);
+  }
+
+  /* ========================================================================
+     NARROW SCREENS
+
+     Two steps down, both about the smallest an image may get before it
+     stops being one: a 4-up at phone width is four thumbnails that
+     communicate nothing the alt text does not communicate better.
+
+     grid-template-columns rather than redefining --blocks-gallery-cols,
+     because the ratio prop writes that custom property as an INLINE style
+     and an inline style beats any stylesheet rule for the same property —
+     a different property at higher specificity is not in that contest at
+     all.
+     ======================================================================== */
+
+  @media (max-width: 46rem) /* bp */ {
+    .blocks-gallery--4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* A span wider than the grid now has does not clamp — it invents
+       implicit tracks and breaks the row. */
+    .blocks-gallery--4 > :is(.blocks-span-3, .blocks-span-4) {
+      grid-column: span 2;
+    }
+  }
+
+  @media (max-width: 34rem) /* bp */ {
+    .blocks-gallery {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .blocks-gallery > :is(.blocks-span-2, .blocks-span-3, .blocks-span-4) {
+      grid-column: auto;
+    }
+
+    /* One image per row means the crop is no longer holding a row
+       together, and the only thing it is still doing is cutting the
+       picture. Same (0,1,1) as the base crop rule; later in source, so
+       it wins — and being the property itself rather than the custom
+       property, it also beats the inline-style crop for the same reason
+       the narrow tracks do. */
+    .blocks-gallery img {
+      aspect-ratio: auto;
+    }
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1) — the gallery serves nothing
+     hidden; the restatement is the kit-wide belt against an author
+     display rule quietly defeating the attribute on anything placed
+     inside the grid.
+     ======================================================================== */
+
+  .blocks-gallery [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     Verified rather than patched: this component is layout. Its states
+     are carried by grid geometry (which forcing never touches), by the
+     images' own pixels (never repainted), and by caption text (repainted
+     to CanvasText with the contrast the user chose). No authored colour
+     here carries meaning, so there is nothing to restate — recorded so a
+     later pass reads the absence as verified, not forgotten.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-gallery__caption {
+      /* The one explicit statement: the caption is content, and its
+         colour must follow the forced palette even if a consumer themed
+         it with a non-forced mechanism. */
+      color: CanvasText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1) — the served arrangement is the printed one;
+     the two paper-specific facts mirror the figure's: breakouts have no
+     meaning on a fixed page, and a caption split from its group captions
+     nothing.
+     ======================================================================== */
+
+  @media print {
+    .blocks-gallery.is-wide,
+    .blocks-gallery.is-bleed {
+      inline-size: 100%;
+      margin-inline-start: 0;
+    }
+
+    .blocks-gallery.is-bleed .blocks-gallery__caption {
+      margin-inline-start: 0;
+    }
+
+    .blocks-gallery {
+      break-inside: avoid;
+    }
+  }
+}

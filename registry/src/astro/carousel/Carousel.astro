@@ -1,0 +1,479 @@
+---
+/*
+  blocks — carousel, Astro skin: a set of related images, one shown large,
+  chosen from a strip of thumbnails, a row of dots, or ridden directly as a
+  filmstrip.
+
+  IT NEVER ADVANCES ON ITS OWN — no timer, no wheel listener, in any
+  variant, behind any option. That is kit-wide policy (WCAG 2.2.2; see the
+  behaviour header in @blocks-md/core/behaviors/carousel.ts, where the full
+  argument lives). What belongs HERE is the served shape:
+
+  WITHOUT THE SCRIPT this is the whole component: every image, in order, as
+  a plain vertical figure list with its captions — the same document a run
+  of figures would be, and nothing about it is degraded. The controls render
+  with the `hidden` ATTRIBUTE, not a class: a picker that picks nothing must
+  be out of the layout AND out of the accessibility tree, with no stylesheet
+  involved. `role="tabpanel"` is deliberately NOT written here: an orphan
+  tab panel, with no tablist on the page because the picker is still hidden,
+  announces "tab panel" and leaves the reader looking for tabs that do not
+  exist. The runtime adds the role at the same moment it adds the thing the
+  role refers to, then sets data-blocks-ready — the only attribute the
+  stylesheet rearranges under (conventions §1).
+
+  NAMES ARE DOCUMENT TEXT (conventions §5): the set's name, the tablist's
+  name, each thumbnail's and dot's name, the step buttons' names, and the
+  filmstrip's operating hint are all visually hidden real text — they
+  survive machine translation and are visible to anything that reads the
+  document rather than the accessibility tree. The thumbnail images
+  themselves are alt="" role="presentation": the miniature is a picture of
+  an image the button already names, so describing it again would be the
+  same sentence twice in one control.
+
+  aria-disabled RATHER THAN disabled on the step buttons of the picker
+  variants, so pressing next to the end of the set never destroys the focus
+  of the reader who was pressing it (a disabled element cannot hold focus).
+  The filmstrip's step buttons are the opposite on purpose: aria-hidden,
+  tabindex="-1", and really disabled — they only scroll, a keyboard reader
+  reaches every image without them, and aria-hidden must not contain
+  anything tabbable.
+
+  All interactive logic lives in @blocks-md/core (behaviors/carousel.ts) so
+  accessibility fixes reach this skin as versioned npm updates (conventions
+  §7). This file is deliberately thin: served HTML + guards + one import.
+*/
+
+import type { CarouselStrings, CarouselVariant } from "@blocks-md/core/behaviors/carousel";
+import {
+  carouselCountText,
+  carouselDotName,
+  mergeCarouselStrings,
+} from "@blocks-md/core/behaviors/carousel";
+import type { CarouselSlideData } from "./guards";
+import {
+  assertSetSize,
+  assertSlideImage,
+  assertSlideName,
+  assertStartIndex,
+  assertText,
+  assertThumb,
+  assertVariant,
+  parseAspect,
+} from "./guards";
+
+import "./carousel.css";
+
+export type { CarouselSlideData as CarouselSlide };
+
+interface Props {
+  slides: CarouselSlideData[];
+  /**
+   * The accessible name of the whole set, e.g. "Screens from the onboarding
+   * flow". Required: an unnamed group announces "group" and nothing else.
+   * Blank fails the build.
+   */
+  label: string;
+  /**
+   * The layout: `thumbnails` (the default — a scrolling miniature strip),
+   * `dots` (the classic row, done as a real tablist), or `filmstrip` (no
+   * stage; the figures themselves ride a focusable native scroller).
+   * Every variant keeps the full accessible-name graph.
+   */
+  variant?: CarouselVariant;
+  /** Which image is shown first, counting from 1. Default 1. Ignored by the
+      filmstrip, which shows the set from its start. */
+  start?: number;
+  /** The miniatures' uniform shape — the thumbnail strip and the filmstrip
+      figures: `"4 / 3"`, `"16 / 9"`, `"1"`. Default `3 / 2`. Parsed and
+      re-emitted (never passed through) so the style attribute cannot become
+      an injection point. */
+  aspect?: string;
+  /**
+   * Loads the starting slide eagerly at high priority instead of lazily.
+   * Correct for at most one image on a page and wrong for every other one.
+   */
+  priority?: boolean;
+  /** Overrides for any string — announcements, control names, the
+      filmstrip hint (English defaults; the full surface is in
+      docs/components/carousel.md). */
+  strings?: Partial<CarouselStrings>;
+  class?: string;
+}
+
+const {
+  slides,
+  label,
+  variant = "thumbnails",
+  start = 1,
+  aspect = "3 / 2",
+  priority = false,
+  strings,
+  class: className,
+}: Props = Astro.props;
+
+assertText("Carousel", "label", label);
+assertVariant("Carousel", variant);
+assertSetSize("Carousel", label, slides.length);
+assertStartIndex("Carousel", start, slides.length);
+
+for (const slide of slides) {
+  assertSlideImage("Carousel", slide);
+  assertSlideName("Carousel", slide);
+  assertThumb("Carousel", slide);
+}
+
+const thumbAspect = parseAspect("Carousel", aspect);
+
+/* mergeCarouselStrings, not a spread: Partial<CarouselStrings> permits
+   explicit undefined values (the natural product of conditional object
+   building), and a spread would let `{ chooseImage: undefined }` clobber a
+   default and serve a nameless tablist. Same helper the runtime uses. */
+const text: CarouselStrings = mergeCarouselStrings(strings);
+
+const startIndex = start - 1;
+const total = slides.length;
+
+/* Unique per instance so two carousels on one page never collide on the
+   tab/panel wiring or the name spans. */
+const uid = `blocks-carousel-${Math.random().toString(36).slice(2, 8)}`;
+const labelId = `${uid}-label`;
+const stripLabelId = `${uid}-strip-label`;
+const hintId = `${uid}-hint`;
+const tabId = (index: number) => `${uid}-tab-${index + 1}`;
+const panelId = (index: number) => `${uid}-slide-${index + 1}`;
+
+/* The picker name for each slide: the short label first, because a picker
+   reads better as "Dashboard" than as the full description of the
+   dashboard; the alt is the guaranteed floor (build-guarded non-blank).
+   TRIM-TRUTHY fallthrough, not `??`: nullish coalescing passes a
+   present-but-blank string straight through, and a blank label would serve
+   an empty hidden-text span — an unnamed tab, or a dot named
+   "Image 3 of 9: ". assertSlideName refuses the blank at build time; this
+   fallthrough is the second seal, and it matches the runtime's own truthy
+   caption → alt fallback in announce(). */
+const slideName = (slide: CarouselSlideData): string =>
+  slide.label?.trim() || slide.caption?.trim() || slide.alt;
+
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+
+const isFilmstrip = variant === "filmstrip";
+---
+
+{
+  /*
+    A custom element, and for the same reason as <blocks-tabs>: the source
+    this was ported from initialised via a module-scope querySelectorAll,
+    which a view-transition router defeats silently — the module runs once
+    per document, the router swaps the body, and every carousel on the next
+    page stays a figure list. connectedCallback fires on whatever the swap
+    inserted, every time, and disconnectedCallback restores THIS served
+    markup (controls re-hidden, stamped roles lifted), so an element a
+    router moves passes through served-complete and re-enhances cleanly.
+
+    The root is a named group in the SERVED document too — that much is
+    true before any script runs: it is a named set of figures. What is not
+    served is aria-roledescription="carousel": until the runtime attaches
+    there is no carousel, and the description would be false.
+
+    `start` is rendered only when it is not the default, and never for the
+    filmstrip: a default restated is one more attribute that can rot.
+  */
+}
+<blocks-carousel
+  class:list={["blocks-carousel", className]}
+  data-blocks-part="carousel"
+  role="group"
+  aria-labelledby={labelId}
+  variant={variant}
+  start={!isFilmstrip && start !== 1 ? start : undefined}
+  strings={stringsAttr}
+  style={`--blocks-carousel-aspect: ${thumbAspect};`}
+>
+  {/* The set's name, as real (hidden) document text rather than an
+      aria-label, so it survives machine translation (conventions §5). The
+      filmstrip runtime re-uses this same span to name the scroller. */}
+  <span class="blocks-visually-hidden" id={labelId}>{label}</span>
+
+  {
+    isFilmstrip && (
+      <span class="blocks-visually-hidden blocks-carousel__hint" id={hintId}>
+        {text.filmstripHint}
+      </span>
+    )
+  }
+
+  {/*
+    Without the script this is the whole component: every image, in order,
+    as a plain vertical figure list with its caption. The frame wrapper is
+    inert here; in the enhanced filmstrip it is the positioned box that
+    holds the edge fades, outside the scroller, so a fade can never erase a
+    focus ring by masking it.
+  */}
+  <div class="blocks-carousel__frame" data-blocks-part="carousel-frame">
+    <div class="blocks-carousel__stage" data-blocks-part="carousel-stage">
+      {
+        slides.map((slide, index) => (
+          <figure class="blocks-carousel__slide" id={panelId(index)} data-blocks-part="carousel-slide">
+            <img
+              class="blocks-carousel__media"
+              data-blocks-part="carousel-media"
+              src={slide.src}
+              alt={slide.alt}
+              width={slide.width}
+              height={slide.height}
+              loading={priority && index === startIndex ? "eager" : "lazy"}
+              decoding={priority && index === startIndex ? undefined : "async"}
+              fetchpriority={priority && index === startIndex ? "high" : undefined}
+            />
+            {slide.caption && (
+              <figcaption class="blocks-carousel__caption" data-blocks-part="carousel-caption">
+                {slide.caption}
+              </figcaption>
+            )}
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+
+  {/*
+    `hidden`, lifted by the runtime only after its listeners are attached.
+    Every rearrangement the stylesheet performs is scoped under
+    [data-blocks-ready], so the attribute and the CSS cannot end up
+    disagreeing about whether a picker that cannot pick anything is on the
+    page.
+  */}
+  {
+    isFilmstrip ? (
+      <div class="blocks-carousel__controls" data-blocks-part="carousel-controls" hidden>
+        <div class="blocks-carousel__head" data-blocks-part="carousel-head">
+          {/*
+            Pointer affordance only — a desktop mouse usually has no
+            horizontal wheel, which makes these the only single-click way to
+            move the strip. aria-hidden AND tabindex="-1" is the rule, not
+            belt-and-braces: aria-hidden must not contain anything tabbable.
+            Really `disabled` (unlike the picker variants' steps): nothing
+            focusable here means no focus to lose.
+          */}
+          <div class="blocks-carousel__nav" data-blocks-part="carousel-nav" aria-hidden="true">
+            <button
+              class="blocks-carousel__step"
+              data-blocks-part="carousel-step"
+              type="button"
+              tabindex="-1"
+              disabled
+              data-step="-1"
+            >
+              <svg
+                class="blocks-carousel__caret blocks-carousel__caret--back"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"><polyline points="6 3, 11 8, 6 13" /></svg>
+            </button>
+            <button
+              class="blocks-carousel__step"
+              data-blocks-part="carousel-step"
+              type="button"
+              tabindex="-1"
+              disabled
+              data-step="1"
+            >
+              <svg
+                class="blocks-carousel__caret"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"><polyline points="6 3, 11 8, 6 13" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div class="blocks-carousel__controls" data-blocks-part="carousel-controls" hidden>
+        <div class="blocks-carousel__head" data-blocks-part="carousel-head">
+          {/*
+            aria-hidden because the tab announces its own position in the
+            set, so this would be the same fact a second time, read out of
+            context to anyone browsing the page linearly.
+          */}
+          <p
+            class="blocks-carousel__count blocks-tabular"
+            data-blocks-part="carousel-count"
+            aria-hidden="true"
+          >
+            {carouselCountText(start, total, text)}
+          </p>
+
+          {/*
+            Real buttons, in the tab order and in the accessibility tree —
+            the opposite of the filmstrip's steps, and the difference is
+            what they do: these CHANGE WHICH IMAGE IS SHOWN, which is a
+            capability rather than a convenience, and hiding a capability
+            from assistive technology also takes its name away from voice
+            control ("click next image" has to match something).
+          */}
+          <div class="blocks-carousel__nav" data-blocks-part="carousel-nav">
+            <button
+              class="blocks-carousel__step"
+              data-blocks-part="carousel-step"
+              type="button"
+              aria-disabled={startIndex === 0 ? "true" : "false"}
+              data-step="-1"
+            >
+              <svg
+                class="blocks-carousel__caret blocks-carousel__caret--back"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"><polyline points="6 3, 11 8, 6 13" /></svg>
+              <span class="blocks-visually-hidden">{text.previousImage}</span>
+            </button>
+            <button
+              class="blocks-carousel__step"
+              data-blocks-part="carousel-step"
+              type="button"
+              aria-disabled={startIndex === total - 1 ? "true" : "false"}
+              data-step="1"
+            >
+              <svg
+                class="blocks-carousel__caret"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"><polyline points="6 3, 11 8, 6 13" /></svg>
+              <span class="blocks-visually-hidden">{text.nextImage}</span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          class:list={[
+            "blocks-carousel__strip",
+            variant === "dots" && "blocks-carousel__strip--dots",
+          ]}
+          data-blocks-part="carousel-strip"
+        >
+          {/* The tablist's name, as hidden document text OUTSIDE the
+              tablist (a tablist's children should be tabs), referenced by
+              aria-labelledby so it survives machine translation. */}
+          <span class="blocks-visually-hidden" id={stripLabelId}>{text.chooseImage}</span>
+
+          {
+            variant === "dots" ? (
+              <div
+                class="blocks-carousel__track"
+                data-blocks-part="carousel-track"
+                role="tablist"
+                aria-labelledby={stripLabelId}
+              >
+                {slides.map((slide, index) => (
+                  <button
+                    class="blocks-carousel__dot"
+                    data-blocks-part="carousel-dot"
+                    type="button"
+                    role="tab"
+                    id={tabId(index)}
+                    aria-selected={index === startIndex ? "true" : "false"}
+                    aria-controls={panelId(index)}
+                    tabindex={index === startIndex ? 0 : -1}
+                  >
+                    {/* A dot shows nothing of the image it stands for, so
+                        its hidden-text name carries both the position and
+                        the slide's own name — the full name graph, not a
+                        bare "3". */}
+                    <span class="blocks-visually-hidden">
+                      {carouselDotName(index + 1, total, slideName(slide), text)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div class="blocks-carousel__viewport" data-blocks-part="carousel-viewport">
+                <div
+                  class="blocks-carousel__track"
+                  data-blocks-part="carousel-track"
+                  role="tablist"
+                  aria-labelledby={stripLabelId}
+                >
+                  {slides.map((slide, index) => (
+                    <button
+                      class="blocks-carousel__thumb"
+                      data-blocks-part="carousel-thumb"
+                      type="button"
+                      role="tab"
+                      id={tabId(index)}
+                      aria-selected={index === startIndex ? "true" : "false"}
+                      aria-controls={panelId(index)}
+                      tabindex={index === startIndex ? 0 : -1}
+                    >
+                      {/*
+                        The thumbnail is a miniature of an image the button
+                        already names, so describing it again would be the
+                        same sentence twice in one control. Lazy, always:
+                        the strip is a scroller, so a thumbnail the reader
+                        has not scrolled to is out of view and not fetched.
+                      */}
+                      <img
+                        class="blocks-carousel__thumb-media"
+                        data-blocks-part="carousel-thumb-media"
+                        src={slide.thumb ?? slide.src}
+                        alt=""
+                        role="presentation"
+                        width={slide.thumb ? slide.thumbWidth : slide.width}
+                        height={slide.thumb ? slide.thumbHeight : slide.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span class="blocks-visually-hidden">{slideName(slide)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+        </div>
+      </div>
+    )
+  }
+
+  {/*
+    Outside the controls, because a live region inside a `display: none`
+    subtree is a live region that never announces, and the controls start
+    hidden. Empty at render, written only when the reader chooses a
+    different image. The filmstrip serves none: native scrolling changes
+    nothing worth interrupting a reader to say.
+  */}
+  {
+    !isFilmstrip && (
+      <p
+        class="blocks-visually-hidden blocks-carousel__status"
+        data-blocks-part="carousel-status"
+        aria-live="polite"
+      />
+    )
+  }
+</blocks-carousel>
+
+<script>
+  /* Astro hoists and bundles this once per page however many carousels
+     render, and not at all on a page that renders none. Bare import: the
+     module's entire point is the customElements.define side effect, which
+     is why it must be listed in @blocks-md/core's `sideEffects`
+     (DECISIONS.md entry 9) — an optimizing bundler would otherwise drop it
+     and every carousel would ship served-only with no error anywhere. */
+  import "@blocks-md/core/behaviors/carousel";
+</script>

@@ -1,0 +1,154 @@
+---
+/*
+  Gallery demo — exercises:
+
+  - the layout vocabulary: equal columns (cols), weighted tracks (ratio),
+    and a child span — including the 2×2 that is just four children at
+    cols={2}, and a quilt composed from ratio + span + a group aspect
+  - wrapper semantics: a captioned group is a real <figure> with a
+    <figcaption> naming the whole set; a label-only group is
+    role="group" named by visually hidden document text; the quilt below
+    has neither and is honestly a plain <div>
+  - reading order: every preset places children in source order — the
+    seasons run spring → summer → autumn → winter in the DOM and on
+    screen in every grid on this page; no preset may reorder visually
+    what AT reads linearly
+  - the gallery-to-lightbox flow: member <Figure zoom> figures plus one
+    <Lightbox /> at the end of the page — open any member and the
+    dialog's prev/next (and arrow-key equivalents when the image cannot
+    pan) walk the gallery's set, with a debounced polite "Image N of M"
+    announcement and focus that never drops when the picture swaps
+
+  The gallery ships no behavior module: the served grid is the
+  component. Width tiers default to "wide" (three images at 65ch are
+  three thumbnails), riding the same container contract as the figure —
+  this page's layout opts in via mediaShell.
+*/
+
+import Figure from "../../../../registry/src/astro/figure/Figure.astro";
+import Gallery from "../../../../registry/src/astro/gallery/Gallery.astro";
+import Lightbox from "../../../../registry/src/astro/lightbox/Lightbox.astro";
+import Demo from "../layouts/Demo.astro";
+
+/* One related, distinguishable set — the same valley drawn four times —
+   so every grid on the page is obviously the same content re-arranged. */
+const seasons = [
+  {
+    src: "/placeholder-600x400.svg",
+    alt: "The valley in spring: soft green hillside, meadow flowers, the tree in white blossom.",
+  },
+  {
+    src: "/placeholder-600x400.svg",
+    alt: "The valley in summer: deep green hillside, tall grass, the tree in full leaf under a bright sun.",
+  },
+  {
+    src: "/placeholder-600x400.svg",
+    alt: "The valley in autumn: the hillside gone golden, leaves falling from the orange tree.",
+  },
+  {
+    src: "/placeholder-600x400.svg",
+    alt: "The valley in winter: snow on the hillside and drifts on the ground, the tree bare with snow on its boughs.",
+  },
+] as const;
+---
+
+<Demo
+  title="Gallery"
+  lede="A row or grid of images as one figure — equal columns, weighted ratios, and child spans in one small vocabulary, with wrapper semantics only as strong as the name you gave the group."
+  mediaShell
+>
+  <section class="demo-section" aria-labelledby="grid-heading">
+    <h2 id="grid-heading">The 2×2, with a group caption</h2>
+    <p class="demo-note">
+      Four children at <code>cols={2}</code> — the 2×2 is not a preset of its own, because a
+      class for it would be a second name for a layout that already exists. The
+      <code>caption</code> makes the wrapper a real <code>&lt;figure&gt;</code> whose
+      <code>&lt;figcaption&gt;</code> describes the whole group; the members keep their own
+      captions when they have them, which is exactly what a figure inside a figure means.
+      Reading order is DOM order: spring, summer, autumn, winter.
+    </p>
+
+    <Gallery cols={2} caption="One valley, four seasons — the set every other grid on this page rearranges.">
+      {seasons.map((season) => (
+        <Figure src={season.src} alt={season.alt} width={600} height={400} />
+      ))}
+    </Gallery>
+  </section>
+
+  <section class="demo-section" aria-labelledby="ratio-heading">
+    <h2 id="ratio-heading">Weighted tracks, with a label instead of a caption</h2>
+    <p class="demo-note">
+      <code>ratio="2 1"</code> is two thirds then one third — plain weights, parsed and
+      re-emitted as <code>minmax(0, Nfr)</code> tracks, never passed through (a custom property
+      is substituted as raw tokens, so an unvalidated one is a real injection point). This group
+      has something to be called but nothing to say out loud, so <code>label</code> renders
+      <code>role="group"</code> named by visually hidden document text. A group with neither
+      caption nor label is a plain <code>&lt;div&gt;</code> — an unnamed "group" announcement
+      is noise, and blank strings cannot reach any of these states.
+    </p>
+
+    <Gallery ratio="2 1" label="Summer and winter, weighted two to one">
+      <Figure src={seasons[1].src} alt={seasons[1].alt} width={600} height={400} />
+      <Figure src={seasons[3].src} alt={seasons[3].alt} width={600} height={400} />
+    </Gallery>
+  </section>
+
+  <section class="demo-section" aria-labelledby="span-heading">
+    <h2 id="span-heading">A hero above a row: span</h2>
+    <p class="demo-note">
+      <code>span={3}</code> on the first member covers all three tracks; the rest fill the row
+      beneath. Spans clamp to the grid's own width, so moving a figure between grids can never
+      invent implicit tracks and break rows. Source order still reads spring → summer → autumn
+      → winter.
+    </p>
+
+    <Gallery cols={3} caption="Spring as the hero, the rest of the year beneath it.">
+      <Figure src={seasons[0].src} alt={seasons[0].alt} width={600} height={400} span={3} />
+      <Figure src={seasons[1].src} alt={seasons[1].alt} width={600} height={400} />
+      <Figure src={seasons[2].src} alt={seasons[2].alt} width={600} height={400} />
+      <Figure src={seasons[3].src} alt={seasons[3].alt} width={600} height={400} />
+    </Gallery>
+  </section>
+
+  <section class="demo-section" aria-labelledby="quilt-heading">
+    <h2 id="quilt-heading">A quilt: the same vocabulary, composed</h2>
+    <p class="demo-note">
+      No mosaic preset exists — this is <code>ratio="1 1 1"</code>, a square group
+      <code>aspect</code> (on the group, not per image, so a row can never be half cropped),
+      and spans on the first and last members. The visual weave changes; the DOM order does
+      not. This group carries neither caption nor label, so the wrapper is honestly a plain
+      <code>&lt;div&gt;</code>.
+    </p>
+
+    <Gallery ratio="1 1 1" aspect="1">
+      <Figure src={seasons[0].src} alt={seasons[0].alt} width={600} height={400} span={2} />
+      <Figure src={seasons[1].src} alt={seasons[1].alt} width={600} height={400} />
+      <Figure src={seasons[2].src} alt={seasons[2].alt} width={600} height={400} />
+      <Figure src={seasons[3].src} alt={seasons[3].alt} width={600} height={400} span={2} />
+    </Gallery>
+  </section>
+
+  <section class="demo-section" aria-labelledby="lightbox-heading">
+    <h2 id="lightbox-heading">The gallery-to-lightbox flow</h2>
+    <p class="demo-note">
+      Every member below is a <code>&lt;Figure zoom&gt;</code>, and one
+      <code>&lt;Lightbox /&gt;</code> renders at the end of this page. Open any season and the
+      dialog gains <em>Previous image</em> / <em>Next image</em> controls that walk this
+      gallery's set — the ends use <code>aria-disabled</code>, never <code>disabled</code>, so
+      focus is never dropped at a boundary; each move lands the fit view of the next image and
+      a debounced polite region announces <em>“Image N of 4”</em> with the image's own
+      description. With JavaScript disabled this is a captioned grid of plain figures — no
+      triggers, no dialog, nothing dead.
+    </p>
+
+    <Gallery cols={2} caption="The whole year, zoomable — open one and arrow through the rest.">
+      {seasons.map((season) => (
+        <Figure src={season.src} alt={season.alt} width={600} height={400} zoom />
+      ))}
+    </Gallery>
+  </section>
+
+  {/* Once per page, after the content: enhances every .blocks-figure[data-zoom]
+      above, and open() gathers prev/next sets from the nearest .blocks-gallery. */}
+  <Lightbox />
+</Demo>

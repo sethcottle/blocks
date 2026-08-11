@@ -1,0 +1,428 @@
+---
+/*
+  blocks — video, Astro skin: a self-hosted native <video> whose build fails
+  unless captions exist or the file is declared silent with a text
+  equivalent.
+
+  Nothing here is clever, and that is the design carried from the source:
+  the component is a native <video> with native controls, because the native
+  controls are the ones that already work with a screen reader, a switch, a
+  keyboard, and a caption menu, and every custom player ever written on a
+  component's behalf has been a worse version of them. The ENFORCEMENT is
+  the product — what this component is for is the things a hand-written
+  <video> gets wrong, in order of how often they ship:
+
+  1. NO CAPTIONS. There are exactly two legal states: a real
+     <track kind="captions">, or `silent`, which is a claim that the file
+     has no meaningful audio and then REQUIRES a text equivalent (caption,
+     description, or transcript slot — SC 1.2.1). No third state, no
+     warning, only a failed build. And unlike the source, the claim is
+     probed: with ffprobe on PATH, a `silent` file that carries an audio
+     stream refuses to build (probe="off" is the documented escape hatch;
+     guards.ts has the full contract).
+
+  2. NO NAME. The audit gap this extraction closes: the source's video with
+     a caption but no label built an ANONYMOUS video. `label` is required
+     here, rendered as visually hidden document text and wired with
+     aria-labelledby — text rather than aria-label so machine translation
+     reaches the name (conventions §5). It also names the demo's pause
+     control.
+
+  3. NO POSTER, NO DIMENSIONS. Both required, both build errors: without a
+     poster the element is a black rectangle until the first frame decodes;
+     without intrinsic dimensions the page reflows when it does.
+
+  4. AUTOPLAY. The demo mode is real and supported, and the `autoplay`
+     attribute NEVER ships — kit-wide, permanent (ROADMAP non-goals). An
+     attribute has already started before any preference can be consulted,
+     so the markup is a paused video with controls and the moving state is
+     opted into by @blocks-md/core/behaviors/video.ts only after reading
+     prefers-reduced-motion — live, standing down mid-loop when the
+     preference changes.
+
+  5. NO AUDIO DESCRIPTION. A video with audio owes a path for the visual
+     information the soundtrack never mentions (SC 1.2.3/1.2.5): a
+     <track kind="descriptions">, an audio-described cut the reader can
+     switch to (describedSrc — served as a REAL link to the file, enhanced
+     into an in-place source swap), or the typed claim noAudioDescription.
+
+  WHAT SHIPS WITHOUT JAVASCRIPT is everything a reader needs: a paused,
+  captioned, labelled video with native controls, its caption, its
+  transcript in a native <details>, and a working link to the described
+  version. Plain captioned playback renders NO runtime at all — only the
+  demo mode and the described swap load behaviors/video.ts, via
+  VideoRuntime.astro (rendered conditionally below).
+
+  All interactive logic lives in @blocks-md/core (behaviors/video.ts) so
+  accessibility fixes reach this skin as versioned npm updates (conventions
+  §7). This file is deliberately thin: served HTML + guards + one import.
+*/
+
+import type { VideoStrings } from "@blocks-md/core/behaviors/video";
+import { mergeVideoStrings } from "@blocks-md/core/behaviors/video";
+import type { VideoTrack } from "./guards";
+import {
+  assertAudioDescription,
+  assertCaptions,
+  assertDemo,
+  assertDimensions,
+  assertLabel,
+  assertPoster,
+  assertTrackOrigin,
+  normalizeTracks,
+  probeSilentClaim,
+} from "./guards";
+
+import VideoRuntime from "./VideoRuntime.astro";
+import "./video.css";
+
+export type { VideoTrack };
+
+interface Props {
+  /** The video file — any URL a browser can stream (a CDN is fine; the
+      caption tracks are what must be same-origin, see guards.ts). */
+  src: string;
+  /** A frame exported from the video. Required: without it the element is
+      an empty rectangle until the first frame decodes. */
+  poster: string;
+  /** Intrinsic pixel width. Not a display size. */
+  width: number;
+  /** Intrinsic pixel height. */
+  height: number;
+  /**
+   * A short accessible name for the video — REQUIRED. Rendered as visually
+   * hidden document text wired with aria-labelledby, and reused as the demo
+   * toggle's name ("Pause {label}"). A caption cannot do this job: it sits
+   * next to the element and names nothing.
+   */
+  label: string;
+  /**
+   * A WebVTT captions file, or several. `captions="/captions/demo.vtt"` is
+   * the short form. Root-relative, so the track is same-origin and no CORS
+   * is involved (build-guarded).
+   */
+  captions?: string | VideoTrack | VideoTrack[];
+  /**
+   * Asserts the file has no meaningful audio. It is a claim about the file,
+   * not a way past the captions check — and where ffprobe is available the
+   * build verifies it (see `probe`). Requires caption, description, or a
+   * transcript slot as the text equivalent.
+   */
+  silent?: boolean;
+  /**
+   * Muted, looping, no controls, for a short interface demo. Requires
+   * `silent`. Under prefers-reduced-motion — read live by the runtime — it
+   * does not play and keeps its native controls; the reader's explicit
+   * pause outranks the scroll-driven playback.
+   */
+  demo?: boolean;
+  /**
+   * The demo's pause/play control: "hidden" (default) keeps the 44px icon
+   * button with visually hidden text and a tooltip; "visible" renders the
+   * action as visible text beside the glyph — the option the audit asked
+   * for on a lone control over moving picture.
+   */
+  toggleLabel?: "hidden" | "visible";
+  /** Visible line under the video. */
+  caption?: string;
+  /**
+   * A text equivalent for a silent video that has no visible caption.
+   * Rendered as visually hidden text and wired up with aria-describedby.
+   */
+  description?: string;
+  /**
+   * A WebVTT kind="descriptions" track (or several): timed audio
+   * descriptions for readers whose AT voices them. Same-origin rule as
+   * captions.
+   */
+  descriptions?: string | VideoTrack | VideoTrack[];
+  /**
+   * An audio-described cut of the same video. Served as a real link to the
+   * file (works with scripting off, by navigating); enhanced into an
+   * in-place source swap that preserves the playhead.
+   */
+  describedSrc?: string;
+  /**
+   * The typed claim that no audio description is needed: the existing
+   * audio already conveys every important visual detail (a talking head, a
+   * fully narrated demo). Nothing verifies it — like `silent`, a false one
+   * ships as a defect someone typed deliberately.
+   */
+  noAudioDescription?: boolean;
+  /**
+   * The silent-claim probe. "auto" (default) runs ffprobe when it is on
+   * PATH and the file is on disk, and skips gracefully everywhere else;
+   * "off" is the escape hatch for a container carrying a genuinely silent
+   * muxed audio track. Never a dependency: builds without ffprobe behave
+   * as "off".
+   */
+  probe?: "auto" | "off";
+  /** Filesystem path to the video file for the probe, when the default
+      public/ mapping cannot find it. */
+  probeFile?: string;
+  /** Default `none`, which is right whenever there is a poster. Use
+      `metadata` if the duration must be correct in the controls before the
+      first press. */
+  preload?: "none" | "metadata";
+  /** Overrides for any string — demo toggle names, described-swap link
+      text, swap announcements, fallback sentence, transcript summary
+      (English defaults; the full surface is in docs/components/video.md). */
+  strings?: Partial<VideoStrings>;
+  class?: string;
+}
+
+const {
+  src,
+  poster,
+  width,
+  height,
+  label,
+  captions,
+  silent = false,
+  demo = false,
+  toggleLabel = "hidden",
+  caption,
+  description,
+  descriptions,
+  describedSrc,
+  noAudioDescription = false,
+  probe = "auto",
+  probeFile,
+  preload = "none",
+  strings,
+  class: className,
+}: Props = Astro.props;
+
+const captionTracks = normalizeTracks(captions);
+const descriptionTracks = normalizeTracks(descriptions);
+const hasTranscript = Astro.slots.has("transcript");
+
+assertLabel("Video", src, label);
+assertDimensions("Video", src, width, height);
+assertPoster("Video", src, poster);
+assertCaptions("Video", src, {
+  tracks: captionTracks,
+  silent,
+  caption,
+  description,
+  hasTranscript,
+});
+for (const track of [...captionTracks, ...descriptionTracks]) {
+  assertTrackOrigin("Video", src, track.src);
+}
+assertAudioDescription("Video", src, {
+  silent,
+  hasDescriptions: descriptionTracks.length > 0,
+  describedSrc,
+  noAudioDescription,
+});
+assertDemo("Video", src, { demo, silent, describedSrc });
+probeSilentClaim("Video", src, { silent, probe, file: probeFile });
+
+/* mergeVideoStrings, not a spread: Partial<VideoStrings> permits explicit
+   undefined values (the natural product of conditional object building),
+   and a spread would let `{ watchDescribed: undefined }` clobber a default
+   and serve a blank link. Same helper the runtime repaints with. */
+const text: VideoStrings = mergeVideoStrings(strings);
+
+/*
+  Deterministic ids rather than random, so two builds of the same content
+  produce byte-identical HTML and a size comparison between them means
+  something. FNV-1a over the source plus the id's role, which is enough to
+  separate two videos in one document and is not being asked to do anything
+  else. (Carried from the source component.)
+*/
+function idFor(...parts: string[]): string {
+  let hash = 0x811c9dc5;
+  for (const character of parts.join("|")) {
+    hash ^= character.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+const labelId = `blocks-video-label-${idFor(src, label)}`;
+const describedBy = description ? `blocks-video-desc-${idFor(src, description)}` : undefined;
+const transcriptId = hasTranscript ? `blocks-video-transcript-${idFor(src, "transcript")}` : undefined;
+
+const needsRuntime = demo || describedSrc !== undefined;
+
+const stringsAttr =
+  strings === undefined || Object.keys(strings).length === 0 ? undefined : JSON.stringify(strings);
+
+/*
+  `data-silent` is emitted although nothing at runtime reads it: it keeps
+  the claim visible in the built page, so a later audit can find every video
+  that said it had no audio — the source's rationale, kept.
+*/
+---
+
+{
+  /*
+    A custom element even when nothing will enhance it: the element name is
+    what binds hand-written markup to the script, and an unknown element is
+    just a block-level container (video.css says `display: block`). The
+    runtime declines to touch an instance with neither `demo` nor a
+    described link — and does NOT set data-blocks-ready on it, because that
+    attribute asserts attached behaviour (conventions §1).
+
+    `demo` and `toggle-label` are presence-gated the way DECISIONS entry 12
+    demands for custom boolean-ish attributes: rendered only when set, never
+    serialized as the string "false".
+  */
+}
+<blocks-video
+  class:list={["blocks-video", className]}
+  data-blocks-part="video"
+  demo={demo ? true : undefined}
+  toggle-label={toggleLabel === "visible" ? "visible" : undefined}
+  strings={stringsAttr}
+>
+  <figure class="blocks-video__figure" data-blocks-part="video-figure">
+    {
+      /*
+        The accessible name, as DOCUMENT TEXT (conventions §5): visually
+        hidden, referenced by aria-labelledby, re-read by the runtime on
+        every toggle repaint so in-browser machine translation reaches the
+        demo control's name too.
+      */
+    }
+    <span class="blocks-visually-hidden blocks-video__label" id={labelId}>{label}</span>
+
+    <div class="blocks-video__stage" data-blocks-part="video-stage">
+      {
+        /*
+          Note what is NOT on this <video>: no autoplay, in any branch. The
+          markup is a paused video with controls — which is what a reader
+          gets with reduced motion set, with scripting off, and in the
+          moment before the bundle arrives. The demo branch adds muted,
+          loop, and playsinline (facts about the file and its intended
+          presentation, correct served); the runtime removes `controls`
+          only after its replacement pause control is wired.
+        */
+      }
+      <video
+        class="blocks-video__media"
+        data-blocks-part="video-media"
+        src={src}
+        poster={poster}
+        width={width}
+        height={height}
+        preload={preload}
+        controls
+        playsinline
+        muted={demo}
+        loop={demo}
+        data-silent={silent ? "" : undefined}
+        aria-labelledby={labelId}
+        aria-describedby={describedBy}
+        aria-details={transcriptId}
+      >
+        {
+          captionTracks.map((track) => (
+            <track
+              kind="captions"
+              src={track.src}
+              srclang={track.srclang}
+              label={track.label}
+              default={track.default}
+            />
+          ))
+        }
+        {
+          descriptionTracks.map((track) => (
+            <track
+              kind="descriptions"
+              src={track.src}
+              srclang={track.srclang}
+              label={track.label}
+              default={track.default}
+            />
+          ))
+        }
+        {
+          /* Shown only by a browser that cannot play the file at all, so it
+             is the last thing between the reader and nothing. */
+        }
+        <p class="blocks-video__fallback" data-blocks-part="video-fallback">
+          {text.fallbackLead}{" "}
+          <a href={src}>{text.fallbackLink}</a>
+        </p>
+      </video>
+    </div>
+
+    {
+      describedSrc !== undefined && (
+        /*
+          The described-version control, served as a REAL link to the file:
+          before the script runs, with scripting off, or if the bundle
+          fails, activating it navigates — native playback of the described
+          cut. The runtime intercepts it into an in-place source swap and
+          only then rewrites its name ("Switch to…"), because a control
+          whose name outlives its behaviour is worse than no enhancement.
+          The role="status" span is SERVED so the live region predates its
+          first announcement.
+        */
+        <p class="blocks-video__described" data-blocks-part="video-described">
+          <a
+            class="blocks-video__described-link"
+            data-blocks-part="video-described-link"
+            href={describedSrc}
+          >
+            {text.watchDescribed}
+          </a>
+          <span class="blocks-visually-hidden blocks-video__status" role="status" />
+        </p>
+      )
+    }
+
+    {
+      description && (
+        <p id={describedBy} class="blocks-visually-hidden">
+          {description}
+        </p>
+      )
+    }
+
+    {
+      caption && (
+        <figcaption class="blocks-video__caption" data-blocks-part="video-caption">
+          {caption}
+        </figcaption>
+      )
+    }
+
+    {
+      hasTranscript && (
+        /*
+          The transcript slot: a NATIVE <details>, so the disclosure works
+          with zero JavaScript, and the association rides aria-details on
+          the video (a description-by-reference would flatten the
+          transcript's markup into a name; aria-details points at rich
+          content and leaves it rich). Closed by default is the served
+          state, so print prints it closed — a reader printing the
+          transcript opens it first, which is the disclosure behaving as a
+          disclosure.
+        */
+        <details
+          class="blocks-video__transcript"
+          data-blocks-part="video-transcript"
+          id={transcriptId}
+        >
+          <summary class="blocks-video__transcript-summary" data-blocks-part="video-transcript-summary">
+            {text.transcriptSummary}
+          </summary>
+          <div class="blocks-video__transcript-body" data-blocks-part="video-transcript-body">
+            <slot name="transcript" />
+          </div>
+        </details>
+      )
+    }
+  </figure>
+</blocks-video>
+
+{
+  /* Only the demo mode and the described swap have behaviour. A captioned
+     video with controls is HTML and ships no JavaScript at all. */
+  needsRuntime && <VideoRuntime />
+}

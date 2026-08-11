@@ -1,0 +1,27 @@
+---
+/*
+  The video component's runtime import, in one renderable place, for the one
+  reason a component's own <script> cannot cover: components-free content.
+
+  <Video> renders this itself — and ONLY when an instance actually has
+  behaviour to load (demo mode or a described-version swap; plain captioned
+  playback is HTML and ships no JavaScript at all). Astro hoists and bundles
+  a component <script> once per page however many instances render it, and
+  not at all on a page that renders none. Plain `.md` content has no
+  components, so a page template that allows hand-written <blocks-video>
+  markup renders this instead.
+
+  The behaviour lives in versioned core rather than in this copied skin so
+  accessibility fixes reach every consumer as an npm update (conventions
+  §7). It registers the <blocks-video> custom element at import time, which
+  is why core's package.json lists it in `sideEffects` (DECISIONS entry 9) —
+  without that, bundlers drop this bare import as dead code and every demo
+  silently ships served-only. That failure is invisible by design: the
+  served document is complete (a paused, captioned video with controls), so
+  the page even looks intentional.
+*/
+---
+
+<script>
+  import "@blocks-md/core/behaviors/video";
+</script>

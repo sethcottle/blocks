@@ -1,0 +1,12 @@
+WEBVTT
+
+00:00.000 --> 00:03.200
+This is the blocks video component.
+
+00:03.200 --> 00:07.000
+It refuses to build without captions,
+and it never autoplays.
+
+00:07.000 --> 00:10.400
+What you are reading right now
+is a real caption track.

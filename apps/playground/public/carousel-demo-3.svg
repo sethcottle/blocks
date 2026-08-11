@@ -1,0 +1,19 @@
+<!-- Playground demo asset: pictured CONTENT, not kit CSS, so literal colors
+     are allowed here (DECISIONS.md entry 13). A mock "editor" screen. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img">
+  <title>Mock editor: a sidebar of sections beside a document canvas with heading, body text, and two blocks</title>
+  <rect width="1200" height="800" fill="#f4f2ec"/>
+  <rect x="0" y="0" width="1200" height="56" fill="#1f2430"/>
+  <rect x="0" y="56" width="260" height="744" fill="#e9e5da"/>
+  <rect x="28" y="100" width="180" height="14" rx="7" fill="#8b8574"/>
+  <rect x="28" y="140" width="204" height="14" rx="7" fill="#b9b4a6"/>
+  <rect x="28" y="180" width="150" height="14" rx="7" fill="#b9b4a6"/>
+  <rect x="28" y="220" width="190" height="14" rx="7" fill="#b9b4a6"/>
+  <rect x="320" y="120" width="820" height="600" rx="12" fill="#ffffff" stroke="#d8d4c8" stroke-width="2"/>
+  <rect x="370" y="180" width="520" height="24" rx="12" fill="#2a2f3a"/>
+  <rect x="370" y="240" width="700" height="12" rx="6" fill="#b9b4a6"/>
+  <rect x="370" y="272" width="660" height="12" rx="6" fill="#b9b4a6"/>
+  <rect x="370" y="304" width="690" height="12" rx="6" fill="#b9b4a6"/>
+  <rect x="370" y="380" width="330" height="200" rx="8" fill="#dbe6fb"/>
+  <rect x="740" y="380" width="330" height="200" rx="8" fill="#e4e0d4"/>
+</svg>

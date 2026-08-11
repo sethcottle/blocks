@@ -39,6 +39,11 @@ feature checklist.
    name the file and print the fix.
 7. Meaning is document text, never ARIA-only. Prefer visually-hidden spans over
    `aria-label`.
+8. Demo images: use the shared placeholder
+   `apps/playground/public/placeholder-600x400.svg` (600×400). Do NOT
+   hand-author or generate bespoke demo artwork — it wastes resources and will
+   be refined later. Functional media (audio/video/captions) that a component
+   exists to play is fine.
 
 ## Layout
 

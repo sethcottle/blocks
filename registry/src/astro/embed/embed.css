@@ -1,0 +1,409 @@
+/*
+  blocks — embed: the consent facade for third-party frames.
+
+  FOUR STATES, and only one of them involves the provider.
+
+    served                a self-hosted poster with a real control over it
+                          (a form that GETs the destination, or the
+                          destination's own link), the disclosure and the
+                          escape link beneath — complete without JavaScript
+    [data-blocks-ready]   the same, with the control's press intercepted
+                          and its name rewritten; nothing visual changes
+    [data-blocks-active]  the runtime has appended the provider's iframe
+                          and hidden the poster and control under this
+                          attribute — hidden, never removed, which is what
+                          makes the print restore below possible by CSS
+                          alone; the close control sits first in the aside
+    @media print          back to the served arrangement, deliberately: a
+                          frame is a box paper cannot operate, so paper
+                          gets the poster and the provenance line, never
+                          the interaction
+    forced colors         the same states, carried by system colours
+
+  NO MOTION IS AUTHORED HERE beyond the control answering the pointer, and
+  that one composes --blocks-motion-scale, so reduced motion neutralises it
+  through the token layer with no media query in this file (conventions §3).
+
+  Everything lives in @layer blocks.components and consumes --blocks-*
+  tokens only. Load-bearing colour tokens carry system-colour fallbacks so
+  partial token adoption degrades to legible rather than to invisible
+  (conventions §2). Every ratio below was measured with the WCAG 2.x
+  relative-luminance formula against the kit palette (values from
+  tokens.css, restated at each consumption site) — for BOTH themes.
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE ROOT
+
+     A custom element, so no default display of its own; element selector
+     rather than a class so the element name stays bound to the script.
+     Block margins collapse, so a consumer flow system that grants a larger
+     gap wins by collapse, and one that owns spacing sets the knob to 0
+     (same contract as blocks-tabs and blocks-before-after).
+     ======================================================================== */
+
+  blocks-embed {
+    display: block;
+    margin-block: var(--blocks-embed-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  .blocks-embed__figure {
+    margin: 0;
+  }
+
+  /* ========================================================================
+     THE STAGE
+
+     Reserves its box before the poster decodes: unlike an image, a facade
+     has no intrinsic size to derive one from — the frame is 16:9 (or
+     whatever the aspect prop said) regardless of what the poster happens
+     to be, so the ratio is declared and the poster laid over the top
+     rather than being the thing that sizes it.
+     ======================================================================== */
+
+  .blocks-embed__stage {
+    position: relative;
+    aspect-ratio: var(--blocks-embed-aspect, 16 / 9);
+    overflow: hidden;
+    border-radius: var(--blocks-embed-radius, var(--blocks-radius-3, 8px));
+    background-color: var(--blocks-bg-raised, Canvas);
+  }
+
+  /* Fills the declared frame rather than sizing it, which is why this one
+     image is allowed a crop: the ratio is the player's, and a poster
+     exported at a slightly different shape should letterbox nothing. No
+     radius of its own — the stage already clips, and a radius on both
+     draws two arcs a pixel apart. */
+  .blocks-embed__poster {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    border-radius: 0;
+  }
+
+  /* ========================================================================
+     THE ACTIVATION CONTROL
+
+     A real <form> + submit button, or a real link, per the adapter — see
+     Embed.astro for why. Either way it covers the WHOLE frame rather than
+     only the glyph disc, so the target is the poster and there is one tab
+     stop instead of a 64px bullseye (the whole stage is the target; WCAG
+     2.5.5's 44px is exceeded in both axes by construction).
+     ======================================================================== */
+
+  .blocks-embed__activate {
+    position: absolute;
+    inset: 0;
+    /* The UA sheet gives <form> no margin, but a stylesheet reset might,
+       and a margin here would inset the target from the frame. */
+    margin: 0;
+  }
+
+  .blocks-embed__control {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: pointer;
+    /* The link variant: no underline on a control whose affordance is the
+       glyph disc and whose name is hidden text — there is no colour-alone
+       signal here for WCAG 1.4.1 to demand a second channel for. The
+       ESCAPE link below keeps its underline, because that one is a text
+       link in prose. */
+    text-decoration: none;
+    /* The focus ring is drawn on the frame's edge (base.css draws it on
+       the control, which is the frame-sized element), so it needs the
+       frame's radius rather than the 2px base.css gives a generic
+       control. Never suppressed (AGENTS.md non-negotiable 1). */
+    border-radius: var(--blocks-embed-radius, var(--blocks-radius-3, 8px));
+  }
+
+  /*
+    The disc is two-tone ON PURPOSE, and it is a contrast decision rather
+    than a style one (carried from the source, re-measured against the kit
+    palette). It sits on a poster nobody has measured, so neither a light
+    treatment nor a dark one is safe on its own: a pale disc disappears on
+    a pale screenshot, which is most screenshots. A ground-coloured fill
+    inside an ink-coloured ring cannot, because the two are the far ends of
+    the theme's own scale — whichever one the poster happens to match, the
+    other separates the control from it. Mutual contrast of the pair
+    (--blocks-ink against --blocks-bg-ground), measured:
+    light #16161a on #fbfbfa — 17.43:1 · dark #ededef on #0a0a0b — 16.93:1.
+  */
+  .blocks-embed__glyph {
+    display: grid;
+    place-items: center;
+    inline-size: var(--blocks-embed-glyph-size, 4rem);
+    block-size: var(--blocks-embed-glyph-size, 4rem);
+    border: 2px solid var(--blocks-ink, CanvasText);
+    border-radius: var(--blocks-radius-pill, 999px);
+    background-color: var(--blocks-bg-ground, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    transition:
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick),
+      transform var(--blocks-transition-quick);
+  }
+
+  /* Composed from --blocks-motion-scale rather than guarded by a media
+     query, so reduced motion resolves this to scale(1) through the token
+     layer (conventions §3). Hover/focus fill: --blocks-accent-on on
+     --blocks-accent — light 8.08:1 · dark 8.19:1, AAA. */
+  .blocks-embed__control:hover .blocks-embed__glyph,
+  .blocks-embed__control:focus-visible .blocks-embed__glyph {
+    border-color: var(--blocks-accent, Highlight);
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
+    transform: scale(calc(1 + 0.06 * var(--blocks-motion-scale, 1)));
+  }
+
+  .blocks-embed__glyph svg {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    fill: currentColor;
+  }
+
+  /*
+    The link-shaped control's served name ends "…(opens in a new tab)",
+    because un-enhanced it does (target=_blank) and the name must say so —
+    the same contract the escape link honours. Once the intercept is
+    attached the control builds the frame in place and opens nothing, so
+    the suffix is removed from the accessibility tree under the ready
+    attribute (which only the runtime sets, and removes on teardown, so a
+    router-moved element gets its served name back whole). display: none
+    rather than a rename: the runtime owns the name span; this span is
+    state the stylesheet can gate.
+  */
+  blocks-embed[data-blocks-ready] .blocks-embed__newtab {
+    display: none;
+  }
+
+  /* The play triangle's bounding box is symmetric but its mass is not, so
+     centring it geometrically leaves it looking left of centre. Only the
+     media adapters render this glyph; the open-arrow is balanced. */
+  .blocks-embed__glyph svg.blocks-embed__glyph--play {
+    margin-inline-start: 0.15em;
+  }
+
+  /* ========================================================================
+     THE FRAME (runtime-built)
+
+     Appended by the runtime on activation, beside the hidden facade, so it
+     inherits the stage's shape, radius, and reserved box without a single
+     dimension being restated.
+     ======================================================================== */
+
+  .blocks-embed__frame {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+  }
+
+  /* ========================================================================
+     THE ACTIVE STATE
+
+     The facade is HIDDEN, never removed (the print block relies on the
+     nodes still being there). display: none takes the poster and the
+     control out of layout AND out of the accessibility tree — a control
+     that no longer does anything must not be offered (conventions §1's
+     name/behaviour contract, enforced by paint). Both attributes in the
+     selector: only the runtime writes either, and the pairing documents
+     that active is a sub-state of ready.
+     ======================================================================== */
+
+  blocks-embed[data-blocks-ready][data-blocks-active] .blocks-embed__poster,
+  blocks-embed[data-blocks-ready][data-blocks-active] .blocks-embed__activate {
+    display: none;
+  }
+
+  /* ========================================================================
+     THE ROW UNDER THE FRAME
+
+     Present in every state: the disclosure, the escape link, and — while a
+     frame is up — the runtime's close control, prepended so it is the
+     first thing in the row and the nearest control to the frame in tab
+     order. Capped at the caption measure so this row and a caption under
+     it share a right edge.
+
+     The disclosure is load-bearing text (it is the keyboard-model
+     warning), so it takes --blocks-ink-dim, not the faint tier:
+     light #55555d on #fbfbfa — 7.13:1 · dark #a1a1a6 on #0a0a0b — 7.69:1,
+     AAA at any size.
+     ======================================================================== */
+
+  .blocks-embed__aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem) var(--blocks-space-3, 0.75rem);
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+  }
+
+  /* Deliberately quiet rather than a warning box: a standing fact about
+     where the thing comes from, not an alert. */
+  .blocks-embed__note {
+    color: var(--blocks-ink-dim, CanvasText);
+  }
+
+  /*
+    The escape hatch is a text link, so it keeps the two channels WCAG
+    1.4.1 asks of one: colour AND an underline. The kit's base layer ships
+    no link policy (conventions §4 — the consuming document owns its
+    prose), so the underline is declared HERE and must not be removed.
+    --blocks-accent on ground: light 8.08:1 · dark 8.19:1, AAA.
+  */
+  .blocks-embed__escape {
+    color: var(--blocks-accent, LinkText);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  /* ========================================================================
+     THE CLOSE CONTROL (runtime-built)
+
+     Only exists while a frame does. A real button with a real text label
+     rather than a glyph alone, because this is the control a reader
+     reaches for when the frame next to it has taken their keyboard, and
+     that is the wrong moment to be guessing at an icon.
+
+     Target size (conventions §5, arithmetic shown): min-block-size 2.75rem
+     = 44px at a 16px root — WCAG 2.5.5's enhanced size, not the 24px floor
+     of 2.5.8 — and the inline size is the label's width plus 2 ×
+     --blocks-space-3 (12px) of padding, which exceeds 44px for any real
+     label. Text: --blocks-ink on --blocks-bg-raised — light 15.95:1 ·
+     dark 15.30:1, AAA. The hairline border is non-informational furniture
+     (--blocks-rule-strong on raised, computed for THIS plane: light
+     #d2d2cc on #f1f1ee — 1.34:1 · dark #33333a on #17171a — 1.43:1; the
+     1.47/1.58 figures in tokens.css are against the ground plane) and owes
+     no contrast — the button's meaning is its text.
+     ======================================================================== */
+
+  .blocks-embed__close {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-space-2, 0.5rem);
+    min-block-size: 2.75rem;
+    padding-inline: var(--blocks-space-3, 0.75rem);
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule-strong, CanvasText);
+    border-radius: var(--blocks-radius-2, 4px);
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    font-weight: var(--blocks-weight-medium, 500);
+    cursor: pointer;
+    transition:
+      background-color var(--blocks-transition-quick),
+      border-color var(--blocks-transition-quick),
+      color var(--blocks-transition-quick);
+  }
+
+  /* --blocks-accent-on on --blocks-accent: light 8.08:1 · dark 8.19:1. */
+  .blocks-embed__close:hover,
+  .blocks-embed__close:focus-visible {
+    border-color: var(--blocks-accent, Highlight);
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
+  }
+
+  .blocks-embed__close svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    fill: currentColor;
+  }
+
+  /* ========================================================================
+     CAPTION
+
+     Body colour is left to the consumer's prose styles (a kit cannot name
+     them); the measure cap keeps a wide embed's caption from running to a
+     175-character line.
+     ======================================================================== */
+
+  .blocks-embed__caption {
+    margin-block-start: var(--blocks-space-3, 0.75rem);
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1)
+
+     Nothing in this component's SERVED markup carries the attribute — the
+     facade hides under [data-blocks-active], not [hidden] — but the
+     restatement is the kit contract, stated once per component so an
+     author `display` rule can never silently defeat the attribute on any
+     node a consumer adds inside the figure. Class + doubled attribute =
+     (0,3,0), above every single-class rule in these layers.
+     ======================================================================== */
+
+  .blocks-embed [hidden][hidden] {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1)
+
+     What Windows High Contrast takes away is the disc's two-tone
+     engineering: forcing replaces authored background-color with the
+     user's palette (keeping only alpha), so the ground-coloured fill
+     inside the ink ring — the mechanism that guarantees separation from
+     an unmeasured poster — would collapse into whatever Canvas is.
+     Explicitly specified system colours are exempt from forcing, so
+     naming Canvas/CanvasText keeps the pair being A PAIR: the palette's
+     own maximum contrast, over any poster. The close control gets the
+     button palette for the same reason. Borders and the focus outline
+     survive forcing on their own; these rules only make the fills
+     explicit. No forced-color-adjust escape hatch is needed — everything
+     here is background-COLOR, not background-image (see narration.css for
+     the case that is not).
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-embed__glyph {
+      border-color: CanvasText;
+      background-color: Canvas;
+      color: CanvasText;
+    }
+
+    .blocks-embed__close {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      color: ButtonText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT — the served document, deliberately (conventions §1)
+
+     A frame is a box paper cannot operate, and a play control is a promise
+     paper cannot keep. Paper gets the poster (restored at the same
+     specificity as the on-screen hide, later in source — never
+     !important), the disclosure, and the escape link's text naming where
+     the content lives. The frame, the close control, and the activation
+     overlay go: every one is an interaction.
+     ======================================================================== */
+
+  @media print {
+    blocks-embed[data-blocks-ready][data-blocks-active] .blocks-embed__poster {
+      display: block;
+    }
+
+    /* Same (0,1,0) as the base .blocks-embed__control display, later in
+       source, so it wins for the link variant too — never !important. */
+    .blocks-embed__activate,
+    .blocks-embed__control,
+    .blocks-embed__frame,
+    .blocks-embed__close {
+      display: none;
+    }
+  }
+}

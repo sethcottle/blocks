@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "video",
+  "type": "registry:component",
+  "title": "Video",
+  "description": "A self-hosted native <video> whose enforcement system is the product: exactly two legal caption states — a real <track kind=captions> or a typed `silent` claim that then REQUIRES a text equivalent (caption, description, or transcript slot) — with anything else a build failure, and the silent claim itself verified by ffprobe when available (graceful skip otherwise; probe=\"off\" is the documented escape hatch). The accessible name is mandatory at build (visually hidden document text + aria-labelledby — the source's caption-but-no-label anonymous video cannot ship). A video with audio must carry an audio-description path: a kind=descriptions track, a switchable audio-described cut (served as a real link that navigates; enhanced into an in-place source swap that preserves the playhead, renamed only after the intercept attaches), or the typed claim noAudioDescription. No autoplay attribute ever ships, kit-wide: the muted looping demo mode is opted in by the runtime only after a LIVE prefers-reduced-motion read, stands down mid-loop when the preference changes, gives its 44px pause toggle a visible-label option, and lets an explicit reader pause outrank the IntersectionObserver that drives playback. Caption tracks must be same-origin (root-relative), transcript ships as a native <details> associated via aria-details, and plain captioned playback renders zero JavaScript — the platform's own controls are the player.",
+  "categories": ["media", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/video/Video.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/video/Video.astro"
+    },
+    {
+      "path": "registry/src/astro/video/VideoRuntime.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/video/VideoRuntime.astro"
+    },
+    {
+      "path": "registry/src/astro/video/video.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/video/video.css"
+    },
+    {
+      "path": "registry/src/astro/video/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/video/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order video.css relies on. Render <Video src=\"…\" poster=\"…\" width={0} height={0} label=\"…\" captions=\"/captions/name.vtt\" /> where the video belongs; label is the mandatory accessible name, captions must be root-relative WebVTT, and a video with audio also needs descriptions=\"…\", describedSrc=\"…\", or the typed claim noAudioDescription (all build-guarded). Pass silent instead of captions only when the file genuinely has no meaningful audio — the build runs ffprobe against it when available, and silent then requires caption=\"…\", description=\"…\", or a transcript slot. demo (requires silent) is the muted looping interface-demo mode: never an autoplay attribute — the runtime opts in only after reading prefers-reduced-motion live, and toggleLabel=\"visible\" puts visible text on the 44px pause control. Plain captioned playback ships no JavaScript; only demo/describedSrc instances load the runtime. Pages that hand-write <blocks-video> markup with those features must add it once: <script>import \"@blocks-md/core/behaviors/video\";</script>. Strings default to English; pass strings={{ … }} to localize everything (full surface in docs/components/video.md). Have ffprobe on PATH in CI to keep the silent-claim probe active — it is optional by design and never a build dependency."
+}
