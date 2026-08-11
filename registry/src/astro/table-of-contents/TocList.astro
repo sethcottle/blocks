@@ -1,0 +1,96 @@
+---
+/*
+  blocks — table of contents: one level of the list, and every level under it.
+
+  A SEPARATE FILE ONLY BECAUSE IT RECURSES. `Astro.self` is how an Astro
+  component calls itself, and a component cannot do that from inside another
+  component's template — so the levels live here and TableOfContents.astro
+  renders the first one. Nothing else about it is independent: it has no
+  stylesheet, no script, and no meaning outside the panel it is rendered into.
+
+  A REAL NESTED <ol>, NOT A FLAT LIST WITH INDENTATION. Indentation is a
+  visual channel and nothing else; a screen reader hears "list of 9 items"
+  either way, and the reader loses the fact that four of them belong inside the
+  second. Nesting states it once, for everyone (WCAG 1.3.1). It also costs
+  nothing: the default depth range is a single level, so most pages render
+  exactly one <ol> and never reach the recursion.
+*/
+
+import type { TocNode } from "./guards";
+
+interface Props {
+  /** This level's headings, each carrying the headings nested under it. */
+  nodes: TocNode[];
+  /** Draw the decorative index column ("01", "02"). Top level only — see the
+      note on the span below. */
+  numbered: boolean;
+  /** 1 for the outermost list. Only the numbering reads it. */
+  level: number;
+}
+
+const { nodes, numbered, level }: Props = Astro.props;
+
+/*
+  THE NUMBERS ARE TOP-LEVEL ONLY, and that is a design decision rather than a
+  simplification. They are decoration — the <ol> already carries the ordering
+  they stand in for — and a nested row numbered "01" beside its parent's "03"
+  reads as a contradiction to anyone who can see both. Sub-rows are indented
+  plain text, which is what the nesting already says.
+*/
+const showIndex = numbered && level === 1;
+
+/* role="list" is not optional here: the stylesheet removes the list marker,
+   and Safari/VoiceOver strip list semantics from a list whose marker is gone
+   unless the role restates them. base.css's `ol[role="list"]` reset is what
+   the component's own rules then build on. */
+---
+
+<ol class="blocks-toc__list" role="list" data-blocks-part="toc-list">
+  {
+    nodes.map((node, index) => (
+      <li class="blocks-toc__item" data-blocks-part="toc-item">
+        {/*
+          data-blocks-toc-target rather than letting the runtime parse the
+          href: a link's .hash comes back percent-encoded, so a heading id with
+          an accent or a CJK character would need a decode round trip to match
+          the element it points at. The attribute is the id, verbatim.
+        */}
+        <a
+          class="blocks-toc__link"
+          data-blocks-part="toc-link"
+          href={`#${node.slug}`}
+          data-blocks-toc-target={node.slug}
+        >
+          {/*
+            The index is decorative, and aria-hidden for a reason worth
+            stating: inside the link it would otherwise be read as part of the
+            accessible name, so a screen reader would announce "zero one, The
+            short version" for every row. Markup rather than a CSS counter for
+            the same reason — ::before content IS included in name computation
+            by Chromium and WebKit both, so a counter could not be hidden from
+            it.
+          */}
+          {showIndex && (
+            <span
+              class="blocks-toc__index blocks-tabular"
+              data-blocks-part="toc-index"
+              aria-hidden="true"
+            >
+              {String(index + 1).padStart(2, "0")}
+            </span>
+          )}
+          {/*
+            A bare text node, not a wrapper. It is the link's whole accessible
+            name, and the flex container makes it an anonymous item that takes
+            the gap exactly as an element would, so a span would have bought
+            markup and nothing else.
+          */}
+          {node.text}
+        </a>
+        {node.children.length > 0 && (
+          <Astro.self nodes={node.children} numbered={numbered} level={level + 1} />
+        )}
+      </li>
+    ))
+  }
+</ol>

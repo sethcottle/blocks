@@ -1,0 +1,251 @@
+---
+/*
+  Prose hardening demo — the three components that harden what a markdown
+  pipeline emits. Exercises:
+
+  - prose-table: the conditional tab stop (a table that fits is NOT a tab
+    stop once the script has measured it; one that overflows is, and
+    announces itself by its caption), the visible and the visually hidden
+    caption forms, and the --blocks-prose-table-min knob
+  - prose-pre: language-derived names ("TypeScript code"), the no-language
+    fallback ("Code"), an explicit label, and a block long enough to scroll
+  - prose-link: the default (nothing forced), newTab with its hidden warning
+    and visible mark, an author-written target="_blank" annotated anyway,
+    and mailto left alone
+
+  WHAT TO TEST BY HAND (AGENTS.md's checklist):
+
+  - Tab through the page. Exactly the tables and code blocks that actually
+    overflow at your window width should be tab stops. Resize the window
+    narrow, Tab again: more of them are. Focus one and resize until it fits
+    — the stop must NOT vanish under your focus; Tab away and back and it
+    is gone.
+  - With a screen reader, Tab onto an overflowing table: it announces its
+    caption, "group", and the operating hint, then the arrow keys scroll it.
+  - With a screen reader, BROWSE (do not Tab) past a table that fits: the
+    operating hint must not be read at all. It is hidden in the same step
+    that removes the stop, because a visually hidden span is still in the
+    accessibility tree and "the arrow keys scroll it" is false of a table
+    that does not scroll. Narrow the window until the table overflows and
+    browse again: the hint is back.
+  - Disable JavaScript and reload: every table and code block is a named,
+    reachable scroll region. Nothing is missing; some stops are simply
+    redundant, which is the safe direction.
+  - Print preview: no scroll box clips its table, and long code lines wrap
+    instead of being cut off the sheet. The new-tab marks are gone.
+  - Forced colors: the scroll boxes keep an edge; the code block keeps its
+    boundary once its plane flattens.
+
+  What this page deliberately does NOT do: render a table without a caption
+  or a label. That is a build error by design — an unnamed data table
+  refusing to build is the component working.
+
+  KNOWN, AND NOT THIS PAGE'S BUG: in a production build this page currently
+  ships with no script at all, so nothing is measured and every scroll
+  region keeps the served tab stop. That is DECISIONS.md entry 9 happening
+  again — `@blocks-md/core`'s `sideEffects` list has to name
+  "./src/behaviors/prose.ts", because the components' `<script>` is a bare
+  import whose entire point is the customElements.define at import time, and
+  a bundler told the module is pure drops it silently. `astro dev` does not
+  tree-shake, so the behaviour is verifiable there until the list is fixed.
+*/
+
+import ProseLink from "../../../../registry/src/astro/prose/ProseLink.astro";
+import ProsePre from "../../../../registry/src/astro/prose/ProsePre.astro";
+import ProseTable from "../../../../registry/src/astro/prose/ProseTable.astro";
+import Demo from "../layouts/Demo.astro";
+
+/* Code samples as template literals, so the <pre> receives exactly these
+   characters: whitespace inside a <pre> is content, and template
+   indentation would print as a blank indented first line. */
+const typescriptSample = `export function overflowing(el: HTMLElement): boolean {
+  /* One pixel of slack: fractional scroll widths are normal. */
+  return el.scrollWidth - el.clientWidth > 1;
+}`;
+
+const shortSample = `pnpm add @blocks-md/core`;
+
+const wideSample = `const announcement = \`\${caption} — \${rows} rows, \${columns} columns, sorted by the column the reader chose, which is the one piece of state this table keeps\`;`;
+---
+
+<Demo
+  title="Prose hardening"
+  lede="Three components that harden what a markdown pipeline emits: tables and code blocks become named scroll regions whose tab stop exists only when there is something to scroll, and links stop opening new tabs without saying so."
+>
+  <section class="demo-section" aria-labelledby="table-heading">
+    <h2 id="table-heading">Tables</h2>
+    <p class="demo-note">
+      The first table fits at a normal window width, so the script removes its tab stop; the
+      second is held at <code>max-content</code> and scrolls, so it keeps one. Both are named by
+      their own <code>&lt;caption&gt;</code>, which is also the scroll region’s name — one piece
+      of document text, two references, no way for them to disagree.
+    </p>
+
+    <ProseTable caption="Kit stylesheets, and what each one is for">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col">Layer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>tokens.css</td>
+          <td>blocks.tokens</td>
+        </tr>
+        <tr>
+          <td>base.css</td>
+          <td>blocks.base</td>
+        </tr>
+        <tr>
+          <td>prose-table.css</td>
+          <td>blocks.components</td>
+        </tr>
+      </tbody>
+    </ProseTable>
+
+    <p class="demo-note">
+      A table wide enough to scroll. <code>--blocks-prose-table-min: max-content</code> is the
+      opt-in knob that stops a many-column table squeezing its text into columns one word wide;
+      it is off by default because that is a judgement about a particular table.
+    </p>
+
+    <ProseTable
+      caption="Support matrix, as the AT programme will publish it"
+      style="--blocks-prose-table-min: max-content"
+    >
+      <thead>
+        <tr>
+          <th scope="col">Component</th>
+          <th scope="col">NVDA / Firefox</th>
+          <th scope="col">JAWS / Chrome</th>
+          <th scope="col">VoiceOver / Safari</th>
+          <th scope="col">TalkBack / Chrome</th>
+          <th scope="col">Last tested</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>prose-table</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>prose-pre</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>prose-link</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>not yet verified</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </ProseTable>
+
+    <p class="demo-note">
+      The same component with <code>label</code> instead of <code>caption</code>: the{" "}
+      <code>&lt;caption&gt;</code> is still there and still names the table and the region — it is
+      simply visually hidden, for a table the prose above it has already introduced.
+    </p>
+
+    <ProseTable label="Token planes and their measured contrast">
+      <thead>
+        <tr>
+          <th scope="col">Token</th>
+          <th scope="col">On ground, light</th>
+          <th scope="col">On ground, dark</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>--blocks-ink</td>
+          <td>17.43:1</td>
+          <td>16.93:1</td>
+        </tr>
+        <tr>
+          <td>--blocks-ink-2</td>
+          <td>10.73:1</td>
+          <td>11.75:1</td>
+        </tr>
+      </tbody>
+    </ProseTable>
+  </section>
+
+  <section class="demo-section" aria-labelledby="pre-heading">
+    <h2 id="pre-heading">Code blocks</h2>
+    <p class="demo-note">
+      Names are derived here, not deferred to a highlighter’s configuration: this block’s
+      accessible name is “TypeScript code”, assembled from a language map a consumer can extend
+      and a template a translator can reorder. The name is visually hidden document text outside
+      the <code>&lt;pre&gt;</code> — inside, it would be copied along with the code.
+    </p>
+
+    <ProsePre lang="ts"><code>{typescriptSample}</code></ProsePre>
+
+    <p class="demo-note">
+      No language: the name falls back to “Code”. Short enough to fit, so the script takes its
+      tab stop away.
+    </p>
+
+    <ProsePre><code>{shortSample}</code></ProsePre>
+
+    <p class="demo-note">
+      One long line, so it scrolls and keeps its stop. Focus it and use the arrow keys; the hint
+      it is described by says so.
+    </p>
+
+    <ProsePre lang="ts"><code>{wideSample}</code></ProsePre>
+
+    <p class="demo-note">
+      An explicit <code>label</code>, for the block whose subject is not its language.
+    </p>
+
+    <ProsePre lang="sh" label="Installing the kit"><code>{shortSample}</code></ProsePre>
+  </section>
+
+  <section class="demo-section" aria-labelledby="link-heading">
+    <h2 id="link-heading">Links</h2>
+    <p class="demo-note">
+      With <code>site</code> set to <code>https://example.com</code>: an
+      <ProseLink href="https://example.com/about" site="https://example.com">internal link</ProseLink>
+      is left entirely alone, and so is an
+      <ProseLink href="https://blocks.md" site="https://example.com">external one</ProseLink> —
+      the default forces nothing (WCAG G200). The host-spoofing case is the point of parsing
+      rather than string matching:
+      <ProseLink href="https://example.com.evil.test/login" site="https://example.com"
+        >this one</ProseLink
+      > is external, however much of the site’s own URL its host starts with.
+    </p>
+
+    <p class="demo-note">
+      With <code>newTab</code>, an external link gains a real warning inside its accessible name
+      and the visible mark that tells a sighted reader the same fact:
+      <ProseLink href="https://blocks.md" site="https://example.com" newTab
+        >the kit’s own site</ProseLink
+      >. Suppress the glyph with <code>mark=&#123;false&#125;</code> where a site’s link styling
+      already says it:
+      <ProseLink href="https://blocks.md" site="https://example.com" newTab mark={false}
+        >the same link, unmarked</ProseLink
+      >.
+    </p>
+
+    <p class="demo-note">
+      A link whose author already wrote <code>target="_blank"</code> is annotated whether or not{" "}
+      <code>newTab</code> is set — a new tab that opens without warning is the defect:
+      <ProseLink href="https://blocks.md" target="_blank">an author-opened tab</ProseLink>. A
+      <ProseLink href="mailto:hello@example.com" site="https://example.com" newTab
+        >mailto: link</ProseLink
+      > opens no tab at all, so it is never given the promise of one.
+    </p>
+  </section>
+</Demo>

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "page-nav",
+  "type": "registry:component",
+  "title": "Page nav",
+  "description": "Static previous/next pair within a content set: a <nav> landmark named by visually hidden document text, holding one or two native links whose accessible name is the direction word plus the destination's title (\"Previous, LittleLink\"). The direction is REAL TEXT inside the link, never an arrow glyph a screen reader has to guess at, and both words are overridable strings — the audit's one finding on the source, where the landmark label was configurable while the directions were baked-in English. Absent entirely when both sides are empty (no hollow landmark), which is a state rather than a build error, and a lone link stays left-aligned so position cues stay truthful. Hover and keyboard focus add an underline under the title rather than changing colour alone (WCAG 1.4.1); target size is computed to clear WCAG 2.5.5 (44×44). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Build guards refuse a target with no title, a target with no href, an unnamed landmark, and a blanked direction word.",
+  "categories": ["navigation", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/page-nav/PageNav.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/page-nav/PageNav.astro"
+    },
+    {
+      "path": "registry/src/astro/page-nav/page-nav.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/page-nav/page-nav.css"
+    },
+    {
+      "path": "registry/src/astro/page-nav/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/page-nav/guards.ts"
+    }
+  ],
+  "docs": "PageNav has no behavior module — the @blocks-md/core dependency is for its stylesheets: page-nav.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import \"@blocks-md/core/styles/blocks.css\" once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still one or two working links. Pass previous/next as { href, title } or null at the ends of a set — with both absent the component renders nothing, so it is safe to place unconditionally in a layout — and label as the set's name (\"Case studies\"), which is required because only the caller knows which set these are the ends of. Translate the direction words through strings: { previous: \"Previous\", next: \"Next\" }; do not swap them for arrow glyphs or hide them from sighted readers. --blocks-page-nav-min (12rem) is the stacking threshold for long titles; the next-link alignment is a container query on the component's own inline size at 2 × that + --blocks-page-nav-gap (25.5rem at the defaults), so the pair stacks and the alignment lets go at the same width — move either knob far and restate the alignment rule at your own arithmetic (the doc prints it). Full anatomy, knobs, keyboard table, and anti-patterns in docs/components/page-nav.md."
+}

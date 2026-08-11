@@ -1,0 +1,164 @@
+---
+/*
+  blocks — meta list, Astro skin: the facts strip above an article.
+
+  Role, company, years, platforms. The things a reader checks before deciding
+  whether to read the rest.
+
+  THE ELEMENT IS THE COMPONENT. A definition list, so "Role" and "Product
+  Design Lead" reach assistive technology as a term and its description
+  rather than as two strings that happen to sit near each other. Four
+  labelled divs in a grid look identical and say nothing, which is why the
+  <dl> is enforced on both authoring paths (guards.ts) rather than
+  recommended in a comment.
+
+  The <div> wrappers are the pairs. They are valid <dl> children by the HTML
+  standard (a dl may contain divs each wrapping one or more dt/dd groups) and
+  they are what makes each pair a single grid cell — the layout that lets a
+  strip of four facts reflow to two columns and then one without the term
+  ever separating from its value.
+
+  EMPTY VALUES ARE DROPPED, not rendered as a blank cell. A project with no
+  platforms simply has one fewer column; a column headed PLATFORMS with
+  nothing under it is a fact the page does not have, formatted as though it
+  did.
+
+  A TERM MAY BE A GLYPH INSTEAD OF A WORD, and the word does not disappear
+  when it does — it stops being painted. Narration is the case this exists
+  for: when every entry carries one, spelling out NARRATION above every
+  duration is a column of type that says the same thing on every page. The
+  label is still rendered, as visually hidden document text beside the glyph
+  (or visibly, with iconLabel: "visible"), so the term/value pairing survives
+  intact for a screen reader and the glyph itself is aria-hidden — one name
+  per term, and it is the word.
+
+  WHAT THIS PORT DELIBERATELY DROPPED, and why (the extraction decisions):
+
+  - THE DEPENDENCY-INJECTED TERM COMPONENT IS GONE. The source took the
+    component that draws the glyph as a PROP (`iconTerm={IconHint}`), which
+    existed for one bundler's behaviour: Astro collects a page's CSS by
+    walking the route's module graph, so a plain top-level import would have
+    put the icon stylesheet on every route with a meta strip, including the
+    25 that draw no icon. Real constraint, wrong shape to ship in a kit —
+    it is a component-valued prop that exists to move a CSS edge, and no
+    consumer can be expected to know that. A slot does the same job with the
+    same bundling property (slotted markup lives on the route that writes
+    it) and is a shape every Astro author already knows.
+
+  - THE TOOLTIP PATH IS GONE, and this is the load-bearing one. The source
+    put the term's word in a hover/focus tooltip. A tooltip owes WCAG 1.4.13
+    (dismissable, hoverable, persistent), which the component that drew it
+    satisfied or did not — unverified either way. Rather than ship an
+    unverifiable hover affordance, the word is document text in every
+    configuration: visible by default, visually hidden beside a glyph. Text
+    survives machine translation, composes into the accessible name, and
+    prints; a tooltip does none of those things (conventions §5).
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): a reader with JavaScript
+  disabled gets exactly what everyone else gets — the whole strip, terms,
+  values, glyphs and all.
+
+  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors hand
+  write the identical markup and guards.ts refuses one that has lost a part.
+  See docs/components/meta-list.md for the copy blocks.
+*/
+
+import { assertIconSlot, assertMetaItems, type MetaIconLabel, type MetaItem } from "./guards";
+
+import "./meta-list.css";
+
+export type { MetaIconLabel, MetaItem };
+
+interface Props {
+  /** The pairs, in the order they should be read. */
+  items: MetaItem[];
+  class?: string;
+}
+
+const { items, class: className }: Props = Astro.props;
+
+/* Prop shapes fail here, at the file that set them (conventions §8), and
+   before anything is filtered: an item with a malformed icon field is a
+   mistake in the author's data whether or not its value happened to be
+   empty. */
+assertMetaItems(items);
+
+/* Empty values drop the pair. `present` is what renders; nothing downstream
+   sees the dropped items again. */
+const present = items.filter((item) => item.value.trim().length > 0);
+
+/*
+  Icon slots are rendered to strings here rather than emitted as <slot />
+  elements, and that is what makes the two icon guards possible at build
+  time: a plain <slot /> is opaque to the frontmatter, so "this item asks for
+  a glyph and nothing was passed" and "this glyph contains a tab stop inside
+  an aria-hidden wrapper" could only have been sentences in the docs. Astro
+  renders each slot once; the string is injected with set:html below.
+*/
+const drawn = await Promise.all(
+  present.map(async (item) => {
+    if (item.icon === undefined) return { item, icon: undefined };
+
+    const icon = Astro.slots.has(item.icon) ? await Astro.slots.render(item.icon) : undefined;
+
+    assertIconSlot(item.label, item.icon, icon);
+
+    return { item, icon };
+  }),
+);
+---
+
+{
+  drawn.length > 0 && (
+    <dl class:list={["blocks-meta-list", className]} data-blocks-part="meta-list">
+      {drawn.map(({ item, icon }) => (
+        <div class="blocks-meta-list__pair" data-blocks-part="meta-list-pair">
+          <dt
+            class:list={["blocks-meta-list__term", icon && "blocks-meta-list__term--icon"]}
+            data-blocks-part="meta-list-term"
+          >
+            {icon && (
+              /* aria-hidden because the label beside it is already the term's
+                 text. Without this the glyph's own title or alt would join
+                 the term as a second, weaker name — and the guard refuses
+                 anything focusable in here, so nothing is stranded by it. */
+              <span
+                class="blocks-meta-list__icon"
+                data-blocks-part="meta-list-icon"
+                aria-hidden="true"
+                set:html={icon}
+              />
+            )}
+            <span
+              class:list={[
+                "blocks-meta-list__label",
+                /* Hidden is the default beside a glyph — the word is still
+                   there, it is just not painted. `visible` keeps both, for a
+                   term whose glyph is decoration rather than shorthand. */
+                icon && (item.iconLabel ?? "hidden") === "hidden" && "blocks-visually-hidden",
+              ]}
+              data-blocks-part="meta-list-label"
+            >
+              {item.label}
+            </span>
+          </dt>
+          <dd
+            class:list={[
+              "blocks-meta-list__value",
+              /* Both classes: the utility from base.css, and the modifier the
+                 stylesheet restates the properties on, so the hand-written
+                 form cannot lose tabular figures by dropping one of them. */
+              item.tabular && "blocks-meta-list__value--tabular",
+              item.tabular && "blocks-tabular",
+            ]}
+            data-blocks-part="meta-list-value"
+          >
+            {item.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}

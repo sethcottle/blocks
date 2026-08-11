@@ -1,0 +1,342 @@
+/*
+  blocks — link list. Where a thing lives: name on the left, host on the
+  right, rules between.
+
+  Every visual decision here is presentation only. The list element, the row
+  order, the label text, the host text, and the new-tab announcement are all
+  document content — a reader with this stylesheet missing gets an ordinary
+  bulleted list of working links with their hosts beside them, which is the
+  same information in a plainer arrangement.
+
+  Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
+  blocks.components;` once, first; this file only fills its slot. The
+  source system needed an `[href]` attribute selector on these rules to beat
+  a global underline rule; cascade layers replace that trick entirely
+  (DECISIONS entry 3), so the selectors here are plain classes.
+
+  CONTRAST. Every ratio quoted below is WCAG 2.x relative luminance computed
+  on the token hexes in @blocks-md/core tokens.css — measured, never
+  estimated (conventions §2) — and stated for BOTH themes, against both
+  content planes, because a component cannot know which plane it lands on.
+
+  FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1): a 2px
+  outline at 2px offset with a ground-coloured moat, which on a full-width
+  row reads as the whole row lighting up.
+*/
+
+@layer blocks.components {
+  .blocks-link-list {
+    display: grid;
+    /*
+      minmax(0, 1fr) rather than the implicit 1fr, and the 0 is load bearing.
+      A grid track sized `1fr` still floors at the largest item's min-content
+      width, and a row's min-content includes the host — which is
+      `white-space: nowrap`, so its min-content is the WHOLE hostname. One
+      long host (status.eu-west-1.infrastructure.example.com) therefore
+      widened the track past the page and put a horizontal scrollbar under
+      the whole document, on exactly the narrow screens least able to afford
+      one. Found by measuring the built page, not by reading the source.
+      Pairing this with min-inline-size: 0 on the row below is what lets the
+      host's ellipsis do the job it was written for.
+    */
+    grid-template-columns: minmax(0, 1fr);
+    /* A <ul> arrives with UA block margins; the kit ships no page typography
+       and cannot name a consumer's flow system (DECISIONS entry 8), so the
+       root normalises its own onto a knob. Collapsing block margins mean a
+       consumer flow gap still wins where it is larger. The UA list indent is
+       dealt with one rule down, where the markers are. */
+    margin-block: var(--blocks-link-list-margin-block, var(--blocks-space-8, 2rem));
+    margin-inline: 0;
+  }
+
+  /*
+    The marker reset is GATED ON THE ROLE, exactly the way base.css gates its
+    own (`:where(ul[role="list"], ol[role="list"])`), and the gate is the
+    safety property rather than a formality: Safari with VoiceOver drops list
+    semantics from a list whose markers are gone, so `list-style: none` on a
+    <ul> that has not restated role="list" silently costs the reader the row
+    count. The component always emits the role and the md guard refuses markup
+    that lost it — but a hand-written list that slipped past a pipeline with no
+    guard wired must degrade to a plain bulleted list of working links, not to
+    a marker-less run of rows announcing nothing. Restated here rather than
+    left to base.css so the component stylesheet is correct on its own under
+    partial adoption (conventions §2).
+
+    The UA list indent goes with the markers for the same reason: with them, it
+    is what makes the row read as a list item.
+  */
+  .blocks-link-list[role="list"] {
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Rules between rows, and one closing the set, the way a printed index
+     rules off its entries. Non-informational furniture (tokens.css): they
+     separate, they never signify, so they owe no text-contrast minimum.
+     Measured anyway against the ground plane — light #e3e3de 1.24:1 · dark
+     #26262a 1.31:1 — and pinned to CanvasText under forced colours below. */
+  .blocks-link-list__item {
+    /* A grid item's automatic minimum size is its min-content width; without
+       this the row refuses to be narrower than its longest unbreakable
+       string and overflows the track it was given (see the root). */
+    min-inline-size: 0;
+    border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  .blocks-link-list__item:last-child {
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  .blocks-link-list__link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--blocks-space-4, 1rem);
+    padding-block: var(--blocks-link-list-row-padding, var(--blocks-space-3, 0.75rem));
+    /*
+      TARGET SIZE, shown rather than assumed (conventions §5). The row's own
+      height is the label's line box plus its padding:
+
+        13px label × 1.5 line-height       = 19.5px
+        + 0.75rem padding-block, both ends = 24px
+        --------------------------------------------
+                                             43.5px
+
+      Half a pixel under the 44×44 ideal of WCAG 2.5.5 (and comfortably over
+      the 24px minimum of 2.5.8), which is close enough to be worth closing
+      outright rather than explaining: the floor below pins it at 44px, and
+      it keeps holding when a consumer scales the type down. The inline
+      dimension is the full width of the list, so only the block axis was
+      ever in question.
+    */
+    min-block-size: var(--blocks-link-list-row-size, 2.75rem);
+    /* --blocks-ink-dim on the content planes:
+       light #55555d — ground #fbfbfa 7.13:1 AAA · raised #f1f1ee 6.53:1 AA
+       dark  #a1a1a6 — ground #0a0a0b 7.69:1 AAA · raised #17171a 6.95:1 AA */
+    color: var(--blocks-ink-dim, LinkText);
+    font-size: var(--blocks-link-list-size, var(--blocks-fs-small, 0.8125rem));
+    line-height: var(--blocks-lh-normal, 1.5);
+    /*
+      No underline at rest, and the reasoning is specific rather than
+      stylistic. WCAG 1.4.1 is about using colour ALONE to distinguish
+      something — the case it names is a link inside a block of text, where
+      nothing but colour separates the link from the prose around it. There
+      is no prose here: every row of this list is a link, each on its own
+      ruled line, in a list that announces itself as one. The affordance is
+      structural, and the underline arrives on hover and on focus as
+      text-decoration rather than as a colour change.
+
+      A consumer whose link list sits inside running prose should set
+      --blocks-link-list-label-decoration: underline, at which point the
+      hover/focus rule below only changes that one decoration's colour.
+
+      THE LITERAL `none` HERE IS LOAD BEARING, and the knob is deliberately
+      NOT read on this element. Per CSS Text Decoration 3 §2.2, a decoration
+      set on an ancestor is drawn BY the ancestor across its whole inline box
+      and is not affected by a descendant's own text-decoration-* values — the
+      descendant simply draws a second one. So a knob applied here would (a)
+      underline the host span as well, which is not what a token called
+      "label-decoration" says, and (b) leave the label carrying TWO parallel
+      underlines on hover: the anchor's, at the UA offset in the anchor's ink,
+      plus its own at 0.22em in the accent. The knob therefore lands on the
+      label, one rule down, so the same element owns the decoration in both
+      states and hover really does only recolour it. This declaration stays as
+      a flat `none` to clear the UA underline from the whole row — host
+      included.
+    */
+    text-decoration-line: none;
+  }
+
+  /*
+    PRIMARY: order first, emphasis second, and the emphasis is two channels.
+    Marked rows are already at the top of the list, in the DOM, which is the
+    channel every reader shares. On screen they also carry the full ink and
+    a heavier weight — two channels rather than one (WCAG 1.4.1), and the
+    weight is the one that survives forced colours, where every ink in this
+    file collapses into the system's link colour.
+
+    --blocks-ink on the content planes:
+    light #16161a — ground 17.43:1 · raised 15.95:1   AAA
+    dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA
+  */
+  .blocks-link-list__link--primary {
+    color: var(--blocks-ink, LinkText);
+    font-weight: var(--blocks-weight-medium, 500);
+  }
+
+  .blocks-link-list__label {
+    /* Allowed to wrap; the host is what truncates. */
+    text-wrap: pretty;
+    /* The rest-state decoration knob lives HERE rather than on the row (see
+       the note above it): the label is the element the token is named for,
+       and it is the element the hover/focus rule below re-colours — one
+       decoration, one owner, in both states. */
+    text-decoration-line: var(--blocks-link-list-label-decoration, none);
+    /* Set at rest as well as on hover so the two states differ by COLOUR
+       alone: a prose list with the knob on must not shift its underline half
+       a millimetre when a pointer crosses it. Inert while the knob is `none`,
+       because there is no decoration to thicken or offset. */
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.22em;
+  }
+
+  .blocks-link-list__link:hover .blocks-link-list__label,
+  .blocks-link-list__link:focus-visible .blocks-link-list__label {
+    text-decoration-line: underline;
+    /*
+      --blocks-project-accent-safe is the kit's per-instance brand colour
+      contract (tokens.css): it defaults to --blocks-accent, and a consumer
+      that sets --blocks-project-accent on a .blocks-accent-scope ancestor
+      gets that brand colour with its oklch lightness pinned into a legible
+      band. This is where the source site's --project-accent-safe underline
+      lands in the kit, with the derivation owned by the token layer rather
+      than by this component.
+
+      An underline is a non-text indicator, so the bar is 3:1 (WCAG 1.4.11),
+      and every value this can resolve to clears it:
+        default --blocks-accent  light #6123c0 8.08:1 ground · 7.39:1 raised
+                                 dark  #af97ff 8.19:1 ground · 7.41:1 raised
+        pinned brand colours     worst 4.82:1 light · 5.40:1 dark, measured
+                                 across 23 real brand hexes on all three
+                                 planes under both gamut-mapping behaviours
+                                 (tokens.css records the derivation)
+    */
+    text-decoration-color: var(
+      --blocks-link-list-underline-color,
+      var(--blocks-project-accent-safe, currentColor)
+    );
+  }
+
+  .blocks-link-list__host {
+    /* --blocks-ink-faint on the content planes. The smallest meta tier, and
+       it is held to the 4.5:1 body-text bar rather than the large-text one
+       because 12px is not large text:
+       light #6b6b74 — ground 5.10:1 · raised 4.66:1   AA
+       dark  #82828a — ground 5.19:1 · raised 4.69:1   AA */
+    color: var(--blocks-ink-faint, LinkText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta, 0.01em);
+    /* A long host must not push the label into a wrap on a narrow screen, so
+       the host is the part that gives: it shrinks (min-inline-size: 0 is
+       what lets a flex item shrink below its content) and ellipses.
+
+       Worth knowing rather than hiding: the FULL host stays in the DOM, so
+       assistive technology reads all of it while the screen shows the
+       truncated form. That is the one asymmetry left in this component and
+       it runs the safe direction. There is deliberately no title attribute
+       restoring the rest on hover — a hover-only affordance is unreachable
+       by keyboard and by touch, and owes WCAG 1.4.13 besides. A list whose
+       hosts routinely truncate wants host="off" and a label that names the
+       destination. */
+    /* The shrink factor is enormous rather than the default 1, and that is
+       what actually enforces the sentence above. Flex distributes shrinkage
+       in proportion to factor × base size, so at 1 the label surrendered a
+       share of every pixel the host needed to give up — measured at 375px in
+       the built page, "Status page" lost 0.2px against a 56-character host
+       and wrapped to two lines for it. At this factor the label's share
+       rounds to nothing and it only gives up width once the host has none
+       left, at which point wrapping is the correct answer rather than a
+       side effect. Deliberately NOT flex-shrink: 0 on the label, which would
+       hold it at max-content and overflow the row for a genuinely long name.
+       min-inline-size: 0 is what lets a flex item shrink below its content
+       at all. */
+    flex: 0 9999 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* [hidden] restated at class specificity so an author display rule can
+     never silently defeat it (conventions §1.3). The list hides nothing of
+     its own — this covers markup a consumer nests into a row. */
+  .blocks-link-list [hidden] {
+    display: none;
+  }
+
+  @media print {
+    /* The served arrangement IS the printed arrangement — nothing is hidden
+       and nothing rearranges, so conventions §1.4 has nothing to restore.
+       Two print-only concerns, both about paper's own failure modes. */
+
+    /* A row must not break across a page. */
+    .blocks-link-list__item {
+      break-inside: avoid;
+    }
+
+    /*
+      Paper cannot be clicked. Every row is a destination whose address the
+      printed page otherwise loses entirely — and with host="off" it loses
+      even the hostname. So on paper the href is printed beneath the row.
+      The host span stays where it is: it is the domain at a glance, and this
+      is the full address including the path, so the two do different jobs.
+
+      SCOPED TO ADDRESSES A PRINTED PAGE CAN ACTUALLY USE. `url` is documented
+      as absolute, root-relative, or a fragment, and only the absolute form
+      survives being carried away from the screen: a row printing
+      "Read the case study (/)" or "(#pricing)" is worse than one printing
+      nothing, because it looks like an address and is not one — nobody can
+      type it into anything. Relative rows therefore print as their label and
+      host alone, which is the whole of what the document knows about them.
+
+      Generated content, and only inside @media print, so nothing here can
+      reach the accessibility tree of the screen document. Long addresses are
+      allowed to break rather than run off the edge of the sheet.
+
+      The address takes its OWN LINE, and that is the fix for a flex problem
+      rather than a taste in layout: the ::after is a third flex item in a
+      space-between row whose host carries flex-shrink 9999 (see the host
+      rule), so on one line the host would absorb essentially all the
+      shrinkage and ellipse away to make room for the address — deleting the
+      domain-at-a-glance this rule's own second paragraph promises to leave
+      alone. Wrapping the row and giving the address a 100% basis pushes it
+      onto a line of its own, where nothing has to give and `overflow-wrap`
+      breaks it if the sheet is narrower than the URL.
+    */
+    .blocks-link-list__link {
+      flex-wrap: wrap;
+    }
+
+    .blocks-link-list__link:is([href^="http://" i], [href^="https://" i])::after {
+      content: "(" attr(href) ")";
+      flex-basis: 100%;
+      min-inline-size: 0;
+      color: var(--blocks-ink-faint, CanvasText);
+      font-size: var(--blocks-fs-meta, 0.75rem);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /*
+      What survives on its own: the row rules become CanvasText borders, the
+      link inks all collapse into the system's LinkText, and the hover/focus
+      underline keeps painting because text-decoration-color is forced along
+      with the text. Collapsing the inks costs the primary distinction its
+      colour channel — which is exactly why primary also carries weight and,
+      before either of them, position.
+
+      Two restatements only. The rules are pinned because a consumer's
+      `--blocks-rule: transparent` is honoured under forced colours, and once
+      the plane colours flatten to Canvas those rules are the only thing
+      separating one destination from the next.
+
+      No forced-color-adjust: none anywhere — overriding the reader's palette
+      would break Windows High Contrast themes for nothing.
+    */
+    .blocks-link-list__item {
+      border-block-start-color: CanvasText;
+    }
+
+    .blocks-link-list__item:last-child {
+      border-block-end-color: CanvasText;
+    }
+
+    /* The accent underline is neutralised by forcing; restate it in the
+       system's link colour so the hover/focus affordance still appears. */
+    .blocks-link-list__link:hover .blocks-link-list__label,
+    .blocks-link-list__link:focus-visible .blocks-link-list__label {
+      text-decoration-color: LinkText;
+    }
+  }
+}

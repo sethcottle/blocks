@@ -1,0 +1,199 @@
+/*
+  blocks — prose-table: a table that scrolls inside its own box instead of
+  widening the page, as a named, conditionally-focusable scroll region.
+
+  WHAT IS AND IS NOT STYLED HERE. The wrapper, the scroll box, and the
+  caption are the component's, so they are styled. THE TABLE IS NOT: cell
+  padding, rules, header weight, zebra striping, and numeric alignment
+  belong to the consuming document's prose, which already has opinions about
+  them, and a kit that repainted them would be picking a fight it cannot win
+  inside somebody else's article. The one table-level declaration here is a
+  knob that is off by default (--blocks-prose-table-min).
+
+  NOTHING IN THIS FILE HIDES OR REARRANGES ANYTHING, so there is no
+  [data-blocks-ready] gate to write (conventions §1.2): the served scroll
+  region is complete — reachable, named, described — and the behaviour's only
+  visual output is the [data-scrollable] / [data-overflow-start] /
+  [data-overflow-end] hooks on the root, which exist only while it is
+  attached and are therefore ready-gated by construction. They are public
+  API, documented in prose.md, and painted with nothing by default: an edge
+  fade over a table's last column hides data, which is not a trade this
+  component gets to make on a consumer's behalf.
+
+  NOTHING HERE ANIMATES, so there is no motion to reduce and none is owed
+  (conventions §3 handles components that move; this one does not).
+
+  Everything lives in @layer blocks.components and consumes --blocks-*
+  tokens only. Load-bearing colour tokens carry system-colour fallbacks so
+  partial token adoption degrades to legible rather than to invisible
+  (conventions §2). Ratios below were computed with the WCAG 2.x
+  relative-luminance formula against the kit palette, for both themes.
+*/
+
+@layer blocks.components {
+  /* The custom element is an unknown element to CSS, which makes it inline
+     by default. Block, so the scroll box inside it fills the flow. */
+  .blocks-prose-table {
+    display: block;
+    margin-block: var(--blocks-prose-table-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /* ========================================================================
+     THE SCROLL BOX
+
+     `overflow-x: auto` is the whole mechanism, and the reason the rest of
+     this component exists: it is what stops a wide table from widening the
+     document (WCAG 1.4.10 reflow), and it is what creates a container only
+     a pointer can reach in engines that do not focus scrollers on their own
+     (WCAG 2.1.1). The served `tabindex` closes that; the behaviour removes
+     it again when there is nothing to scroll.
+
+     `overscroll-behavior-inline: contain` keeps a sideways swipe or
+     trackpad flick inside the table: without it, reaching the end of the
+     scroll hands the gesture to the page, which on several platforms is the
+     back-navigation gesture — a reader loses the article by scrolling a
+     table one flick too far.
+
+     `outline-offset: 0` is the one focus adjustment components are allowed
+     (AGENTS.md non-negotiable 1): the ring hugs the box. At the base
+     layer's 2px offset, a full-measure scroll box's ring is drawn outside
+     the reading column and clipped by whatever contains it, which is a
+     focus indicator that is present in the box model and absent on screen.
+
+     The 1px border is transparent and therefore invisible — it exists so
+     the forced-colors block below has geometry to colour without moving
+     anything. A border that appears only in high contrast would shift the
+     table by 1px exactly for the readers least able to absorb a surprise
+     reflow.
+     ======================================================================== */
+
+  .blocks-prose-table__scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    border: var(--blocks-hairline, 1px) solid transparent;
+    border-radius: var(--blocks-prose-table-radius, var(--blocks-radius-3, 8px));
+  }
+
+  .blocks-prose-table__scroll:focus-visible {
+    outline-offset: 0;
+  }
+
+  /*
+    Off by default. A table with many columns squeezes its text into columns
+    one word wide long before it ever overflows, and the fix is to let it
+    take its natural width and scroll — but that is a judgement about a
+    particular table's content, not a default a kit can make: forcing
+    max-content on a two-column table makes it scroll on a phone where
+    wrapping would have been perfectly readable. Set
+    --blocks-prose-table-min: max-content per table (or globally) to opt in.
+  */
+  .blocks-prose-table__table {
+    min-inline-size: var(--blocks-prose-table-min, auto);
+  }
+
+  /* ========================================================================
+     THE CAPTION
+
+     A real <caption> element, always — the table's accessible name comes
+     from it (HTML-AAM), and the scroll region borrows the same text by
+     reference, so one piece of document text names both and they cannot
+     disagree. `label` renders this same element with
+     .blocks-visually-hidden, which is why every visible-only declaration
+     below is scoped away from that class: the hidden form must be exactly
+     the utility and nothing else, and a margin or a max-inline-size landing
+     on it at (0,1,0) would beat the utility's zero-specificity :where()
+     rules.
+
+     UA stylesheets centre captions. Left (start) aligned instead, because a
+     centred title over a left-aligned table reads as a page heading rather
+     than as the table's name, and centred text is measurably harder to
+     scan.
+
+     --blocks-ink-2 on --blocks-bg-ground, measured (WCAG 2.x relative
+     luminance): light #3b3b42 on #fbfbfa — 10.73:1 · dark #c7c7cc on
+     #0a0a0b — 11.75:1. AAA in both themes. Deliberately the secondary ink
+     and not the dim ink the figure caption uses: this text is a NAME, the
+     first thing a reader needs in order to know whether the table is worth
+     their time, not a footnote under something they have already seen.
+     ======================================================================== */
+
+  .blocks-prose-table__caption:not(.blocks-visually-hidden) {
+    max-inline-size: var(--blocks-measure-caption, 46rem);
+    margin-block-end: var(--blocks-space-2, 0.5rem);
+    color: var(--blocks-ink-2, CanvasText);
+    font-size: var(--blocks-fs-small, 0.8125rem);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-align: start;
+    text-wrap: pretty;
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1.3)
+
+     This component serves nothing hidden, but the restatement is the
+     kit-wide belt: an author `display` rule on a descendant must never
+     silently defeat the attribute. The `until-found` half is excluded
+     exactly as the UA pair is, so find-in-page still reaches collapsed
+     content a consumer put in a cell.
+     ======================================================================== */
+
+  .blocks-prose-table [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1.5)
+
+     What survives on its own: the caption and every cell (text, repainted
+     to CanvasText), the focus ring (the system's), the tab stop and the
+     group name (semantics, never painted). What does not: the box. This
+     component paints no rest-state edge at all — the hairline above is
+     reserved GEOMETRY with `transparent` written literally, not a themeable
+     rule — and forced colours flatten the plane behind it, so the scroll box
+     would arrive here with no boundary of any kind, when its edge is the
+     only cue that the table continues past it. Colouring the reserved
+     hairline gives the region a boundary without gaining a pixel, and it
+     cannot be switched off by a consumer's token, because no token is
+     consulted.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-prose-table__scroll {
+      border-color: CanvasText;
+    }
+
+    .blocks-prose-table__caption:not(.blocks-visually-hidden) {
+      color: CanvasText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1.4)
+
+     A scroll container on paper is a guillotine: whatever is past the box's
+     edge is not clipped visually, it is not printed at all. So the box
+     stops scrolling and the table stops being held at max-content, and the
+     printed page gets the whole table reflowed to the sheet. Same (0,1,0)
+     specificity as the screen rules, later in source, so they win — never
+     !important.
+
+     The caption keeps its table: `break-after: avoid` stops a name being
+     printed at the foot of one page with the table it names on the next.
+     ======================================================================== */
+
+  @media print {
+    .blocks-prose-table__scroll {
+      overflow: visible;
+      border-color: transparent;
+    }
+
+    .blocks-prose-table__table {
+      min-inline-size: 0;
+    }
+
+    .blocks-prose-table__caption {
+      break-after: avoid;
+    }
+  }
+}

@@ -18,7 +18,9 @@
     "./src/behaviors/carousel.ts",
     "./src/behaviors/embed.ts",
     "./src/behaviors/lightbox.ts",
-    "./src/behaviors/video.ts"
+    "./src/behaviors/video.ts",
+    "./src/behaviors/table-of-contents.ts",
+    "./src/behaviors/prose.ts"
   ],
   "exports": {
     "./styles/blocks.css": "./src/styles/blocks.css",

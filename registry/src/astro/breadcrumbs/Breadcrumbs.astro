@@ -1,0 +1,132 @@
+---
+/*
+  Where this page sits: the trail of ancestors, then the page you are on.
+
+  THE SHAPE IS THE APG BREADCRUMB PATTERN, ported as-is, because it is
+  already right: a `<nav>` landmark wrapping an ordered `<ol>` — the levels
+  are ordered, so the list element says so — with the current page as an
+  unlinked `<span aria-current="page">`. A self-link is a control that
+  promises to take you somewhere and takes you nowhere; aria-current is the
+  half a screen reader hears and the last position in the trail is the half a
+  sighted reader sees.
+
+  THE SEPARATORS ARE REAL ELEMENTS MARKED aria-hidden, not `::before`
+  content. Generated content is announced by some screen readers and dropped
+  by others, and "Index slash Projects slash Hangar" is not an improvement on
+  "Index, Projects, Hangar". As markup the behaviour is the same everywhere.
+
+  THE LANDMARK'S NAME IS DOCUMENT TEXT, not an aria-label. The source set
+  `aria-label="Breadcrumb"`; the kit renders a visually hidden span and points
+  aria-labelledby at it (conventions §5, the DECISIONS entry 7 house rule):
+  text in the document survives machine translation, where an aria-label is
+  invisible to it. The string itself is overridable (conventions §6) — the
+  audit's one naming gap on this component was that "Breadcrumb" was baked in.
+
+  THE HOVER CUE IS NOT COLOUR ALONE. The audit's other finding: the source
+  moved links from `--ink-dim` to `--ink` on hover and changed nothing else,
+  so the only feedback that the pointer had landed on something was a shift
+  between two greys on the same plane — invisible to a reader who cannot
+  distinguish them and nearly invisible on a dim screen. Here hover and
+  keyboard focus both add an underline, which is a change of shape, and the
+  colour shift rides along as the second channel rather than the only one.
+  (The REST state stays underline-free: WCAG 1.4.1 is about links inside a
+  block of text, and a breadcrumb is unambiguously interactive from its
+  position and its landmark. Underlining every crumb at rest is the noisier
+  failure — that exemption is the source's reasoning and it survives audit.)
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): the HTML below is the
+  whole component in every state, and it is a working set of links with
+  styles off, with JavaScript off, and in a text browser.
+*/
+
+import type { BreadcrumbsStrings, Crumb } from "./guards";
+import { assertBreadcrumbs, mergeBreadcrumbsStrings, nextBreadcrumbsId } from "./guards";
+
+import "./breadcrumbs.css";
+
+export type { BreadcrumbsStrings, Crumb } from "./guards";
+
+interface Props {
+  /**
+   * The ancestors, outermost first: `[{ label: 'Index', href: '/' },
+   * { label: 'Projects', href: '/projects/' }]`. Two levels is the usual
+   * maximum before a trail stops being a summary. An empty trail is a build
+   * error — a breadcrumb containing only the page you are on has nowhere to
+   * go.
+   */
+  trail: Crumb[];
+  /** The page you are on. Rendered as text, never as a link. */
+  current: string;
+  /**
+   * Overrides for the two strings the component writes itself: the
+   * landmark's name and the separator mark (English defaults, full surface
+   * in docs/components/breadcrumbs.md).
+   */
+  strings?: Partial<BreadcrumbsStrings>;
+  class?: string;
+}
+
+const { trail, current, strings, class: className }: Props = Astro.props;
+
+/* mergeBreadcrumbsStrings, not a spread: Partial<BreadcrumbsStrings> permits
+   explicit undefined values (the natural product of conditional object
+   building), and a spread would let `{ label: undefined }` clobber the
+   default and serve an unnamed landmark. */
+const text: BreadcrumbsStrings = mergeBreadcrumbsStrings(strings);
+
+/* Empty crumbs, hrefless crumbs, an empty trail, and a blanked string
+   override all fail here, at the file that set them (conventions §8). */
+assertBreadcrumbs(trail, current, text);
+
+const labelId = `${nextBreadcrumbsId()}-label`;
+---
+
+<nav
+  class:list={["blocks-breadcrumbs", className]}
+  data-blocks-part="breadcrumbs"
+  aria-labelledby={labelId}
+>
+  <span class="blocks-visually-hidden" id={labelId}>{text.label}</span>
+  {/*
+    role="list" is not redundant decoration: the stylesheet below removes the
+    markers, and `list-style: none` on a bare list strips list semantics in
+    Safari/VoiceOver — so the count ("list of 3 items") a breadcrumb depends
+    on would quietly disappear. The explicit role is what keeps it. Same rule
+    base.css states for its own list reset.
+  */}
+  <ol class="blocks-breadcrumbs__list" role="list" data-blocks-part="breadcrumbs-list">
+    {
+      trail.map((crumb) => (
+        <li class="blocks-breadcrumbs__item" data-blocks-part="breadcrumbs-item">
+          <a
+            class="blocks-breadcrumbs__link"
+            data-blocks-part="breadcrumbs-link"
+            href={crumb.href}
+          >
+            {crumb.label}
+          </a>
+          {/* Inside the <li>, after its link, so the trail still reads
+              correctly when the list wraps onto a second line: the mark
+              belongs to the crumb it follows. */}
+          <span
+            class="blocks-breadcrumbs__separator"
+            data-blocks-part="breadcrumbs-separator"
+            aria-hidden="true"
+          >
+            {text.separator}
+          </span>
+        </li>
+      ))
+    }
+    <li class="blocks-breadcrumbs__item" data-blocks-part="breadcrumbs-item">
+      <span
+        class="blocks-breadcrumbs__current"
+        data-blocks-part="breadcrumbs-current"
+        aria-current="page"
+      >
+        {current}
+      </span>
+    </li>
+  </ol>
+</nav>

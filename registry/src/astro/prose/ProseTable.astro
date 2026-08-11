@@ -1,0 +1,170 @@
+---
+/*
+  blocks — prose-table, Astro skin: a table that scrolls inside its own box
+  instead of widening the page, as a NAMED scroll region whose tab stop
+  exists only when there is something to scroll.
+
+  THE TWO THINGS THIS PORT CHANGES about the component it comes from, both
+  of them the audit's findings:
+
+  1. THE TAB STOP IS CONDITIONAL. The source put `tabindex="0"` on every
+     table wrapper, because a scroll container only a pointer can reach
+     fails WCAG 2.1.1 in engines that do not focus scrollers on their own.
+     That is correct and it is also why a page of six narrow tables had six
+     tab stops that did nothing. The served HTML here still carries the stop
+     — the safe superset, correct for every reader whose script never
+     arrives — and @blocks-md/core/behaviors/prose measures the box and
+     REMOVES it (never while it holds focus) when the table fits. A build
+     cannot know: whether a table overflows depends on the reader's
+     viewport, font size, and zoom, all of which change while they read.
+
+  2. THE STOP IS NAMED, and named with the table's own words. The source
+     left it unnamed and said so in its own comment — "a live trade rather
+     than a settled one" — because the only names available to it were
+     invented ones, and a generic noun announced in front of the real
+     content is worse than silence. This component has a name that is not
+     invented: the table's `<caption>`. `role="group"` +
+     `aria-labelledby` pointing at that same element means one piece of
+     document text names both the table and the region around it, so they
+     cannot disagree, nothing is duplicated in the source, and machine
+     translation reaches it because it IS the document. `group` and not
+     `region`: eight tables in an article must not bury its four real
+     landmarks in the rotor (the reasoning ProsePre.astro sets out at
+     length).
+
+  AND ONE THING IT ADDS: THE NAME IS MANDATORY. An unlabelled data table
+  passed the source's build — the one hole in a directory where alt text,
+  intrinsic dimensions, and tab-set labels were all build errors. Here
+  `caption` or `label` is required (guards.ts refuses neither, and refuses
+  both), exactly like `alt` or `decorative` on an image and for the same
+  reason: a screen-reader user who lands in an unnamed table hears its shape
+  — "table, 6 columns, 14 rows" — and learns everything except what it is a
+  table of. `label` renders the same real `<caption>`, visually hidden, so
+  naming a table costs a prop and never costs a design.
+
+  SERVED-COMPLETE (conventions §1). With JavaScript blocked, failed, or
+  still in flight, this is a captioned table inside a focusable, named,
+  described scroll region: every row reachable, by pointer and by keyboard,
+  with the region announcing what it is. The only thing the script adds is
+  the removal of a stop that had nothing to do — enhancement that can only
+  subtract cannot leave a reader worse off than the document did.
+
+  BOTH FORMATS. `.mdx` uses <ProseTable> (bound to `table` through the
+  `components` prop, or written by hand); plain `.md` has no components, so
+  it hand-writes the same markup and calls assertProseTableMarkup from the
+  content loader, which refuses a markdown table (the syntax cannot carry a
+  caption) and any hand-written table that is unwrapped or unnamed.
+*/
+
+import type { HTMLAttributes } from "astro/types";
+
+import { assertProseText, assertTableName, nextProseId } from "./guards";
+import {
+  defaultProseTableStrings,
+  mergeProseStrings,
+  type ProseTableStrings,
+} from "./strings";
+
+import "./prose-table.css";
+
+type Props = HTMLAttributes<"table"> & {
+  /**
+   * The table's name, shown above it as a real `<caption>`. Required unless
+   * `label` is passed; the two are the same element and cannot both be set.
+   */
+  caption?: string;
+  /**
+   * The table's name for assistive technology only — the same `<caption>`
+   * element, visually hidden. For a table the surrounding prose already
+   * introduces, where a printed title would read as a repetition.
+   */
+  label?: string;
+  /** Overrides for the component's English defaults (conventions §6). */
+  strings?: Partial<ProseTableStrings>;
+};
+
+const { caption, label, strings, class: className, ...rest } = Astro.props;
+
+assertTableName("ProseTable", caption, label);
+
+const text = mergeProseStrings(defaultProseTableStrings, strings);
+assertProseText(
+  "ProseTable",
+  "strings.scrollHint",
+  text.scrollHint,
+  "It is the scroll region's aria-describedby target, so a blank one promises an explanation that never arrives. Translate it rather than emptying it.",
+);
+
+/* Ids from the deterministic per-build sequence, so built HTML stays
+   byte-stable between builds (the figure component's nextFigureId device). */
+const uid = nextProseId();
+const captionId = `${uid}-caption`;
+const hintId = `${uid}-hint`;
+
+/* One of the two exists — assertTableName has already refused the case
+   where neither does. */
+const name = caption ?? label ?? "";
+---
+
+{/*
+  A custom element rather than a <div data-…>, and in a kit that must survive
+  client-side routers that is a requirement rather than a preference
+  (conventions §5): a view-transition router swaps the document body, a
+  bundled module runs once per document, and connectedCallback is the only
+  re-init mechanism that cannot be forgotten. It is also what makes the
+  hand-written `.md` form honest — a post writes exactly what this renders.
+
+  The hint sits OUTSIDE the group on purpose: inside, a screen reader
+  reading the region's contents linearly would meet the operating
+  instructions again as if they were part of the table.
+*/}
+<blocks-prose-table class="blocks-prose-table" data-blocks-part="prose-table">
+  <div
+    class="blocks-prose-table__scroll"
+    data-blocks-part="prose-table-scroll"
+    data-blocks-scroller=""
+    role="group"
+    tabindex="0"
+    aria-labelledby={captionId}
+    aria-describedby={hintId}
+  >
+    {/* Incoming attributes — including the `class` a pipeline put on the
+        table — land on the <table>, because that is the element they were
+        written for. The wrapper is addressed through its own class and its
+        data-blocks-part. */}
+    <table
+      class:list={["blocks-prose-table__table", className]}
+      data-blocks-part="prose-table-table"
+      {...rest}
+    >
+      <caption
+        id={captionId}
+        class:list={[
+          "blocks-prose-table__caption",
+          label !== undefined && "blocks-visually-hidden",
+        ]}
+        data-blocks-part="prose-table-caption"
+      >{name}</caption>
+      <slot />
+    </table>
+  </div>
+  {/* `data-blocks-scroll-hint` is the runtime's second markup contract: the
+      hint is put behind [hidden] in the same step that removes the tab stop,
+      because a visually hidden span is still read linearly and "the arrow
+      keys scroll it" is a false statement about a table that fits. Served
+      unhidden, like the stop it explains. */}
+  <span
+    id={hintId}
+    class="blocks-visually-hidden"
+    data-blocks-part="prose-table-hint"
+    data-blocks-scroll-hint>{text.scrollHint}</span>
+</blocks-prose-table>
+
+<script>
+  /* Astro hoists and bundles this once per page however many tables render,
+     and not at all on a page that renders none. Pages that hand-write the
+     markup import the same module themselves. The behaviour lives in
+     versioned core rather than in this copied skin so accessibility fixes
+     reach every consumer as an npm update (conventions §7). */
+  import "@blocks-md/core/behaviors/prose";
+</script>

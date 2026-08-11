@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pull-quote",
+  "type": "registry:component",
+  "title": "Pull quote",
+  "description": "Someone else's words set apart, with the shape following the semantics: a <figure> wrapping a <blockquote> and a <figcaption> when there is an attribution, a bare <blockquote> when there is not — so a screen reader never meets a figure with nothing in it to describe. The attribution sits outside the quotation (copying the quote never copies the name), <cite> is reserved for the named WORK and never the person (the HTML spec's stated exception, which nearly every blockquote example on the web gets wrong), and the attribution's commas are real document text rather than ::before content, which some screen readers announce and others drop. sourceUrl serves both halves — the machine-readable blockquote[cite] and a real link a reader can use. The citation link is underlined at rest (a link inside a block of text, WCAG 1.4.1) and thickens on hover/focus. The source's .prose specificity dance is replaced by cascade layers. Served HTML is the complete component: zero JavaScript, no behavior import, no strings object (every word rendered is the author's own). Build guards refuse an empty attribution part, a role with nobody attached, a sourceUrl with no work to cite, and — on the hand-written markdown path — a pull quote that is not built on a real <blockquote>, a <figure> with no quotation, a <figure> with no attribution, and an attribution with no figure.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/pull-quote/PullQuote.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/pull-quote/PullQuote.astro"
+    },
+    {
+      "path": "registry/src/astro/pull-quote/pull-quote.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/pull-quote/pull-quote.css"
+    },
+    {
+      "path": "registry/src/astro/pull-quote/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/pull-quote/guards.ts"
+    }
+  ],
+  "docs": "PullQuote has no behavior module — the @blocks-md/core dependency is for its stylesheets: pull-quote.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import \"@blocks-md/core/styles/blocks.css\" once site-wide (usually the root layout) to establish the tokens/base/components layer order. Passing who and/or source switches the component into the <figure> shape; passing neither leaves a bare <blockquote>. role requires who and sourceUrl requires source — both are build errors otherwise. Because the kit's component CSS is layered, an UNLAYERED consumer rule styling bare blockquote will restyle the pull quote too: exclude it (blockquote:not(.blocks-pull-quote)) or move your prose styles into a layer declared before blocks'. If your project lets authors hand-write pull-quote HTML in plain markdown, call assertPullQuoteMarkup(body, file) from guards.ts in your content loader so a styled <div> pretending to be a quotation fails the build; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favour of <PullQuote> (only the component runs the attribution refusals). The canonical copy blocks and the anatomy live in docs/components/pull-quote.md."
+}

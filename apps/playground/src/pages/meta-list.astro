@@ -1,0 +1,188 @@
+---
+/*
+  Meta list demo — exercises:
+
+  - the canonical facts strip: a real <dl>, four pairs, reflowing columns
+  - drop-empty-values: a pair whose value is an empty string is absent from
+    the DOM entirely, not rendered as a blank cell
+  - tabular values: a column of years and counts that lines up
+  - icon terms, both ways: the word visually hidden beside the glyph (the
+    default) and kept visible next to it (iconLabel: "visible")
+  - the term knobs: a narrower column and a term with no uppercasing
+
+  What this page deliberately does NOT do: pass an empty label, name a slot
+  nothing was passed for, put a link inside an icon slot, or set iconLabel
+  on an item with no icon. All four are build errors by design — the guard
+  firing is the component working.
+
+  THE INLINE SVGs BELOW ARE UI MARKS, NOT DEMO ARTWORK. AGENTS.md rule 8
+  points bespoke demo IMAGERY at the shared 600×400 placeholder; a 600×400
+  raster cannot stand in for a 1.3em term glyph, and the glyph IS the API
+  surface this section exists to demonstrate. Both are a dozen tokens of
+  path data and neither is pictured content.
+*/
+
+import MetaList from "../../../../registry/src/astro/meta-list/MetaList.astro";
+import Demo from "../layouts/Demo.astro";
+
+/* Built here rather than inline so the empty-value case is obviously data,
+   the way it arrives from a CMS or a frontmatter field nobody filled in. */
+const platforms = "";
+---
+
+<Demo
+  title="Meta list"
+  lede="The facts strip above an article — role, company, years, platforms — as a real definition list, so every value reaches assistive technology as the description of its own term. Zero JavaScript; the served HTML is the whole component."
+>
+  <section class="demo-section" aria-labelledby="basic-heading">
+    <h2 id="basic-heading">The facts strip</h2>
+    <p class="demo-note">
+      A <code>&lt;dl&gt;</code> of <code>&lt;dt&gt;</code>/<code>&lt;dd&gt;</code> pairs. A screen
+      reader announces the list and its length on entry, then each term with its own value —
+      “Role, Product Design Lead” — rather than four labels and four strings that happen to be
+      painted near each other. Four labelled divs would look identical here and say nothing.
+    </p>
+
+    <MetaList
+      items={[
+        { label: "Role", value: "Product Design Lead" },
+        { label: "Company", value: "Northwind" },
+        { label: "Years", value: "2019–2024", tabular: true },
+        { label: "Platforms", value: "macOS, Windows" },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="empty-heading">
+    <h2 id="empty-heading">Empty values drop the pair</h2>
+    <p class="demo-note">
+      The same strip with <code>platforms</code> empty — as it arrives when nobody filled the
+      field in. There is no column headed PLATFORMS with an em dash under it, because that is a
+      fact the page does not have formatted as though it did. Inspect the DOM: the pair is
+      absent, not hidden.
+    </p>
+
+    <MetaList
+      items={[
+        { label: "Role", value: "Product Design Lead" },
+        { label: "Company", value: "Northwind" },
+        { label: "Years", value: "2019–2024", tabular: true },
+        { label: "Platforms", value: platforms },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="tabular-heading">
+    <h2 id="tabular-heading">Lining figures</h2>
+    <p class="demo-note">
+      <code>tabular: true</code> puts the value in lining figures, so a run of these down a
+      column lines up. It is <code>font-variant-numeric</code> and nothing else — the text a
+      screen reader receives is the value exactly as written.
+    </p>
+
+    <MetaList
+      items={[
+        { label: "Words", value: "2,400", tabular: true },
+        { label: "Reading time", value: "11 min", tabular: true },
+        { label: "Published", value: "2026-02-14", tabular: true },
+        { label: "Revision", value: "3", tabular: true },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="icon-heading">
+    <h2 id="icon-heading">Icon terms</h2>
+    <p class="demo-note">
+      A term may be drawn as a glyph instead of set in type — the case this exists for is a
+      field every entry carries, where spelling out NARRATION above every duration is a column
+      of type that says the same thing on every page. <strong>The word does not disappear</strong>:
+      it is rendered as visually hidden document text beside the mark, so the term/value pairing
+      is untouched for a screen reader, and the glyph wrapper is <code>aria-hidden</code> so the
+      term has exactly one name and it is a word. Turn styles off, or print this page, and the
+      word comes back beside the glyph.
+    </p>
+
+    <MetaList
+      items={[
+        { label: "Narration", value: "11 min", icon: "narration", tabular: true },
+        { label: "Words", value: "2,400", tabular: true },
+        { label: "Published", value: "2026-02-14", tabular: true },
+      ]}
+    >
+      <svg slot="narration" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M12 3a7 7 0 0 0-7 7v4a3 3 0 0 0 3 3h1v-6H7v-1a5 5 0 0 1 10 0v1h-2v6h1a3 3 0 0 0 3-3v-4a7 7 0 0 0-7-7Z"
+        ></path>
+      </svg>
+    </MetaList>
+
+    <p class="demo-note">
+      With <code>iconLabel: "visible"</code> the word stays painted beside the mark — for a glyph
+      that decorates the term rather than standing in for it.
+    </p>
+
+    <MetaList
+      items={[
+        {
+          label: "Narration",
+          value: "11 min",
+          icon: "narration",
+          iconLabel: "visible",
+          tabular: true,
+        },
+        { label: "Words", value: "2,400", tabular: true },
+        { label: "Published", value: "2026-02-14", tabular: true },
+      ]}
+    >
+      <svg slot="narration" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M12 3a7 7 0 0 0-7 7v4a3 3 0 0 0 3 3h1v-6H7v-1a5 5 0 0 1 10 0v1h-2v6h1a3 3 0 0 0 3-3v-4a7 7 0 0 0-7-7Z"
+        ></path>
+      </svg>
+    </MetaList>
+  </section>
+
+  <section class="demo-section" aria-labelledby="knobs-heading">
+    <h2 id="knobs-heading">Knobs</h2>
+    <p class="demo-note">
+      The same strip in a narrower column with the uppercasing turned off
+      (<code>--blocks-meta-list-column</code>, <code>--blocks-meta-list-term-transform</code>).
+      Uppercasing is CSS only either way: the DOM text keeps its case, so assistive technology
+      receives “Role” and not “R O L E”, and machine translation still has a word to work with.
+    </p>
+
+    <div class="meta-knobs">
+      <MetaList
+        items={[
+          { label: "Role", value: "Product Design Lead" },
+          { label: "Company", value: "Northwind" },
+          { label: "Years", value: "2019–2024", tabular: true },
+        ]}
+      />
+    </div>
+  </section>
+
+  <section class="demo-section" aria-labelledby="single-heading">
+    <h2 id="single-heading">One pair, and none</h2>
+    <p class="demo-note">
+      A single pair still gets the strip's rules. An empty array — or one whose values are all
+      empty — renders nothing at all: no empty <code>&lt;dl&gt;</code>, no stray rules floating
+      in the flow. There is nothing between this paragraph and the next.
+    </p>
+
+    <MetaList items={[{ label: "Status", value: "Shipped" }]} />
+
+    <MetaList items={[]} />
+
+    <p class="demo-note">Nothing rendered between those two blocks but this note.</p>
+  </section>
+</Demo>
+
+<style>
+  /* App chrome, not kit CSS: a consumer setting the component's knobs, which
+     is exactly what the Theming section of the doc describes. */
+  .meta-knobs {
+    --blocks-meta-list-column: 6rem;
+    --blocks-meta-list-term-transform: none;
+  }
+</style>

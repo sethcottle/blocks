@@ -1,0 +1,283 @@
+---
+/*
+  blocks — table of contents, Astro skin: the section list for a long read.
+
+  BUILT FROM THE HEADINGS THE PIPELINE ALREADY EMITTED, which is what keeps it
+  honest: it cannot list a section that is not there, and it cannot miss one
+  that is. The ids come from that same pipeline — Astro runs one github-slugger
+  instance per file and records the id it actually wrote onto the element, so
+  `heading.slug` IS the DOM id by construction rather than by a second slugifier
+  here agreeing with the first. Duplicate titles are already resolved
+  ("overview", "overview-1"), and non-ASCII survives intact rather than being
+  flattened to nothing.
+
+  IT TAKES PLAIN DATA, not a framework type. `TocHeading` is `{ slug, text,
+  depth }`, which is structurally what Astro's `MarkdownHeading` is — so
+  `headings={headings}` from a markdown render type-checks — and is also what a
+  CMS query, a hand-written array, or (Wave 4) a markdown-pipeline plugin can
+  produce. The component's contract is the shape, not the source.
+
+  WHAT IS SERVED, exactly (conventions §1): a <nav> with a name, holding an
+  ordered list of real anchors that all work. There is no `aria-current` in it
+  and no marker of any kind, because before the runtime attaches nothing is
+  watching the scroll and a served "you are here" would be a claim nothing had
+  checked. That absence is documented in the component doc rather than papered
+  over. What the runtime adds is the marker, focus moving to the heading, and
+  the compact panel's close-on-choose.
+
+  BELOW `minimum` SECTIONS IT RENDERS NOTHING. A contents list over two entries
+  is furniture: it repeats what the reader can already see and adds a landmark
+  they have to skip past.
+
+  ONE DOM INSTANCE, at every width. The rail variant is lifted out of flow by
+  CSS at the pin breakpoint rather than duplicated, so the list is in the
+  accessibility tree exactly once, in one place in the reading order — after
+  the meta strip, before the body, which is also where a keyboard reaches it.
+  The disclosure variant is the same list in a native <details>. They are
+  alternatives, never layered: a page that renders both renders two contents
+  lists, and a screen reader hears both.
+
+  All interactive logic lives in @blocks-md/core (behaviors/table-of-contents.ts)
+  so accessibility fixes reach this skin as versioned npm updates (conventions
+  §7). This file is served HTML + guards + one import.
+*/
+
+import type { TocHistoryMode } from "@blocks-md/core/behaviors/table-of-contents";
+
+import TocList from "./TocList.astro";
+import type { TocHeading, TocLabelAs, TocPin, TocVariant } from "./guards";
+import {
+  assertDepthRange,
+  assertDisclosureOnly,
+  assertHeadings,
+  assertHistory,
+  assertLabel,
+  assertLabelElement,
+  assertMinimum,
+  assertPin,
+  assertSections,
+  assertVariant,
+  buildTree,
+  selectSections,
+} from "./guards";
+
+import "./table-of-contents.css";
+
+export type { TocHeading } from "./guards";
+
+interface Props {
+  /**
+   * The document's headings as plain data — `{ slug, text, depth }[]`, in
+   * document order. In Astro this is the `headings` value from a markdown
+   * render; anywhere else it is whatever your pipeline produced. `slug` is the
+   * heading element's id verbatim, with no leading "#".
+   */
+  headings: TocHeading[];
+  /**
+   * The visible label, which is ALSO the navigation landmark's accessible
+   * name — one string, so the two can never say different things. Blank fails
+   * the build.
+   */
+  label?: string;
+  /**
+   * `"p"` (default) or `"heading"`. A heading puts the contents list in a
+   * screen reader's heading rotor, which is how most heading-navigators find
+   * anything on a page; the kit styles the two identically, because the level
+   * is a decision about the document outline and not about type size. An
+   * unlayered heading rule on the consuming site beats the kit's own (the
+   * cascade contract, conventions §2) — the component doc prints the one-rule
+   * `revert-layer` opt-out.
+   */
+  labelAs?: TocLabelAs;
+  /** 2 to 6, for `labelAs="heading"`. Default 2. Passing it with the paragraph
+      label fails the build rather than doing nothing. */
+  labelLevel?: number;
+  /** The shallowest heading level to list. Default 2. */
+  minDepth?: number;
+  /** The deepest heading level to list. Default 2 — one level, which keeps the
+      list an orientation aid rather than a second document. Raise it and
+      deeper levels render as real nested lists. */
+  maxDepth?: number;
+  /** Sections required before the list is worth showing. Default 3. */
+  minimum?: number;
+  /** `"rail"` (default) or `"disclosure"`. See the doc: they are alternatives,
+      not layers. */
+  variant?: TocVariant;
+  /** Which breakpoint the rail pins at: `"76rem"` (default), `"64rem"`, or
+      `"never"`. Pinning also needs the column contract — mark the reading
+      column `blocks-toc-column` — and it fails soft to the flow layout when
+      that mark is missing. */
+  pin?: TocPin;
+  /**
+   * How a chosen section is written into session history: `"push"` (default,
+   * `history.pushState` — copyable URL, working Back, and NO `hashchange`
+   * event), `"hash"` (the platform's own fragment navigation, which does fire
+   * `hashchange`), or `"none"`.
+   */
+  history?: TocHistoryMode;
+  /** Draw the decorative index column ("01", "02") on the top level. Default
+      true. */
+  numbered?: boolean;
+  /** Serve the disclosure variant's panel expanded. Default false — a native
+      <details> is a complete document either way, and the compact bar is the
+      point of that variant. Fails the build on the rail variant. */
+  open?: boolean;
+  /** The nav's id, for consumers who link to it. Defaults to a per-instance
+      value so two lists on one page cannot collide. */
+  id?: string;
+  class?: string;
+}
+
+const {
+  headings,
+  label = "On this page",
+  labelAs = "p",
+  labelLevel,
+  minDepth = 2,
+  maxDepth = 2,
+  minimum = 3,
+  variant = "rail",
+  pin = variant === "disclosure" ? "never" : "76rem",
+  history = "push",
+  numbered = true,
+  open = false,
+  id,
+  class: className,
+}: Props = Astro.props;
+
+assertHeadings("TableOfContents", headings);
+assertLabel("TableOfContents", label);
+assertLabelElement("TableOfContents", labelAs, labelLevel);
+assertVariant("TableOfContents", variant);
+assertPin("TableOfContents", pin, variant);
+assertHistory("TableOfContents", history);
+assertDisclosureOnly("TableOfContents", "open", open, variant);
+assertDepthRange("TableOfContents", minDepth, maxDepth);
+assertMinimum("TableOfContents", minimum);
+
+/* Shape first, over everything; then the range chooses the rows; then the
+   row-level rules, over the rows only. A heading this component filters out
+   never becomes a link, so it is not this component's to refuse — see the
+   two-passes note in guards.ts. */
+const sections = selectSections(headings, minDepth, maxDepth);
+assertSections("TableOfContents", sections);
+
+const tree = buildTree(sections);
+const shown = sections.length >= minimum;
+
+/* Unique per instance so two contents lists on one page never collide on the
+   label reference. */
+const uid = id ?? `blocks-toc-${Math.random().toString(36).slice(2, 8)}`;
+const labelId = `${uid}-label`;
+
+/* A dynamic tag: Astro renders the element named by the capitalised binding.
+   The level is already build-guarded to 2-6, so the template string cannot
+   produce an element that is not a heading. */
+const LabelTag = labelAs === "heading" ? (`h${labelLevel ?? 2}` as "h2") : "p";
+
+const isDisclosure = variant === "disclosure";
+const pinClass = pin === "never" ? undefined : `blocks-toc--pin-${pin === "76rem" ? "76" : "64"}`;
+
+/* Restated defaults are attributes that can rot: the runtime's own default is
+   "push", so the attribute is emitted only when it says something else. */
+const historyAttr = history === "push" ? undefined : history;
+---
+
+{
+  /*
+    A custom element, and for the reason tabs.ts records at length
+    (conventions §5): a view-transition router swaps the document body without
+    re-running bundled modules, so a querySelectorAll loop at module scope
+    would upgrade the contents list on whichever page first loaded it and none
+    on any page reached afterwards. connectedCallback fires on whatever the
+    swap inserted, every time — and disconnectedCallback puts the served
+    document back, so a TOC a router moves passes through served-complete.
+
+    It is also what makes a hand-written form honest: <blocks-toc> is plain
+    HTML, and a page template that writes it by hand writes exactly what this
+    component renders.
+  */
+}
+{
+  shown &&
+    (isDisclosure ? (
+      <blocks-toc
+        class:list={["blocks-toc", "blocks-toc--disclosure", className]}
+        data-blocks-part="toc"
+        history={historyAttr}
+      >
+        {/*
+          The landmark WRAPS the disclosure rather than sitting inside it, so
+          landmark navigation finds the contents list whether the panel is open
+          or closed — inside, a closed <details> would take the whole <nav> out
+          of reach. Its name is the summary's own visible text, referenced
+          rather than duplicated, so the two cannot drift.
+        */}
+        <nav
+          class="blocks-toc__panel"
+          data-blocks-part="toc-panel"
+          id={uid}
+          aria-labelledby={labelId}
+        >
+          {/*
+            A native <details>: it opens and closes with no JavaScript, keeps
+            its own aria-expanded, and find-in-page reveals it. `open` is
+            emitted only when true — Astro omits a false value for known
+            boolean attributes, and writing the ternary keeps that true of the
+            copied source however it is edited (DECISIONS entry 12).
+          */}
+          <details
+            class="blocks-toc__disclosure"
+            data-blocks-part="toc-disclosure"
+            open={open || undefined}
+          >
+            <summary class="blocks-toc__summary" data-blocks-part="toc-summary">
+              <LabelTag class="blocks-toc__label" data-blocks-part="toc-label" id={labelId}>
+                {label}
+              </LabelTag>
+            </summary>
+
+            <div class="blocks-toc__body" data-blocks-part="toc-body" data-blocks-toc-scroll>
+              <TocList nodes={tree} numbered={numbered} level={1} />
+            </div>
+          </details>
+        </nav>
+      </blocks-toc>
+    ) : (
+      <blocks-toc
+        class:list={["blocks-toc", "blocks-toc--rail", pinClass, className]}
+        data-blocks-part="toc"
+        history={historyAttr}
+      >
+        {/*
+          A landmark with a name, and the name is the VISIBLE label rather than
+          a string only assistive technology sees, so the two cannot say
+          different things (conventions §5: meaning is document text). The nav
+          is also the pinned rail's scroll container, which is why it carries
+          the scroll stamp.
+        */}
+        <nav
+          class="blocks-toc__panel"
+          data-blocks-part="toc-panel"
+          id={uid}
+          aria-labelledby={labelId}
+          data-blocks-toc-scroll
+        >
+          <LabelTag class="blocks-toc__label" data-blocks-part="toc-label" id={labelId}>
+            {label}
+          </LabelTag>
+          <TocList nodes={tree} numbered={numbered} level={1} />
+        </nav>
+      </blocks-toc>
+    ))
+}
+
+<script>
+  /* Astro hoists and bundles this once per page however many contents lists
+     render, and not at all on a page that renders none. Bare import: the
+     module's entire point is the customElements.define side effect, which is
+     why it must be listed in @blocks-md/core's `sideEffects` (DECISIONS entry
+     9) — an optimizing bundler would otherwise drop it and every list would
+     ship served-only, with no error anywhere. */
+  import "@blocks-md/core/behaviors/table-of-contents";
+</script>

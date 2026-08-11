@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "breadcrumbs",
+  "type": "registry:component",
+  "title": "Breadcrumbs",
+  "description": "Static breadcrumb trail following the APG pattern: a <nav> landmark wrapping an <ol> of ancestor links, with the current page as unlinked text carrying aria-current=\"page\" — never a self-link. The landmark is named by visually hidden document text referenced with aria-labelledby rather than an aria-label, so the name survives machine translation, and both strings it writes (the landmark name, the separator mark) are overridable. Separators are real elements marked aria-hidden, never ::before content, because generated content is announced by some screen readers and dropped by others. Hover and keyboard focus add an underline — a change of shape, not a shift between two greys — and the current page is distinguished by position, weight, and aria-current rather than by colour alone (WCAG 1.4.1). Link target size is computed to clear WCAG 2.5.8 (24×24) with inline block padding. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Build guards refuse an empty trail, a crumb with no text, a crumb with no href, an empty current page, and a blanked string override.",
+  "categories": ["navigation", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/breadcrumbs/Breadcrumbs.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/breadcrumbs/Breadcrumbs.astro"
+    },
+    {
+      "path": "registry/src/astro/breadcrumbs/breadcrumbs.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/breadcrumbs/breadcrumbs.css"
+    },
+    {
+      "path": "registry/src/astro/breadcrumbs/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/breadcrumbs/guards.ts"
+    }
+  ],
+  "docs": "Breadcrumbs has no behavior module — the @blocks-md/core dependency is for its stylesheets: breadcrumbs.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import \"@blocks-md/core/styles/blocks.css\" once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a working trail of links. Pass trail as the ancestors outermost first ({ label, href }) and current as the page you are on; render no breadcrumb at all on top-level pages, because an empty trail is a build error (a landmark holding only the page the reader is already on). Translate through strings: { label: \"Breadcrumb\", separator: \"/\" }. Do not remove the hover/focus underline or replace the separator with ::before content — both are recorded anti-patterns. Full anatomy, knobs, keyboard table, and anti-patterns in docs/components/breadcrumbs.md."
+}

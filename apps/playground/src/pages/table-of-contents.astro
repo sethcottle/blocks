@@ -1,0 +1,312 @@
+---
+/*
+  Table of contents demo — exercises:
+
+  - the pinned rail: in flow up to 76rem, lifted into the margin beside the
+    reading column above it (the column contract is on the <article>), with the
+    scrollspy marking one row and only one row as the reader moves
+  - a two-level depth range (h3 + h4), which renders real nested <ol>s rather
+    than a flat list with indentation
+  - the heading label option (labelAs="heading"), so heading navigation finds
+    the contents list at all
+  - both sentinel paths: the first article carries an explicit
+    [data-blocks-toc-end] element, the second lets the runtime create one. On a
+    window this tall neither one FIRES, and that is the point of the guard on
+    it — the sentinel forces the last row only when the last heading can never
+    reach the reading line, which on these two articles it can. Make the window
+    much taller than the last section (or delete the content below it in
+    devtools) and the last row takes the marker; leave it alone and the
+    monotonic run answers for the whole read.
+  - the compact disclosure variant: a native <details> that sticks to the top
+    of the viewport, opens into a capped scrollable panel, closes itself when a
+    section is chosen, and closes on Escape
+  - history="hash" beside the default pushState mode, so the two URL
+    behaviours can be compared in one page (watch the address bar; only the
+    hash mode fires a hashchange event)
+  - instance isolation: two contents lists on one page, each spying on its own
+    article's headings, each with its own generated ids
+  - the served state: with JavaScript disabled every row is still a working
+    anchor. What is lost is the current-section marker and the focus move, not
+    the navigation.
+
+  Guard notes: every slug here is unique and non-blank, every heading has text,
+  and the depth range is honest about the levels the articles actually use. The
+  build guards refuse anything less, and this demo satisfies them rather than
+  routing around them.
+*/
+
+import TableOfContents from "../../../../registry/src/astro/table-of-contents/TableOfContents.astro";
+import type { TocHeading } from "../../../../registry/src/astro/table-of-contents/guards";
+import Demo from "../layouts/Demo.astro";
+
+/* Written out as data rather than derived from the markup below, because that
+   is exactly how a consumer receives it: a markdown pipeline hands over
+   { slug, text, depth } and the ids in the document came from the same pass. */
+const railHeadings: TocHeading[] = [
+  { slug: "rail-brief", text: "The brief", depth: 3 },
+  { slug: "rail-constraints", text: "Constraints we accepted", depth: 3 },
+  { slug: "rail-constraints-budget", text: "Budget", depth: 4 },
+  { slug: "rail-constraints-legacy", text: "The legacy importer", depth: 4 },
+  { slug: "rail-approach", text: "Approach", depth: 3 },
+  { slug: "rail-measurement", text: "How we measured it", depth: 3 },
+  { slug: "rail-result", text: "What shipped", depth: 3 },
+];
+
+const hashHeadings: TocHeading[] = [
+  { slug: "hash-intake", text: "Intake", depth: 3 },
+  { slug: "hash-triage", text: "Triage", depth: 3 },
+  { slug: "hash-handover", text: "Handover", depth: 3 },
+  { slug: "hash-afterwards", text: "Afterwards", depth: 3 },
+];
+---
+
+<Demo
+  title="Table of contents"
+  lede="The section list for a long read: a plain list of working anchors as served, a pinned rail with a scrollspy once the runtime attaches, and a sticky “On this page” disclosure where the room runs out."
+  mediaShell
+>
+  <section class="demo-section" aria-labelledby="rail-heading">
+    <h2 id="rail-heading">The pinned rail</h2>
+    <p class="demo-note">
+      Widen the window past 76rem and the same element lifts out of the article's flow into
+      the margin beside it — one DOM instance, never duplicated, so the list is in the
+      accessibility tree exactly once. Scroll: the row under the reading line (a quarter of
+      the way down the viewport) carries <code>aria-current="location"</code>, and the marker
+      is painted by selecting that same attribute. Press <kbd>Home</kbd> mid-article: the
+      marker follows even though the jump crossed every heading in one frame. Click a row and
+      focus moves to the heading, not just the viewport — press <kbd>Tab</kbd> afterwards to
+      see where you are.
+    </p>
+
+    <article class="demo-article blocks-toc-column">
+      <TableOfContents
+        headings={railHeadings}
+        minDepth={3}
+        maxDepth={4}
+        labelAs="heading"
+        labelLevel={3}
+      />
+
+      <h3 id="rail-brief">The brief</h3>
+      <p>
+        Replace a fourteen-year-old intake form without dropping a single application in
+        flight. The team had six weeks, one shared staging environment, and a caseworker
+        rota that could absorb about two hours of retraining in total.
+      </p>
+      <p>
+        The nested rows below exercise the depth range: the contents list is set to levels
+        three and four, so “Budget” and “The legacy importer” render as a real nested list
+        inside their parent row rather than as indented text pretending to be one.
+      </p>
+
+      <h3 id="rail-constraints">Constraints we accepted</h3>
+      <p>
+        Two of them were fixed before we started, and naming them early is what kept the
+        rest of the work from arguing with them every week.
+      </p>
+
+      <h4 id="rail-constraints-budget">Budget</h4>
+      <p>
+        No new vendor. Everything had to run on the hosting the department already paid for,
+        which ruled out the queue-backed approach and made the importer's failure modes our
+        problem rather than somebody's SLA.
+      </p>
+
+      <h4 id="rail-constraints-legacy">The legacy importer</h4>
+      <p>
+        A nightly job that had never been documented and could not be turned off. We wrote a
+        contract test against its output and treated it as an external service for the rest
+        of the project.
+      </p>
+
+      <h3 id="rail-approach">Approach</h3>
+      <p>
+        Ship the new form behind the existing URL, keep both write paths alive for a fortnight,
+        and compare them nightly. Every incident in that fortnight was a data mismatch rather
+        than an outage, which is the trade the plan was making.
+      </p>
+
+      <h3 id="rail-measurement">How we measured it</h3>
+      <p>
+        Completion rate per session, time to first save, and the number of applications that
+        needed a caseworker to phone the applicant back. The third one is the number the
+        department actually cared about and the hardest to move.
+      </p>
+
+      <h3 id="rail-result">What shipped</h3>
+      <p>
+        A short section on purpose. The sentinel below is the answer to a last section whose
+        heading can never reach the reading line before the document runs out of scroll —
+        without it the rail would strand you on the previous row while you read that section.
+        It only fires in that case: on a window this tall this heading reaches the line on its
+        own, so the marker you see here is the monotonic run's, not the sentinel's.
+      </p>
+
+      {/* The explicit sentinel: placed by the consumer at the very bottom of the
+          reading region. The second article below omits it, and the runtime
+          creates its own — the same behaviour, one less contract to remember. */}
+      <div data-blocks-toc-end></div>
+    </article>
+  </section>
+
+  <section class="demo-section" aria-labelledby="disclosure-heading">
+    <h2 id="disclosure-heading">The compact disclosure</h2>
+    <p class="demo-note">
+      A native <code>&lt;details&gt;</code> that sticks to the top of the viewport: it opens
+      and closes with no JavaScript at all, and the runtime adds two courtesies on top —
+      choosing a section closes the panel, and <kbd>Esc</kbd> closes it with focus returned to
+      the summary rather than dropped on the body. This one runs{" "}
+      <code>history="hash"</code>: clicking a row hands the whole navigation to the platform,
+      so the URL changes AND a <code>hashchange</code> event fires (the default{" "}
+      <code>push</code> mode above fires none — that is the documented trade). The index
+      numbers are off here, which is the <code>numbered</code> prop.
+    </p>
+
+    <article class="demo-article">
+      <TableOfContents
+        headings={hashHeadings}
+        variant="disclosure"
+        history="hash"
+        numbered={false}
+        minDepth={3}
+        maxDepth={3}
+        label="On this page"
+      />
+
+      <h3 id="hash-intake">Intake</h3>
+      <p>
+        The first contact is a form, a phone call, or a walk-in, and the three have never
+        produced the same record. Normalising them is most of what this process is.
+      </p>
+
+      <h3 id="hash-triage">Triage</h3>
+      <p>
+        Same day where the law requires it, next working day otherwise. The rota is published
+        a fortnight ahead so nobody is triaging on a day they did not expect to.
+      </p>
+
+      <h3 id="hash-handover">Handover</h3>
+      <p>
+        One named caseworker, one written summary, and a read receipt. The written summary is
+        the artefact that survives staff turnover, so it is the one part of this that is not
+        optional under pressure.
+      </p>
+
+      <h3 id="hash-afterwards">Afterwards</h3>
+      <p>
+        A short close-out note against the case, which feeds the monthly review. Another
+        deliberately short last section, and no sentinel is written into this article: the
+        runtime appends its own, into a box that adds no height to the page.
+      </p>
+    </article>
+  </section>
+
+  <section class="demo-section" aria-labelledby="states-heading">
+    <h2 id="states-heading">What to check</h2>
+    <ul>
+      <li>
+        <strong>JavaScript off.</strong> Every row is still a working anchor; the marker and
+        the focus move are gone, and nothing else is. There is no{" "}
+        <code>aria-current</code> anywhere in the served HTML — before something is watching
+        the scroll, a “you are here” mark would be a claim nothing had checked.
+      </li>
+      <li>
+        <strong>Keyboard only.</strong> <kbd>Tab</kbd> into the list, activate a row, then{" "}
+        <kbd>Tab</kbd> again: focus continues from the heading you chose, not from the row you
+        left.
+      </li>
+      <li>
+        <strong>Reduced motion.</strong> The click scroll and the rail's own reveal both read
+        the preference live at the moment they run — flip the OS setting mid-session and the
+        very next click is instant, with no reload.
+      </li>
+      <li>
+        <strong>200% zoom.</strong> The pin breakpoint is in rem, so a zoomed or large-root
+        reader gets the flow layout rather than a 13rem rail with two words per line.
+      </li>
+      <li>
+        <strong>Print.</strong> Both variants print in flow, un-pinned and un-stuck, with the
+        disclosure open — a printed contents page.
+      </li>
+      <li>
+        <strong>Forced colours.</strong> The marker bar repaints as{" "}
+        <code>SelectedItem</code>; it is the only cue left once the two text-colour channels
+        collapse into one.
+      </li>
+    </ul>
+  </section>
+</Demo>
+
+<style is:global>
+  /*
+    is:global for the same reason Demo.astro's block is: the rules below reach
+    elements this page does not render (the contents lists come from the
+    registry component), and Astro's scoped styles only match elements carrying
+    the page's own scope id.
+
+    App chrome, not kit CSS: the articles need to be tall enough to scroll and
+    visibly bounded so the rail's relationship to the column is legible. Every
+    value composes from --blocks-* tokens, like the rest of the playground.
+  */
+  .demo-article {
+    margin-block-start: var(--blocks-space-8);
+    padding-block-end: var(--blocks-space-16);
+    border-block-start: var(--blocks-hairline) solid var(--blocks-rule);
+  }
+
+  .demo-article h3 {
+    margin-block: var(--blocks-space-10) var(--blocks-space-2);
+    font-size: var(--blocks-fs-title);
+    font-weight: var(--blocks-weight-semibold);
+    line-height: var(--blocks-lh-snug);
+  }
+
+  .demo-article h4 {
+    margin-block: var(--blocks-space-8) var(--blocks-space-2);
+    font-size: var(--blocks-fs-lede);
+    font-weight: var(--blocks-weight-medium);
+    line-height: var(--blocks-lh-snug);
+  }
+
+  /*
+    THE SHELL'S LINK POLICY, OPTED OUT OF — and this is the kit's cascade
+    contract working, not fighting it. Demo.astro sets `main a { color:
+    inherit; text-decoration: underline }` as UNLAYERED app CSS, which by
+    design beats every rule in @layer blocks.components (conventions §2:
+    a consumer's own prose system is supposed to win). Applied to a contents
+    rail it paints every row in full ink and underlines it, which erases the
+    rest-state half of the current-row cue: every row then looks current.
+
+    `revert-layer` in an unlayered declaration rolls the value back to the
+    last layer of the same origin — the component's own — so this is the
+    one-rule answer a consumer with a global link policy needs, and it is
+    written up in the component doc for exactly that reason.
+  */
+  .demo-article .blocks-toc__link {
+    color: revert-layer;
+    text-decoration: revert-layer;
+  }
+
+  /*
+    THE SHELL'S HEADING POLICY, OPTED OUT OF, for exactly the same reason and
+    by exactly the same mechanism. The rail above uses labelAs="heading"
+    labelLevel={3}, and `.demo-article h3` two rules up is unlayered app CSS —
+    so it beat the component's own label styling and rendered "ON THIS PAGE"
+    at 28px with a 40px top margin, wrapped over two lines inside a 13rem
+    rail. That is the cascade contract working (a consumer's type system
+    wins), which is why the answer is a rule rather than a specificity fight
+    inside the kit. Written up in the component doc beside the link recipe.
+  */
+  .demo-article .blocks-toc__label {
+    font: revert-layer;
+    margin: revert-layer;
+    color: revert-layer;
+    letter-spacing: revert-layer;
+    text-transform: revert-layer;
+  }
+
+  /* The headings are scroll targets the runtime makes focusable; the focus
+     ring base.css draws around them is deliberately left alone (AGENTS.md
+     non-negotiable 1) — it is how a keyboard reader sees where a row sent
+     them. */
+</style>

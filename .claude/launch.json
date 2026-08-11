@@ -3,9 +3,13 @@
   "configurations": [
     {
       "name": "playground-dist",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8123", "-d", "apps/playground/dist"],
-      "port": 8123
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "python3 -m http.server \"${PORT:-8123}\" -d apps/playground/dist"
+      ],
+      "port": 8123,
+      "autoPort": true
     }
   ]
 }

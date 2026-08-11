@@ -1,0 +1,161 @@
+---
+/*
+  Link list demo — exercises:
+
+  - the canonical list: primary rows first, host on the right, no new tabs
+  - the resolved asymmetry: the host is in the accessible name. Inspect any
+    row in the accessibility panel — the name is "Source on GitHub
+    github.com", not "Source on GitHub" with a host only sighted readers get
+  - host="off": nobody gets the host, which is the other honest state
+  - new tabs, opt-in per row and per list, each announcing itself
+  - a translated announcement string
+  - labelledBy pointing at the visible heading above the list
+  - non-http rows (mailto:, a relative link) rendering with no host at all
+  - a long host truncating with an ellipsis while the full string stays in
+    the DOM for assistive technology
+
+  What this page deliberately does NOT do: pass an empty label, point a row
+  at a javascript: href, empty the new-tab string while a row opens one, or
+  ask for a third host mode. All are build errors by design.
+*/
+
+import LinkList from "../../../../registry/src/astro/link-list/LinkList.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Link list"
+  lede="Where a thing lives: a list of destinations with the name on the left, the bare host on the right, and the rows worth starting with at the top. Zero JavaScript; every row is a real link in the served HTML."
+>
+  <section class="demo-section" aria-labelledby="basic-heading">
+    <h2 id="basic-heading">The list</h2>
+    <p class="demo-note">
+      Three destinations. The first is marked <code>primary</code>, so it sorts to the top — that
+      position is in the DOM, which is why it is the channel every reader shares; the fuller ink
+      and the heavier weight are two more channels on top of it, never the only one. Hover or
+      Tab through the rows: the underline is <code>text-decoration</code>, not a colour swap, and
+      each row is one tab stop covering the full width.
+    </p>
+
+    <LinkList
+      links={[
+        {
+          label: "Chrome Web Store",
+          url: "https://chromewebstore.google.com/detail/example",
+          primary: true,
+        },
+        { label: "Source on GitHub", url: "https://github.com/example/example" },
+        { label: "Documentation", url: "https://docs.example.com/getting-started" },
+      ]}
+    />
+
+    <p class="demo-note">
+      <strong>The thing to check here</strong> is each row's accessible name. It is “Chrome Web
+      Store chromewebstore.google.com”, host included. The component this was extracted from put{" "}
+      <code>aria-hidden="true"</code> on the host, so sighted readers were told the destination
+      and screen reader users never heard it — and the accessible name was missing text that is
+      visibly part of the control (SC 2.5.3).
+    </p>
+  </section>
+
+  <section class="demo-section" aria-labelledby="host-off-heading">
+    <h2 id="host-off-heading">host=&quot;off&quot;</h2>
+    <p class="demo-note">
+      The other honest state: the host is rendered for nobody. Right for a list whose labels are
+      already hostnames, or whose hosts are long enough to truncate. There is deliberately no
+      third mode that shows it to some readers and hides it from others — asking for one is a
+      build error.
+    </p>
+
+    <LinkList
+      host="off"
+      links={[
+        { label: "littlelink.io", url: "https://littlelink.io", primary: true },
+        { label: "sethcottle.com", url: "https://sethcottle.com" },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="new-tab-heading">
+    <h2 id="new-tab-heading">New tabs, opt-in</h2>
+    <p class="demo-note">
+      Off by default (WCAG G200: a new tab silently disables the back button, which is the most
+      reliable escape route for readers using magnification, switch access, or a screen reader's
+      history). Here the second row opts in for itself. Its accessible name ends “ (opens in a
+      new tab)” as visually hidden document text, and it carries{" "}
+      <code>rel="noopener noreferrer"</code>; the first row, an in-site link, does neither.
+    </p>
+
+    <LinkList
+      links={[
+        { label: "Read the case study", url: "/", primary: true },
+        { label: "Live site", url: "https://example.com/app", newTab: true },
+      ]}
+    />
+
+    <p class="demo-note">
+      A whole list can opt in, and the announcement is a string a translator owns. This one is in
+      French; the rest of the row is untouched.
+    </p>
+
+    <LinkList
+      newTab
+      strings={{ newTab: " (s’ouvre dans un nouvel onglet)" }}
+      links={[
+        { label: "Documentation", url: "https://docs.example.com" },
+        { label: "Changelog", url: "https://example.com/changelog" },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="named-heading">
+    <h2 id="named-heading">Where it lives</h2>
+    <p class="demo-note">
+      <code>labelledBy="named-heading"</code> points the list at the visible heading above it,
+      rather than inventing hidden text that could drift out of step with it. A screen reader
+      announces “Where it lives, list, 2 items”.
+    </p>
+
+    <LinkList
+      labelledBy="named-heading"
+      links={[
+        { label: "Download for macOS", url: "https://example.com/download/mac", primary: true },
+        { label: "Download for Windows", url: "https://example.com/download/win", primary: true },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="edges-heading">
+    <h2 id="edges-heading">Rows with no host, and one with too much</h2>
+    <p class="demo-note">
+      The host is derived from the URL, never authored, so it cannot disagree with where the link
+      goes — and it is omitted entirely for anything that is not an http(s) URL. A{" "}
+      <code>mailto:</code> and a relative link render as their labels alone rather than as a
+      label and a confusing hostname. The last row's host is long enough to ellipse: the label
+      never wraps to make room, and the full host stays in the DOM for assistive technology.
+      There is no <code>title</code> tooltip restoring the rest — a hover-only affordance is
+      unreachable by keyboard and by touch.
+    </p>
+
+    <LinkList
+      links={[
+        { label: "Email the team", url: "mailto:hello@example.com", primary: true },
+        { label: "The rest of this playground", url: "/" },
+        {
+          label: "Status page",
+          url: "https://status.eu-west-1.infrastructure.example-company-name.com/",
+        },
+      ]}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="empty-heading">
+    <h2 id="empty-heading">None</h2>
+    <p class="demo-note">
+      An empty array renders nothing at all — no empty <code>&lt;ul&gt;</code>, no hairline rules
+      floating in the flow. There is nothing between this note and the end of the page.
+    </p>
+
+    <LinkList links={[]} />
+  </section>
+</Demo>

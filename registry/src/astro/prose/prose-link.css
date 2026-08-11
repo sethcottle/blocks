@@ -1,0 +1,103 @@
+/*
+  blocks — prose-link: the new-tab mark, and nothing else.
+
+  THIS FILE DELIBERATELY DOES NOT STYLE LINKS. Colour, underline, hover, and
+  visited belong to the consuming document's prose (conventions §4 keeps
+  page-level policy out of the kit's base layer for the same reason), and a
+  component that repainted them would either fight the article it sits in or
+  quietly delete an underline that WCAG 1.4.1 depends on. `.blocks-prose-link`
+  is a styling hook with no declarations of its own.
+
+  What IS here is the visible half of the new-tab warning. The hidden half —
+  "(opens in a new tab)" as real text inside the anchor — is what assistive
+  technology announces; this mark is what a sighted reader gets, so the two
+  audiences learn the same fact. Without it the component would be the
+  mirror image of the asymmetry the kit's link-list extraction is required to
+  fix (an aria-hidden hostname sighted readers see and screen-reader users
+  never hear).
+
+  NO COLOUR IS DECLARED, so no contrast pair is owed: the mark is drawn in
+  `currentColor` and is therefore, by construction, exactly as legible as the
+  link text it follows — whatever the consumer's link colour is, in either
+  theme, including a theme this kit has never seen. It is also not a target:
+  it sits inside the anchor, so the anchor's own hit area is the target and
+  the 44px arithmetic (conventions §5) belongs to the link, not to the glyph.
+
+  Zero JavaScript, nothing hidden, nothing animated: no [data-blocks-ready]
+  gate is owed (conventions §1.2 is satisfied by having nothing to gate) and
+  no motion is owed (conventions §3).
+*/
+
+@layer blocks.components {
+  /* ========================================================================
+     THE MARK
+
+     `display: inline-block` is load-bearing rather than cosmetic: the kit's
+     base layer sets `svg { display: block }` (correct for the media it is
+     aimed at), which would drop this glyph onto its own line in the middle
+     of a sentence.
+
+     Sized in `em` and offset by a fraction of one, so it tracks the text it
+     annotates through every type size and every zoom level rather than
+     drifting off the baseline at one of them. `vertical-align` puts its
+     optical centre on the x-height rather than on the baseline, where a
+     square glyph reads as sitting too high.
+     ======================================================================== */
+
+  .blocks-prose-link__mark {
+    display: inline-block;
+    inline-size: var(--blocks-prose-link-mark-size, 0.85em);
+    block-size: var(--blocks-prose-link-mark-size, 0.85em);
+    margin-inline-start: 0.2em;
+    vertical-align: -0.1em;
+    fill: none;
+    stroke: currentColor;
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1.3)
+     ======================================================================== */
+
+  .blocks-prose-link [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1.5)
+
+     Verified rather than patched: the anchor takes LinkText from the system
+     palette, and `currentColor` follows it, so the mark is repainted in
+     step with the text it belongs to and stays exactly as legible. The
+     restatement is a pin, not a repair — a consumer stylesheet that sets
+     `stroke` on SVGs globally would otherwise be honoured here and could
+     hand the glyph a colour the forced palette did not choose.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-prose-link__mark {
+      stroke: currentColor;
+    }
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1.4)
+
+     Paper has no tabs. The mark says "this opens in a new tab", which is
+     not true of anything on a printed page, so it goes — and the hidden
+     text beside it was never visible to begin with, so the printed sentence
+     reads exactly as it was written. Nothing else changes: the link's own
+     appearance was never this component's.
+
+     Printing the URL after external links is a page-level policy (an
+     `a[href^="http"]::after { content: " (" attr(href) ")" }` rule in the
+     consuming site's print stylesheet) and deliberately not shipped here:
+     it belongs to a document's whole link policy, not to one component's
+     annotation.
+     ======================================================================== */
+
+  @media print {
+    .blocks-prose-link__mark {
+      display: none;
+    }
+  }
+}

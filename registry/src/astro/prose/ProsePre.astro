@@ -1,0 +1,230 @@
+---
+/*
+  blocks — prose-pre, Astro skin: a code block as a NAMED scroll region
+  whose tab stop exists only when there is something to scroll.
+
+  THIS COMPONENT OWNS THE NAMING END TO END, which is the one structural
+  change from the source it comes from. There, the naming contract had
+  migrated into the site's Shiki configuration and the component had become
+  "mostly a deferral" — it passed an already-named block through and named
+  only the hand-written ones. That works for a site with one highlighter
+  configured one way; it does not work for a kit, whose consumers run
+  different highlighters, no highlighter, or a pipeline that never reaches
+  Shiki at all. So the name is derived here, from a language map a consumer
+  can extend, through a template a translator can reorder (strings.ts).
+
+  THE DEDUPE SURVIVES THE INVERSION, because it was never really about
+  Shiki: the source found, by byte-comparing two pipelines, that spreading
+  incoming props next to explicit ones emitted `role`, `aria-label`, and
+  `tabindex` TWICE on the same element. Browsers keep the first, so the
+  attribute that won was whichever the serializer happened to write first —
+  invalid markup whose behaviour was decided by accident. Every attribute
+  this component owns is therefore destructured OUT of the spread and
+  re-emitted once, deliberately. An incoming `aria-label` is not discarded
+  in the process: its text becomes the block's served name (a pipeline that
+  bothered to name a block knew something this component does not), and an
+  incoming `aria-labelledby` is honoured as the reference it is.
+
+  role="group", NOT role="region", carried verbatim from the source with its
+  reasoning: `region` is a landmark, so it joins the rotor and the D-key
+  cycle once per fence, and a page with eight code blocks would bury its
+  four real landmarks under a list of every code sample on it. `group` is in
+  ARIA's structure category — it takes a name the same way and is announced
+  on entry, without touching the landmark outline.
+
+  THE NAME IS DOCUMENT TEXT, not an `aria-label`, which is the second change
+  from the source (conventions §5: text survives machine translation and
+  composes into accessible names). It is a visually hidden span OUTSIDE the
+  <pre> rather than inside it, because everything inside a <pre> is content:
+  a hidden span in there would be copied along with the code, and "Rust
+  code" pasted into a terminal is a defect that reaches every reader, not
+  just the ones using assistive technology.
+
+  THE TAB STOP IS CONDITIONAL (the audit's gap, shared with prose-table).
+  Prose stylesheets give every <pre> `overflow-x: auto`, and a scroll
+  container only a pointer can reach fails WCAG 2.1.1 in engines that do not
+  focus scrollers on their own — so the served HTML carries the stop
+  unconditionally, and @blocks-md/core/behaviors/prose removes it (never
+  while it holds focus) when the code fits. A build cannot know whether a
+  line is too long: that depends on the reader's viewport, font size, and
+  zoom.
+
+  SERVED-COMPLETE (conventions §1). With no JavaScript this is the whole
+  component: a named, described, reachable code block with every line
+  scrollable by keyboard. The script only subtracts a stop that had nothing
+  to do.
+*/
+
+import type { HTMLAttributes } from "astro/types";
+
+import { assertProseText, nextProseId } from "./guards";
+import {
+  defaultLanguageNames,
+  defaultProsePreStrings,
+  mergeProseStrings,
+  proseCodeName,
+  type ProsePreStrings,
+} from "./strings";
+
+import "./prose-pre.css";
+
+type Props = HTMLAttributes<"pre"> & {
+  /**
+   * The language id, when the block does not carry `data-language` itself.
+   * Names come from the `languages` map; an id that is not in the map is
+   * used verbatim.
+   */
+  lang?: string;
+  /**
+   * An explicit accessible name, replacing the derived one. For the block
+   * whose subject is not its language ("The failing request", "Before").
+   */
+  label?: string;
+  /** Extra or replacement language display names, merged over the kit's
+      defaults. */
+  languages?: Record<string, string>;
+  /** Overrides for the component's English defaults (conventions §6). */
+  strings?: Partial<ProsePreStrings>;
+};
+
+const props = Astro.props;
+
+/*
+  Everything this component owns comes out of the spread. Re-emitting one of
+  these alongside `{...rest}` is exactly how the source's two pipelines
+  ended up disagreeing about the same code fence.
+*/
+const {
+  lang,
+  label,
+  languages,
+  strings,
+  class: className,
+  role: _role,
+  tabindex: _tabindex,
+  "aria-label": incomingLabel,
+  "aria-labelledby": incomingLabelledBy,
+  "aria-describedby": incomingDescribedBy,
+  ...rest
+} = props;
+
+const text = mergeProseStrings(defaultProsePreStrings, strings);
+assertProseText(
+  "ProsePre",
+  "strings.scrollHint",
+  text.scrollHint,
+  "It is the scroll region's aria-describedby target, so a blank one promises an explanation that never arrives. Translate it rather than emptying it.",
+);
+if (label !== undefined) {
+  assertProseText(
+    "ProsePre",
+    "label",
+    label,
+    "It becomes the code block's accessible name, so a blank one leaves a focusable region announcing nothing. Omit the prop to fall back to the language-derived name.",
+  );
+}
+
+/*
+  Both spellings of the pipeline's language attribute are read, so this
+  cannot rot if MDX changes how it hands properties over: JSX props arrive
+  hyphenated (`data-language`), while the hast property name the transformer
+  writes is `dataLanguage`. Read through a widened view of the props rather
+  than the typed one, because a pipeline's `data-*` handoff is not something
+  the element's attribute types promise.
+*/
+const bag = props as Record<string, unknown>;
+const attributeLanguage = ["data-language", "dataLanguage"]
+  .map((key) => bag[key])
+  .find((value): value is string => typeof value === "string");
+
+const languageNames =
+  languages === undefined ? defaultLanguageNames : { ...defaultLanguageNames, ...languages };
+
+const derivedName = proseCodeName(lang ?? attributeLanguage, text, languageNames);
+
+/* Precedence: an explicit prop, then a name the pipeline already computed,
+   then the language-derived one. An incoming `aria-labelledby` outranks all
+   three, because it points at text that is already in the document. */
+const servedName =
+  typeof incomingLabelledBy === "string" && incomingLabelledBy !== ""
+    ? undefined
+    : (label ?? (typeof incomingLabel === "string" ? incomingLabel : undefined) ?? derivedName);
+
+const uid = nextProseId();
+const nameId = `${uid}-name`;
+const hintId = `${uid}-hint`;
+
+const labelledBy = servedName === undefined ? incomingLabelledBy : nameId;
+
+/* An incoming description is kept and ours is appended: aria-describedby
+   takes a list, and dropping a pipeline's description to make room for an
+   operating hint trades information for information. The runtime's lockstep
+   toggle subtracts only the id of the element marked
+   `data-blocks-scroll-hint`, so a pipeline's description survives demotion
+   on a block that fits — the kit removes what the kit contributed. */
+const describedBy = [
+  typeof incomingDescribedBy === "string" ? incomingDescribedBy : undefined,
+  hintId,
+]
+  .filter(Boolean)
+  .join(" ");
+
+/*
+  ONE ELEMENT, TWO ATTRIBUTE SETS, rather than two branches in the template,
+  and the reason is whitespace. The <pre> below has to stay on a single line
+  with nothing between the tag and <slot />, because whitespace inside a
+  <pre> is content: a formatted ternary in the markup puts a newline and six
+  spaces INSIDE the element, and the rendered block gains a blank indented
+  first line. Building the props first removes the branch from the markup.
+*/
+const preProps: Record<string, unknown> = {
+  ...rest,
+  class: ["blocks-prose-pre__code", typeof className === "string" ? className : undefined]
+    .filter(Boolean)
+    .join(" "),
+  "data-blocks-part": "prose-pre-code",
+  "data-blocks-scroller": "",
+  role: "group",
+  tabindex: "0",
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
+};
+---
+
+{/*
+  A custom element, for the reason every behaviour-backed component in the
+  kit is one (conventions §5): connectedCallback is the re-init mechanism a
+  view-transition router cannot defeat, and it is what makes the
+  hand-written `.md` form byte-identical to what this renders.
+
+  The name and the hint sit OUTSIDE the <pre>: inside, they would be part of
+  the code — copied with it, and printed in it.
+*/}
+<blocks-prose-pre class="blocks-prose-pre" data-blocks-part="prose-pre">
+  {
+    servedName !== undefined && (
+      <span id={nameId} class="blocks-visually-hidden" data-blocks-part="prose-pre-name">
+        {servedName}
+      </span>
+    )
+  }
+  {/* `data-blocks-scroll-hint` is the runtime's second markup contract: the
+      hint is put behind [hidden] in the same step that removes the tab stop,
+      because a visually hidden span is still read linearly and "the arrow
+      keys scroll it" is a false statement about a block that fits. The NAME
+      span above carries no such mark on purpose — "Rust code" is true of
+      this block in either state. */}
+  <span
+    id={hintId}
+    class="blocks-visually-hidden"
+    data-blocks-part="prose-pre-hint"
+    data-blocks-scroll-hint>{text.scrollHint}</span>
+  <pre {...preProps}><slot /></pre>
+</blocks-prose-pre>
+
+<script>
+  /* Hoisted and bundled once per page however many code blocks render. The
+     behaviour lives in versioned core so accessibility fixes reach every
+     consumer as an npm update (conventions §7). */
+  import "@blocks-md/core/behaviors/prose";
+</script>

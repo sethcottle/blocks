@@ -565,3 +565,113 @@ provider-keyed consent for the generic adapter), or removing close-as-
 revocation and the live Save-Data veto; weakening video's two-legal-states
 guard, its mandatory `label`, or the ffprobe check's default-on; removing
 any of the four new behaviors from core's `sideEffects`.
+
+## 15. tabs: the panel tab stop must rove (amends entry 8) (2026-08-11)
+
+Entry 8 recorded "conditional panel tabindex" as ported verbatim from the
+seth-future source. The condition was ported; the source's *reason for
+getting away with it unconditionally* was not, and the gap was a real
+keyboard defect.
+
+The source hid non-selected panels with boolean `hidden`, which is
+`display: none`, which removes an element from the tab order outright — so a
+blanket `panel.tabIndex = 0` was harmless there. This port hides them with
+`hidden="until-found"` (entry 8's own first bullet), and until-found is not
+display: none: per spec the element's CONTENTS are skipped via
+`content-visibility: hidden`, but the element ITSELF still generates a box
+and remains focusable. Setting the tabindex once at enhance time therefore
+left every hidden panel in the tab order.
+
+**Measured** in Chrome 148 (headless, real `Input.dispatchKeyEvent` Tab
+presses over CDP, 1280x900, playground `/tabs/`). Before: tabbing off the
+first tab row landed on all three hidden panels — `656x0` boxes, invisible,
+with unreachable contents — three dead stops on one page. After: the
+sequence is tab row → shown panel → next set's tab row → shown panel, and no
+hidden panel appears. Verified on both paths into `select()`: arrow keys, and
+real fragment navigation into an until-found panel (the browser lifts
+`hidden` and fires `beforematch`), which leaves exactly one panel at
+tabindex 0.
+
+The fix is the shape carousel.ts already used — its `enhanceTablist` carries
+a "ROVING, not unconditional" comment naming this exact trap, written during
+the wave-2 extraction; tabs.ts predates it and never got the correction.
+`select()` is still the single writer: it now moves the panel stop (0 on the
+shown panel, -1 on the one being put away) alongside `aria-selected`, the
+tabs' roving tabindex, and `hidden`. APG's condition is unchanged and is now
+computed once into `panelIsStop` — a panel whose content is already focusable
+(the demo's link panel, a highlighted code fence) never gets a stop in either
+state, verified: selecting it puts Tab straight onto the link.
+
+The served document is untouched — the skin emits no panel `tabindex` at all,
+so this is entirely a post-enhancement concern and the no-JS state is the same
+run of headed sections it always was.
+
+Must not quietly undo: setting `panel.tabIndex` outside `select()`, or making
+it unconditional again on the theory that `hidden` handles it — it does not,
+for until-found panels. A future component that hides content with
+`hidden="until-found"` and makes it focusable owes the same rove.
+
+## 16. Wave 3 structure & navigation decisions (2026-08-11)
+
+Eight components — table-of-contents, breadcrumbs, page-nav, pull-quote,
+meta-list, link-list, and the `prose` bundle (prose-table, prose-pre,
+prose-link) — extracted through the per-chain extract → adversarial review →
+fix pipeline. The decisions worth keeping:
+
+- **Zero-JS components host their own strings.** breadcrumbs, page-nav,
+  pull-quote, meta-list and link-list invent user-visible text but have no
+  core behavior to hold a strings surface, so the strings and their
+  undefined-ignoring merge helper live in each component's `guards.ts`. New
+  house pattern for static components; conventions §6 is satisfied wherever a
+  component contains no baked English at all (table-of-contents' single
+  `label` prop is the visible text AND the landmark name, so it needs no
+  strings object — the tabs precedent).
+- **The served state is the safe superset; enhancement SUBTRACTS** (prose).
+  The scroll region's tab stop, `role="group"`, `aria-labelledby` and
+  `aria-describedby` all ship in the served HTML, and the runtime removes them
+  when the content fits. The inverse would leave a no-JS reader with an
+  unreachable overflow scroller, which is the WCAG 2.1.1 failure the
+  component exists to fix. The name, hint, and stop toggle in lockstep from
+  one function, and are never demoted while the scroller holds focus
+  (blur-deferred — the narration-FAB discipline from entries 11 and 14).
+- **Scroll regions are named by REFERENCE, not by copy**: `aria-labelledby`
+  points at the table's own `<caption>` or the code block's hidden name span.
+  One piece of document text, two references, no drift.
+- **A data table has a name or it does not build**: caption XOR label, blanks
+  refused — the alt-or-decorative shape applied to tables, closing the one
+  guard hole the audit found in the source directory.
+- **link-list resolves the hostname asymmetry by folding the host into the
+  accessible name.** Two honest states only: `host="show"` (rendered and read)
+  or `host="off"` (rendered for nobody). Information shown to sighted readers
+  and hidden from assistive technology is not a third option — it is the
+  defect. New tabs are off by default (WCAG G200) and, when enabled, carry the
+  announcement (G201) plus `rel="noopener noreferrer"` the guard will not let
+  you drop.
+- **meta-list ships no tooltip.** The source's icon-term hover bubble depended
+  on a component whose WCAG 1.4.13 behavior the audit could not verify, so the
+  term's word is document text in every configuration — visible by default,
+  visually hidden beside a glyph, and RESTORED to visible in print (paper has
+  no accessibility tree; a printed mark with no word is a fact with no name).
+  The dependency-injection `iconTerm` prop became a plain named slot, rendered
+  to a string so nothing focusable can hide inside an `aria-hidden` glyph.
+- **table-of-contents ships two variants that never layer**: `rail` (in flow,
+  lifted into the margin at the pin breakpoint) and `disclosure` (sticky
+  native `<details>`). Both on one page would put two contents lists in the
+  accessibility tree. `hash` mode does not intercept the click at all — the
+  platform performs the fragment navigation, which is why that mode can
+  honestly claim `hashchange`. There is **no live region**: a scrollspy fires
+  on every scroll gesture, and `aria-current` is a property of the row, there
+  when the reader arrives rather than announced over their reading.
+- **No CSS in table-of-contents gates on `[data-blocks-ready]`**, recorded as
+  a verified property rather than an omission: nothing in it is hidden or
+  rearranged by enhancement, so there is nothing to gate.
+- **breadcrumbs' current crumb carries weight, position, and `aria-current`**
+  — the source's faintest-ink treatment is inverted to full ink plus
+  semibold, so the current page is never signalled by colour alone; hover and
+  focus add an underline (shape first, ink second).
+
+Must not quietly undo: adding a tooltip-only affordance anywhere in these
+components; letting link-list render host text that assistive technology
+cannot reach; adding a live region to the scrollspy; making the prose tab
+stop additive (enhancement-added) rather than subtractive; or removing a
+scroll region's name while it holds focus.

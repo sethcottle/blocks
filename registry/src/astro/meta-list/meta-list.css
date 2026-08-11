@@ -1,0 +1,209 @@
+/*
+  blocks — meta list. The facts strip above an article, as a definition list.
+
+  Terms above values, in columns that reflow. Every visual decision here is
+  presentation only: the pairing lives in the <dl>/<dt>/<dd> markup, so a
+  reader who never sees this stylesheet — plain HTML, forced colours, print,
+  a screen reader — still receives "Role" as the term for "Product Design
+  Lead" rather than as a string that happens to sit above it.
+
+  Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
+  blocks.components;` once, first; this file only fills its slot.
+
+  CONTRAST. Every ratio quoted below is WCAG 2.x relative luminance computed
+  on the token hexes in @blocks-md/core tokens.css — measured, never
+  estimated (conventions §2) — and stated for BOTH themes, against both
+  content planes, because a component cannot know which plane it lands on.
+*/
+
+@layer blocks.components {
+  .blocks-meta-list {
+    display: grid;
+    /* auto-fit rather than a fixed column count: four facts become four
+       columns on a wide page, two on a tablet, one on a phone, and a term
+       never separates from its value because the PAIR is the grid item.
+       8rem is the narrowest a column can be before a two-word term starts
+       wrapping mid-strip; a consumer with longer terms raises the knob.
+       (A custom property is legal in minmax() — this is not a media query,
+       so conventions §2's breakpoint literal rule does not apply here.) */
+    grid-template-columns: repeat(auto-fit, minmax(var(--blocks-meta-list-column, 8rem), 1fr));
+    row-gap: var(--blocks-meta-list-row-gap, var(--blocks-space-5, 1.25rem));
+    column-gap: var(--blocks-meta-list-column-gap, var(--blocks-space-6, 1.5rem));
+    /* A <dl> arrives with UA 1em block margins; the source site's prose reset
+       zeroed them and its flow system respaced the block. The kit ships no
+       page typography and cannot name a consumer's flow system (DECISIONS
+       entry 8), so the root normalises its own margins onto a knob instead.
+       Collapsing block margins mean a consumer flow gap still wins where it
+       is larger, and any unlayered consumer rule beats this layer outright. */
+    margin-block: var(--blocks-meta-list-margin-block, var(--blocks-space-8, 2rem));
+    margin-inline: 0;
+    padding-block: var(--blocks-space-5, 1.25rem);
+    padding-inline: 0;
+    /* Rules above and below, the way a masthead is ruled off from the story.
+       Non-informational furniture (tokens.css): they separate, they never
+       signify, so they owe no text-contrast minimum. Measured anyway against
+       the ground plane — light #e3e3de 1.24:1 · dark #26262a 1.31:1 — and
+       pinned to CanvasText under forced colours below, where the planes that
+       visually set the strip apart are already flattened. */
+    border-block: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
+  }
+
+  .blocks-meta-list__term {
+    /* An inline-flex row so a glyph and its word sit on one baseline when
+       both are shown; it collapses to nothing visible when the word is the
+       only child, which is the default case. */
+    display: flex;
+    align-items: baseline;
+    gap: var(--blocks-meta-list-icon-gap, var(--blocks-space-2, 0.5rem));
+    margin-block-end: var(--blocks-space-1, 0.25rem);
+    /* --blocks-fs-meta (12px), NOT --blocks-fs-micro (11px), and that is a
+       deliberate change from the source. The audit's one contrast-adjacent
+       note on this component was that the term sat at the floor of
+       comfortable: 11px uppercase tracked type is a size that reads as
+       texture rather than as words to anyone who has to work for it, and
+       this label is the only thing saying what the value beneath it means.
+       The old step is one line away through the knob. */
+    font-size: var(--blocks-meta-list-term-size, var(--blocks-fs-meta, 0.75rem));
+    font-weight: var(--blocks-weight-medium, 500);
+    letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    /* Uppercasing is CSS only: the DOM text keeps its original case, so
+       assistive technology receives "Role" and not "R O L E", and machine
+       translation still has a word to work with. Set to `none` through the
+       knob for readers or languages where all-caps costs more than it
+       buys. */
+    text-transform: var(--blocks-meta-list-term-transform, uppercase);
+    /* --blocks-ink-dim on the content planes:
+       light #55555d — ground #fbfbfa 7.13:1 AAA · raised #f1f1ee 6.53:1 AA
+       dark  #a1a1a6 — ground #0a0a0b 7.69:1 AAA · raised #17171a 6.95:1 AA
+       Quieter than the value it names, and quiet is all it is: the term is
+       not signalling anything by being dimmer, the <dt> is doing that. */
+    color: var(--blocks-ink-dim, CanvasText);
+  }
+
+  /* The glyph. Sized in em so it tracks the term if that step ever moves:
+     1.3em rather than 1em because a mark drawn at cap height next to words
+     that have stems and counters to hold them up reads as a smudge. The box
+     is fixed so a slow-loading or oversized asset cannot reflow the strip. */
+  .blocks-meta-list__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--blocks-meta-list-icon-size, 1.3em);
+    block-size: var(--blocks-meta-list-icon-size, 1.3em);
+    /* Optical: a glyph aligned on its own baseline sits high next to small
+       caps, because its ink fills the box the type only partly fills. */
+    align-self: center;
+  }
+
+  /* Whatever the slot drew fills that box. `currentColor` is the contract a
+     glyph should honour — it inherits the term's measured ink, and it is
+     what keeps the mark visible under forced colours. */
+  .blocks-meta-list__icon > :where(svg, img, picture) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .blocks-meta-list__icon > :where(svg) {
+    fill: currentColor;
+  }
+
+  .blocks-meta-list__value {
+    /* <dd> arrives with a UA inline start margin, which would indent every
+       value away from the term that names it. */
+    margin: 0;
+    font-size: var(--blocks-meta-list-value-size, var(--blocks-fs-small, 0.8125rem));
+    line-height: var(--blocks-lh-normal, 1.5);
+    /* --blocks-ink on the content planes:
+       light #16161a — ground 17.43:1 · raised 15.95:1   AAA
+       dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+    color: var(--blocks-ink, CanvasText);
+    text-wrap: pretty;
+  }
+
+  /* Years, counts, versions. The .blocks-tabular utility in base.css already
+     does this and the component applies it too; restated here on the
+     modifier so the hand-written form cannot lose lining figures by dropping
+     one class — a column of years that does not line up is the one thing a
+     facts strip must not do. */
+  .blocks-meta-list__value--tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* [hidden] restated at class specificity so an author display rule can
+     never silently defeat it (conventions §1.3). The strip hides nothing of
+     its own — this covers markup a consumer nests inside a value. */
+  .blocks-meta-list [hidden] {
+    display: none;
+  }
+
+  @media print {
+    /* The served arrangement IS the printed arrangement — nothing is hidden
+       and nothing rearranges, so conventions §1.4 has nothing to restore.
+       Two print-only rules, both about paper's own failure modes.
+
+       First: a term and its value must not land on opposite sides of a page
+       break. That break is the same separation the <dl> exists to prevent,
+       reproduced by the printer. */
+    .blocks-meta-list__pair {
+      break-inside: avoid;
+    }
+
+    /* Second: paper has no accessibility tree. A glyph term whose word is
+       visually hidden reaches a screen reader intact and reaches a printed
+       page as a mark with nothing saying what it means — worse still when
+       the printer drops background graphics or the icon simply does not
+       render. So on paper the word comes back, beside the glyph, which is
+       exactly the `iconLabel: "visible"` arrangement. This overrides
+       .blocks-visually-hidden from @layer blocks.base by layer order, not by
+       specificity and never by !important.
+
+       KEYED ON THE CLASS THAT HIDES, not on the term's --icon modifier, and
+       the difference is whether a hand-written <dt> can lose this silently.
+       The modifier is a themer hook the component stamps and nothing checks:
+       an author who copies the icon-term block and drops it still gets a
+       hidden word (blocks-visually-hidden is what hides it) and, keyed the
+       other way, would have lost the restore with no build error — the exact
+       state guards.ts rule 2 exists to make impossible. Selecting the hidden
+       class instead means the rule undoes exactly the class that did the
+       hiding, and it is a true no-op on a term whose word is already
+       painted: a label with no hidden class matches nothing here, so a
+       consumer's own print margins on a visible term are left alone. */
+    .blocks-meta-list__label.blocks-visually-hidden {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      margin: 0;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Verified rather than patched: every colour above is text or a border,
+       both repainted by the forced palette, and collapsing the term and
+       value inks into one CanvasText costs nothing — the hierarchy carries
+       no meaning, the <dl> does. Two restatements only.
+
+       The rules are pinned because a consumer's `--blocks-rule: transparent`
+       is honoured under forced colours, and the strip's boundary is the last
+       thing separating it from the prose once the plane colours flatten to
+       Canvas. */
+    .blocks-meta-list {
+      border-block-color: CanvasText;
+    }
+
+    /* The glyph paints in the system ink. A slotted SVG that honours
+       currentColor follows this; one with hard-coded fills is pictured
+       content the kit does not own (DECISIONS entry 13) and repaints only if
+       the engine forces `fill` — which is why the word beside it is document
+       text and not a caption on the drawing. No forced-color-adjust: none
+       anywhere; overriding the reader's palette would break Windows High
+       Contrast themes for nothing. */
+    .blocks-meta-list__icon {
+      color: CanvasText;
+    }
+  }
+}

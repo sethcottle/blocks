@@ -1,0 +1,156 @@
+/*
+  blocks — prose-pre: a code block that scrolls inside its own box, as a
+  named, conditionally-focusable scroll region.
+
+  THE PLANE IS OURS, THE SYNTAX COLOURS ARE NOT. A highlighter (Shiki,
+  Prism, Starry Night) writes its theme onto the <pre> as an INLINE style,
+  and an inline declaration beats every layered rule in this file by the
+  cascade's own contract. That is the correct outcome and not a defeat: the
+  consumer chose that theme, its foreground and background were designed
+  together, and a kit that clawed the background back would produce a
+  half-themed block whose contrast nobody has measured. What this file
+  supplies is the case where no highlighter ran — a hand-written block, a
+  fence in a pipeline with highlighting off — and the geometry (padding,
+  radius, overflow, focus) that a highlighter never writes at all.
+
+  NOTHING IN THIS FILE HIDES OR REARRANGES ANYTHING, so there is no
+  [data-blocks-ready] gate to write (conventions §1.2): the served block is
+  a complete, reachable, named scroll region, and the behaviour's only
+  visual output is the [data-scrollable] / [data-overflow-start] /
+  [data-overflow-end] hooks on the root, which exist only while it is
+  attached. They are public API (documented in prose.md) and painted with
+  nothing by default.
+
+  NOTHING HERE ANIMATES, so no motion is owed (conventions §3).
+
+  Everything lives in @layer blocks.components and consumes --blocks-*
+  tokens only. Ratios were computed with the WCAG 2.x relative-luminance
+  formula against the kit palette, for both themes.
+*/
+
+@layer blocks.components {
+  /* Unknown elements are inline; the block inside needs a block parent. */
+  .blocks-prose-pre {
+    display: block;
+    margin-block: var(--blocks-prose-pre-margin-block, var(--blocks-space-8, 2rem));
+  }
+
+  /* ========================================================================
+     THE CODE BLOCK
+
+     `overflow-x: auto` is the mechanism this component exists around: it
+     keeps a long line inside the reading column (WCAG 1.4.10 reflow) and,
+     in engines that do not focus scrollers on their own, creates a
+     container only a pointer can reach (WCAG 2.1.1). The served `tabindex`
+     closes that hole; the behaviour removes it again when the code fits.
+
+     `overscroll-behavior-inline: contain` keeps a sideways flick inside the
+     block instead of handing it to the page, where on several platforms it
+     is the back-navigation gesture.
+
+     `outline-offset: 0` — the one focus adjustment components may make
+     (AGENTS.md non-negotiable 1). The ring hugs the box; at the base
+     layer's 2px offset a full-measure block's ring is drawn outside the
+     reading column and clipped by whatever contains it.
+
+     The transparent 1px border is geometry reserved for the forced-colors
+     block below, so high contrast can give the block an edge without
+     shifting the layout by a pixel for the readers least served by a
+     surprise reflow.
+
+     --blocks-ink on --blocks-bg-raised, measured (WCAG 2.x relative
+     luminance): light #16161a on #f1f1ee — 15.95:1 · dark #ededef on
+     #17171a — 15.30:1. AAA in both themes. (This pair only paints when no
+     highlighter theme is present — see the header.)
+
+     The explicit font-size matters beyond taste: naming a monospace family
+     makes browsers apply their separate, smaller default fixed-width size,
+     so a code block inherits ~13px where the prose around it is 17px.
+     Stating the size takes that away.
+     ======================================================================== */
+
+  .blocks-prose-pre__code {
+    max-inline-size: 100%;
+    padding: var(--blocks-prose-pre-padding, var(--blocks-space-4, 1rem));
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    border: var(--blocks-hairline, 1px) solid transparent;
+    border-radius: var(--blocks-prose-pre-radius, var(--blocks-radius-3, 8px));
+    background-color: var(--blocks-bg-raised, Canvas);
+    color: var(--blocks-ink, CanvasText);
+    font-family: var(--blocks-font-mono, monospace);
+    font-size: var(--blocks-prose-pre-fs, var(--blocks-fs-body, 0.9375rem));
+    line-height: var(--blocks-lh-normal, 1.5);
+    tab-size: var(--blocks-prose-pre-tab-size, 2);
+  }
+
+  .blocks-prose-pre__code:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* The <code> a fence emits inside the <pre> otherwise picks the monospace
+     default size up again one level down, undoing the correction above. */
+  .blocks-prose-pre__code code {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  /* ========================================================================
+     [hidden], RESTATED (conventions §1.3)
+
+     Nothing is served hidden here, but the restatement is the kit-wide
+     belt: an author `display` rule must never silently defeat the
+     attribute. The `until-found` half is excluded exactly as the UA pair
+     is.
+     ======================================================================== */
+
+  .blocks-prose-pre [hidden]:not([hidden="until-found" i]) {
+    display: none;
+  }
+
+  /* ========================================================================
+     FORCED COLORS (conventions §1.5)
+
+     What survives on its own: the code itself and the hidden name and hint
+     (text, repainted to system colours — including a highlighter's inline
+     syntax colours, which forced colours overrides like any other author
+     colour), the focus ring, and the tab stop and group semantics, which
+     are never painted at all. What does not: the raised plane, which
+     flattens to Canvas and takes the block's only boundary with it. The
+     reserved hairline is coloured here so the block still reads as a block
+     — which matters more in this mode than in any other, because the
+     syntax colouring that usually distinguishes code from prose is gone
+     too.
+     ======================================================================== */
+
+  @media (forced-colors: active) {
+    .blocks-prose-pre__code {
+      border-color: CanvasText;
+    }
+  }
+
+  /* ========================================================================
+     PRINT (conventions §1.4)
+
+     A scroll container on paper does not clip visually, it omits: whatever
+     is past the box edge is never printed. Paper also has no scrolling to
+     offer instead, so the one honest arrangement is to wrap the lines —
+     `pre-wrap` keeps every space and newline the code depends on while
+     letting a long line continue on the next printed line, and
+     `overflow-wrap: break-word` handles the single token longer than the
+     page (a minified line, a base64 blob) that would otherwise run off the
+     sheet.
+
+     Same (0,1,0) specificity as the screen rules, later in source, so they
+     win — never !important.
+     ======================================================================== */
+
+  @media print {
+    .blocks-prose-pre__code {
+      overflow: visible;
+      border-color: transparent;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+  }
+}

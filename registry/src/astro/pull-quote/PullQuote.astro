@@ -1,0 +1,163 @@
+---
+/*
+  Someone else's words, set apart: a research participant, a stakeholder, a
+  person in a usability session.
+
+  TWO SHAPES, AND THE DIFFERENCE IS SEMANTIC RATHER THAN VISUAL.
+
+    with an attribution   <figure> wrapping a <blockquote> and a <figcaption>
+    without one           a bare <blockquote>
+
+  A <figure> whose <figcaption> would be empty is a container announced to a
+  screen reader as a figure with nothing in it to describe — the same mistake
+  the gallery refuses when it renders a <div> rather than a <figure> for a
+  group with no caption (DECISIONS entry 14). So the wrapper appears only
+  when there is something to put in it.
+
+  WHY THE ATTRIBUTION IS NOT INSIDE THE BLOCKQUOTE. The quoted material is
+  what the person said. Who said it is not part of what they said, and
+  putting it there means a reader who copies the quotation copies a name into
+  the middle of it. HTML says this directly: attribution for a <blockquote>
+  belongs outside it, in a <figcaption> when the pair is wrapped in a
+  <figure>.
+
+  WHY <cite> IS ON THE SOURCE AND NOT ON THE NAME, which is the one place
+  this component deliberately departs from the usual pattern.
+
+  <cite> is the title of a work. The HTML specification states the exception
+  outright: a person's name is not the title of a work, and the element must
+  not be used to mark up people's names. Nearly every blockquote example on
+  the web does it anyway, and the cost is small but real, because it makes
+  the one element that could tell an assistive technology "this is the study,
+  the talk, the report it came from" mean nothing in particular.
+
+  So the person is a <span> and the work, when there is one, is a <cite>: the
+  interview round, the report, the recorded session. If a quote has no named
+  work, it simply has no <cite>, which is the honest state of it.
+
+  PUNCTUATION IS REAL TEXT, never generated content. The comma between the
+  name and the role, and the comma before the work, are text nodes in the
+  document — the same reasoning the breadcrumb records for its separators:
+  ::before content is announced by some screen readers and silently dropped
+  by others, so the attribution a reader hears would depend on their software
+  rather than on what was written.
+
+  NO STRINGS OBJECT, and that is a property rather than an omission
+  (conventions §6, the reasoning the tabs extraction recorded): every word
+  this component renders is the author's own — the quotation, the name, the
+  role, the work. There is no UI text here to translate, so the strings
+  surface is empty by construction rather than by an empty options bag
+  pretending to be one.
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): the HTML below is the
+  whole component in every state.
+
+  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors hand
+  write the identical markup, and guards.ts refuses one that is not built on
+  a real <blockquote>. See docs/components/pull-quote.md for the copy block.
+*/
+
+import { assertPullQuote } from "./guards";
+
+import "./pull-quote.css";
+
+interface Props {
+  /**
+   * Who said it. A person, a role, or a team. Plain text, not a <cite>, for
+   * the reason above.
+   */
+  who?: string;
+  /**
+   * The context that makes the name worth reading: "Research participant,
+   * P4", "Airport operations lead". Requires `who`, because a role with
+   * nobody attached to it is not an attribution — that is a build error.
+   */
+  role?: string;
+  /**
+   * The named work the quotation came from: an interview round, a report, a
+   * recorded session. This is the part that is a <cite>.
+   */
+  source?: string;
+  /**
+   * Where the source can be read. Lands on the <blockquote cite> attribute,
+   * which is the machine-readable half, and links the source text, which is
+   * the half a reader can use. Requires `source` — a bare URL is not a
+   * citation, and that is a build error.
+   */
+  sourceUrl?: string;
+  class?: string;
+}
+
+const { who, role, source, sourceUrl, class: className }: Props = Astro.props;
+
+/* Empty strings, a role with nobody attached, and a link with no work to sit
+   on all fail here, at the file that set them (conventions §8). */
+assertPullQuote(who, role, source, sourceUrl);
+
+/* The wrapper exists exactly when there is a caption to put in it. */
+const attributed = Boolean(who || source);
+---
+
+{
+  attributed ? (
+    <figure class:list={["blocks-pull-quote", className]} data-blocks-part="pull-quote">
+      <blockquote
+        class="blocks-pull-quote__quote"
+        data-blocks-part="pull-quote-quote"
+        cite={sourceUrl}
+      >
+        <slot />
+      </blockquote>
+      {/*
+        One <figcaption>, read as one phrase. The parts are spans rather than
+        separate blocks so the name, the role, and the work arrive as a single
+        attribution rather than as three fragments a reader has to reassemble.
+      */}
+      <figcaption
+        class="blocks-pull-quote__attribution"
+        data-blocks-part="pull-quote-attribution"
+      >
+        {who && (
+          <span class="blocks-pull-quote__who" data-blocks-part="pull-quote-who">
+            {who}
+          </span>
+        )}
+        {who && role && (
+          <span class="blocks-pull-quote__role" data-blocks-part="pull-quote-role">
+            , {role}
+          </span>
+        )}
+        {who && source && ", "}
+        {source &&
+          (sourceUrl ? (
+            <cite class="blocks-pull-quote__source" data-blocks-part="pull-quote-source">
+              <a
+                class="blocks-pull-quote__link"
+                data-blocks-part="pull-quote-link"
+                href={sourceUrl}
+              >
+                {source}
+              </a>
+            </cite>
+          ) : (
+            <cite class="blocks-pull-quote__source" data-blocks-part="pull-quote-source">
+              {source}
+            </cite>
+          ))}
+      </figcaption>
+    </figure>
+  ) : (
+    /* No attribution, so no wrapper and no caption: the quotation on its own
+       is the whole component, and the root IS the quote (the stylesheet puts
+       the quotation's face and size on `.blocks-pull-quote` itself, so this
+       root and the nested `.blocks-pull-quote__quote` of the attributed form
+       take them from the same declaration — including the `ch` measure that
+       resolves against them). `cite` cannot appear here — sourceUrl requires
+       source, and source makes the quote attributed. */
+    <blockquote class:list={["blocks-pull-quote", className]} data-blocks-part="pull-quote">
+      <slot />
+    </blockquote>
+  )
+}

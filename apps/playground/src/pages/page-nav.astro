@@ -1,0 +1,105 @@
+---
+/*
+  Page nav demo — exercises:
+
+  - the full pair: two links, next at the far end of the row, each named
+    "direction + title" from its own visible content
+  - one link only: next stays LEFT-aligned, because a lone link at the right
+    edge implies a companion that does not exist
+  - previous only, the mirror case
+  - the translated instance: "Previous"/"Next" are strings, which is the one
+    i18n gap the audit found in the source
+  - the hover/focus cue: an underline appears under the destination title —
+    a change of shape, with the accent supplying colour rather than being
+    the cue
+
+  What this page CANNOT show is the most important state: with neither side
+  present the component renders nothing at all. There is no markup to point
+  at — that is the point, and the last section says so where a tester will
+  read it.
+*/
+
+import PageNav from "../../../../registry/src/astro/page-nav/PageNav.astro";
+import Demo from "../layouts/Demo.astro";
+
+/* The both-absent case, spelled the way a layout would spell it: whatever
+   the content collection handed back, including nothing. */
+const nothingEitherWay = { previous: null, next: null };
+---
+
+<Demo
+  title="Page nav"
+  lede="Previous and next within the same set: a named landmark, one or two links, and the direction word as real text inside each. Zero JavaScript; the served HTML is the whole component."
+>
+  <section class="demo-section" aria-labelledby="pair-heading">
+    <h2 id="pair-heading">The pair</h2>
+    <p class="demo-note">
+      Each accessible name is computed from the link's own content — “Previous, LittleLink” —
+      with nothing hidden and nothing duplicated. No arrow glyphs anywhere: some screen readers
+      announce “‹”, some say nothing, and none of them say “previous”.
+    </p>
+    <p class="demo-note">
+      Narrow the window and watch where “Next” goes: the pair stacks and the alignment lets go
+      at the same width, because both are decided by a container query on the component's own
+      inline size (25.5rem — <code>2 × --blocks-page-nav-min + --blocks-page-nav-gap</code>)
+      rather than by the viewport. There is no band where the two links sit side by side with
+      “Next” aligned to the start of its own column.
+    </p>
+
+    <PageNav
+      label="Case studies"
+      previous={{ href: "/carousel/", title: "LittleLink" }}
+      next={{ href: "/figure/", title: "Hangar" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="next-only-heading">
+    <h2 id="next-only-heading">One link: next only</h2>
+    <p class="demo-note">
+      The start of a set. Next stays left-aligned with everything else on the page: pushing a
+      lone link to the right edge implies a companion to its left that does not exist, and
+      position is one of the cues this component asks readers to trust.
+    </p>
+
+    <PageNav label="Case studies, from the start" next={{ href: "/figure/", title: "Hangar" }} />
+  </section>
+
+  <section class="demo-section" aria-labelledby="previous-only-heading">
+    <h2 id="previous-only-heading">One link: previous only</h2>
+    <p class="demo-note">The end of the same set, and the mirror of the case above.</p>
+
+    <PageNav
+      label="Case studies, at the end"
+      previous={{ href: "/carousel/", title: "LittleLink" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="strings-heading">
+    <h2 id="strings-heading">Translated</h2>
+    <p class="demo-note">
+      The direction words are strings with English defaults. In the source they were baked-in
+      English while the landmark name was configurable — an inconsistent i18n surface, and the
+      audit's one finding on this component.
+    </p>
+
+    <PageNav
+      label="Études de cas"
+      previous={{ href: "/carousel/", title: "LittleLink" }}
+      next={{ href: "/figure/", title: "Hangar" }}
+      strings={{ previous: "Précédent", next: "Suivant" }}
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="absent-heading">
+    <h2 id="absent-heading">Nowhere to go</h2>
+    <p class="demo-note">
+      A component is rendered immediately below this paragraph with both sides null, and there
+      is nothing there — no landmark, no rule, no markup at all. View source: a hollow{" "}
+      <code>&lt;nav&gt;</code> would be a stop in a screen reader's landmark list that leads
+      nowhere, so the component is absent instead. This is deliberately not a build error: the
+      first and last page of every set would otherwise be unbuildable.
+    </p>
+
+    <PageNav label="Case studies" {...nothingEitherWay} />
+  </section>
+</Demo>

@@ -1,0 +1,216 @@
+---
+/*
+  blocks — link list, Astro skin: where a thing actually lives.
+
+  A list of destinations: the name on the left, the bare host on the right,
+  the ones worth starting with at the top. Deliberately text rather than a
+  wall of vendor logos — every label already names its destination ("Chrome
+  Web Store", "Source on GitHub"), so a brand mark beside it is a second and
+  weaker naming layer over one that is already correct, and six logos spend
+  more of the page's visual weight on other people's brands than on the
+  thing being linked to. The host is the useful half of what an icon stands
+  in for, and it is text.
+
+  THE THREE EXTRACTION DECISIONS, all of them audit findings:
+
+  1. THE HOST IS NO LONGER HIDDEN FROM ASSISTIVE TECHNOLOGY, and this is the
+     one the component was extracted to fix. The source wrapped it in
+     aria-hidden="true": sighted readers were told the destination host and
+     screen reader users never heard it. Two things are wrong with that.
+     First, it is information asymmetry by design — the label usually names
+     the destination, but "usually" is doing real work in a list where one
+     row says "Documentation" and the reader wants to know whether that is
+     the vendor's site or a mirror. Second, the host is VISIBLE TEXT INSIDE
+     THE CONTROL, so removing it from the accessible name puts the link at
+     odds with SC 2.5.3 (Label in Name): a speech-input user saying what they
+     can see does not match what the browser has.
+
+     So the choice here is binary and honest: `host="show"` renders it and it
+     joins the accessible name — "Source on GitHub github.com" — or
+     `host="off"` and nobody gets it. There is no third mode, and the guard
+     refuses one. Note what stays true either way on this path: the host is
+     derived from the URL rather than authored, so it cannot disagree with
+     where the link goes. (The hand-written markup path has no derivation to
+     lean on, so assertLinkListMarkup reads the typed host back and compares
+     it to the href — guards.ts rule 5.)
+
+     The explicit {" "} between the label span and the host span is load
+     bearing, and it is the same measurement outcome's port recorded: the
+     spans are flex items, so a whitespace-only text node between them
+     generates no box and changes nothing visually, but WITHOUT it the flat
+     accessible name is "Source on GitHubgithub.com". A box boundary is a
+     line break to most assistive technology and is not guaranteed to be a
+     word boundary to any of it.
+
+  2. NEW TABS ARE AN OPTION, OFF BY DEFAULT, AND NEVER FORCED. The source set
+     target="_blank" on every row. WCAG's advisory technique G200 is explicit
+     that opening new windows should be reserved for cases where it helps,
+     and the case against the default is concrete: a new tab silently
+     disables the back button, which is the single most reliable escape route
+     for readers using screen magnification, switch access, or a screen
+     reader's history. A kit cannot know that a given link is one of the
+     cases that earns it, so the default is the platform's behaviour and the
+     author opts in per list or per row. When it IS on, two things are not
+     optional: the visually hidden announcement (WCAG 3.2.5, technique G201 —
+     the guard refuses an empty one) and rel="noopener noreferrer", so the
+     opened page cannot navigate the tab it came from out from under the
+     reader.
+
+  3. THE PROPS ARE A NEUTRAL SHAPE. The source's props were literally a
+     content-collection type from one site's schema — the strongest coupling
+     in the audit. Here a row is {label, url, primary?, newTab?} and nothing
+     else, so the list renders from a CMS, a JSON file, frontmatter, or three
+     hand-written objects.
+
+  PRIMARY IS ORDER FIRST, EMPHASIS SECOND. Marked rows sort to the top, and
+  that position is the channel every reader shares — it is in the DOM, so a
+  screen reader meets them first for the same reason a sighted reader does.
+  The visual emphasis is deliberately two channels, ink AND weight (WCAG
+  1.4.1): weight survives forced colours, where the ink tiers collapse into
+  one. The sort is stable, so rows keep their author order within each group.
+
+  SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
+  data-blocks-ready gate to earn (conventions §1): a reader with JavaScript
+  disabled gets the whole list, hosts, announcements and all — every row is a
+  real <a href> to a real destination.
+
+  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
+  component. Plain-markdown pipelines have no components, so authors hand
+  write the identical markup and guards.ts refuses one that has lost a part.
+  See docs/components/link-list.md for the copy blocks.
+*/
+
+import {
+  assertLinkList,
+  displayHost,
+  type LinkListHost,
+  type LinkListItem,
+  type LinkListStrings,
+  mergeLinkListStrings,
+} from "./guards";
+
+import "./link-list.css";
+
+export type { LinkListHost, LinkListItem, LinkListStrings };
+
+interface Props {
+  /** The rows. Author order is preserved within the primary/secondary split. */
+  links: LinkListItem[];
+  /**
+   * Whether the destination host is rendered beside each label. `"show"`
+   * renders it as text that also joins the link's accessible name; `"off"`
+   * renders it for nobody. There is no mode that shows it to some readers
+   * and not others.
+   */
+  host?: LinkListHost;
+  /**
+   * Opens every row in a new tab unless the row overrides it. Off by
+   * default (WCAG G200); when on, every affected link announces it and
+   * carries rel="noopener noreferrer".
+   */
+  newTab?: boolean;
+  /**
+   * The id of an existing VISIBLE element that names this list — usually the
+   * heading above it. Preferred over hidden text here: a list of
+   * destinations that needs a name almost always sits under a heading that
+   * already is one, and pointing at it costs the document nothing.
+   */
+  labelledBy?: string;
+  /** Overrides for the component's own text (conventions §6). */
+  strings?: Partial<LinkListStrings>;
+  class?: string;
+}
+
+const {
+  links,
+  host = "show",
+  newTab = false,
+  labelledBy,
+  strings: stringOverrides,
+  class: className,
+}: Props = Astro.props;
+
+/* Merged one entry at a time, never spread: an explicit-undefined override
+   would otherwise clobber the default and render a new-tab link with no
+   announcement (DECISIONS entry 11). */
+const strings = mergeLinkListStrings(stringOverrides);
+
+/* Prop shapes fail here, at the file that set them (conventions §8). */
+assertLinkList(links, { newTab, host, labelledBy, strings });
+
+/* Primary rows first. Array.prototype.sort is stable, so rows keep their
+   author order inside each group — the mark promotes a row, it does not
+   reshuffle the rest. A list with no primary rows is untouched. */
+const ordered = [...links].sort((a, b) => Number(b.primary ?? false) - Number(a.primary ?? false));
+
+const rows = ordered.map((link) => ({
+  link,
+  /* Derived from the URL, never authored, so the host cannot disagree with
+     where the link goes. Null for anything that is not http(s) — a mailto:
+     row renders as its label alone rather than as a label and a confusing
+     hostname. */
+  host: host === "show" ? displayHost(link.url.trim()) : null,
+  newTab: link.newTab ?? newTab,
+}));
+---
+
+{
+  rows.length > 0 && (
+    <ul
+      class:list={["blocks-link-list", className]}
+      data-blocks-part="link-list"
+      /*
+        role="list" is not redundant here: the stylesheet removes the
+        markers, and Safari with VoiceOver drops list semantics from a list
+        whose markers are gone — taking the row count a reader uses to know
+        how many destinations there are with it.
+      */
+      role="list"
+      aria-labelledby={labelledBy}
+    >
+      {rows.map((row) => (
+        <li class="blocks-link-list__item" data-blocks-part="link-list-item">
+          <a
+            class:list={[
+              "blocks-link-list__link",
+              row.link.primary && "blocks-link-list__link--primary",
+            ]}
+            data-blocks-part="link-list-link"
+            href={row.link.url}
+            target={row.newTab ? "_blank" : undefined}
+            rel={row.newTab ? "noopener noreferrer" : undefined}
+          >
+            <span class="blocks-link-list__label" data-blocks-part="link-list-label">
+              {row.link.label}
+            </span>
+            {row.host && (
+              /* The {" "} is load bearing: flex items generate no box for a
+                 whitespace-only text node, so nothing moves, but the flat
+                 accessible name gains the word boundary it would otherwise
+                 be missing. See the header. */
+              <Fragment>
+                {" "}
+                <span class="blocks-link-list__host" data-blocks-part="link-list-host">
+                  {row.host}
+                </span>
+              </Fragment>
+            )}
+            {row.newTab && (
+              /* Document text, not aria-label: it composes into the
+                 accessible name, survives machine translation, and is
+                 overridable by a translator through the strings object
+                 (conventions §5, §6). The leading space lives in the string
+                 itself. */
+              <span
+                class="blocks-link-list__new-tab blocks-visually-hidden"
+                data-blocks-part="link-list-new-tab"
+              >
+                {strings.newTab}
+              </span>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

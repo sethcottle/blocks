@@ -1,0 +1,112 @@
+---
+/*
+  Pull quote demo — exercises:
+
+  - the attributed shape: <figure> + <blockquote> + <figcaption>, with the
+    person as a <span>, the work as a <cite>, and the commas as real text
+  - the unattributed shape: a bare <blockquote> and NO wrapper, because a
+    <figure> whose caption would be empty is a container announced as having
+    something to describe with nothing in it
+  - who only, and source only: the two partial attributions, both legal
+  - a linked source: sourceUrl lands on blockquote[cite] (machine-readable)
+    and on a real link (reader-usable), and the link is underlined at rest
+    because this one IS a link inside a block of text
+  - a quotation of several paragraphs, to show the slot takes real markup
+
+  What this page deliberately does NOT do: pass a role with no who, a
+  sourceUrl with no source, or an empty string to any part. All are build
+  errors by design — the guard firing on a role attributed to nobody is the
+  component working.
+
+  Inspect the accessibility tree on the first specimen: the <cite> is on the
+  WORK and never on the person. That is the one place this component departs
+  from the near-universal pattern, and the HTML specification is explicit
+  about it.
+*/
+
+import PullQuote from "../../../../registry/src/astro/pull-quote/PullQuote.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Pull quote"
+  lede="Someone else's words, set apart — with the shape following the semantics: a figure when there is an attribution, a bare blockquote when there is not. Zero JavaScript; the served HTML is the whole component."
+>
+  <section class="demo-section" aria-labelledby="full-heading">
+    <h2 id="full-heading">Attributed, with a linked work</h2>
+    <p class="demo-note">
+      Person, role, and work arrive as one attribution phrase in a single{" "}
+      <code>&lt;figcaption&gt;</code>, with real commas between them. The{" "}
+      <code>&lt;cite&gt;</code> is on “Round two interviews” — the work — and never on “P4”,
+      because a person's name is not the title of a work and the specification says so outright.{" "}
+      <code>sourceUrl</code> serves both halves: <code>blockquote[cite]</code> for machines, a
+      real link for readers.
+    </p>
+
+    <PullQuote
+      who="P4"
+      role="Research participant"
+      source="Round two interviews"
+      sourceUrl="/pull-quote/#full-heading"
+    >
+      <p>
+        I stopped checking the dashboard because it never told me anything I couldn't already
+        see out the window.
+      </p>
+    </PullQuote>
+  </section>
+
+  <section class="demo-section" aria-labelledby="bare-heading">
+    <h2 id="bare-heading">Unattributed</h2>
+    <p class="demo-note">
+      No <code>who</code> and no <code>source</code>, so no wrapper and no caption: the root
+      element IS the <code>&lt;blockquote&gt;</code>. Inspect it — there is no{" "}
+      <code>&lt;figure&gt;</code> here, which is the whole point. The typography is identical,
+      so the two shapes differ only in semantics.
+    </p>
+
+    <PullQuote>
+      <p>Nobody reads the manual until the thing is already on fire.</p>
+    </PullQuote>
+  </section>
+
+  <section class="demo-section" aria-labelledby="partial-heading">
+    <h2 id="partial-heading">Partial attributions</h2>
+    <p class="demo-note">
+      A person with no named work has no <code>&lt;cite&gt;</code> — the honest state of it —
+      and a work with no person is an attribution too. Both are legal; a{" "}
+      <code>role</code> with nobody attached to it is not, and fails the build.
+    </p>
+
+    <PullQuote who="Airport operations lead">
+      <p>Every minute the stand sits empty is a minute somebody upstairs is counting.</p>
+    </PullQuote>
+
+    <PullQuote source="Post-implementation review, 2024">
+      <p>
+        The training materials described a screen that had not existed for eighteen months.
+      </p>
+    </PullQuote>
+  </section>
+
+  <section class="demo-section" aria-labelledby="long-heading">
+    <h2 id="long-heading">More than one paragraph</h2>
+    <p class="demo-note">
+      The quotation is a slot, so it takes real markup — several paragraphs, emphasis, a link.
+      The attribution stays outside the <code>&lt;blockquote&gt;</code>: what the person said is
+      the quoted material, and who said it is not part of what they said, so copying the
+      quotation never copies the name out with it.
+    </p>
+
+    <PullQuote who="Ops shift supervisor, night" source="Ride-along notes">
+      <p>
+        The first thing I do is check whether the board agrees with the radio. If it doesn't,
+        the board is wrong.
+      </p>
+      <p>
+        Nobody wrote that down anywhere. You learn it the first week and then you stop noticing
+        that you know it.
+      </p>
+    </PullQuote>
+  </section>
+</Demo>

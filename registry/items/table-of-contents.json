@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "table-of-contents",
+  "type": "registry:component",
+  "title": "Table of contents",
+  "description": "The section list for a long read, taking headings as plain { slug, text, depth } data rather than a framework type. Served HTML is a named navigation landmark holding an ordered list of working anchors — complete without JavaScript, and with NO aria-current in it, because before something watches the scroll a \"you are here\" mark is a claim nothing has checked. The @blocks-md/core runtime adds the scrollspy: a monotonic-run recompute that marks exactly one row (a heading stays current while it is above the reading line, so a section does not go blank when its heading scrolls off the top), an IntersectionObserver region opened 100000px upwards so a single-frame jump — Home, a back-to-top link, one hard trackpad flick — can never be missed, and an end sentinel (placed by you or created by the runtime) that makes a short last section reachable. Clicking a row moves focus to the heading, not just the viewport; reduced motion is read live per click. Three history modes because history.pushState fires no hashchange: push (default, copyable URL and working Back), hash (the platform's own fragment navigation, which does fire the event), and none. Two layouts, never both at once: a rail that sits in flow and lifts into the margin beside the reading column at a configurable breakpoint (76rem or 64rem, with the fitting arithmetic printed in the doc), and a sticky \"On this page\" native <details> whose panel is capped, scrollable, closes when a section is chosen, and closes on Escape with focus returned to the summary. Depth ranges render deeper levels as real nested lists, never indentation alone. The label is configurable as a paragraph or a heading of a chosen level, so heading navigation can find the list at all. Current-row state is three channels, one of them colour; forced colors repaints the marker as SelectedItem; print un-pins, un-sticks, and opens. Build guards refuse blank or duplicate slugs, fragment-shaped slugs, blank text, out-of-range depths and ranges, a blank label, and every prop combination that would silently do nothing.",
+  "categories": ["navigation", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/table-of-contents/TableOfContents.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/table-of-contents/TableOfContents.astro"
+    },
+    {
+      "path": "registry/src/astro/table-of-contents/TocList.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/table-of-contents/TocList.astro"
+    },
+    {
+      "path": "registry/src/astro/table-of-contents/table-of-contents.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/table-of-contents/table-of-contents.css"
+    },
+    {
+      "path": "registry/src/astro/table-of-contents/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/table-of-contents/guards.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order table-of-contents.css relies on. Render <TableOfContents headings={headings} /> inside the element that also holds the headings, and mark that element `blocks-toc-column` so the rail can pin beside it (without the mark the list stays in flow at every width — fail soft, never broken). `headings` is `{ slug, text, depth }[]` in document order, where slug is the heading element's id verbatim; Astro's markdown `headings` matches the shape exactly. Check the fitting arithmetic before choosing `pin`: column + gap + rail + 2 × gutter must be under the breakpoint (the defaults give 66.5rem against 76rem; `pin=\"64rem\"` needs --blocks-toc-rail: 10rem and --blocks-toc-gap: 2rem). Use `history=\"hash\"` if your own code listens for hashchange, or if anything on the page is styled with `:target` — the default pushState fires no event and does not update the document's target element, so a `:target` rule keeps matching whatever an earlier fragment navigation left behind. Use variant=\"disclosure\" for the sticky \"On this page\" bar, and never render both variants on one page (two contents lists, two landmarks, one of them always wrong). Pages that hand-write <blocks-toc> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/table-of-contents\";</script>. The one string, `label`, is served document text and is the whole translation surface. Full props, anatomy, theming tokens, and anti-patterns in docs/components/table-of-contents.md."
+}

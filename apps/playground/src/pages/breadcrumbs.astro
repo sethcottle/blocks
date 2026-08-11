@@ -1,0 +1,104 @@
+---
+/*
+  Breadcrumbs demo — exercises:
+
+  - the canonical two-level trail: a named nav landmark, an ordered list,
+    ancestor links, and the current page as unlinked text with
+    aria-current="page"
+  - the non-colour hover/focus cue the audit asked for: tab through the
+    crumbs, or point at one, and an underline appears — the cue is a change
+    of shape, with the ink lift as the second channel
+  - a one-level trail (the shortest legal one) and a long trail that wraps,
+    which is what the row gap and the inside-the-<li> separator exist for
+  - a translated instance: both strings the component writes itself are
+    overridden, including the separator mark
+
+  What this page deliberately does NOT do: render an empty trail, a crumb
+  with no label, or a crumb with no href. All three are build errors by
+  design — the guard firing on a nameless crumb is the component working.
+
+  Note the landmark names in a screen reader's landmark list: each <nav>
+  here is named by visually hidden document text (conventions §5), so four
+  breadcrumbs on one page do not become four identical "navigation" stops.
+  A real page has one.
+*/
+
+import Breadcrumbs from "../../../../registry/src/astro/breadcrumbs/Breadcrumbs.astro";
+import Demo from "../layouts/Demo.astro";
+---
+
+<Demo
+  title="Breadcrumbs"
+  lede="Where this page sits: a named navigation landmark holding an ordered list of ancestors and the page you are on. Zero JavaScript; the served HTML is the whole component."
+>
+  <section class="demo-section" aria-labelledby="standard-heading">
+    <h2 id="standard-heading">The standard trail</h2>
+    <p class="demo-note">
+      Two levels above the current page. The separators are real elements marked{" "}
+      <code>aria-hidden</code> — not <code>::before</code> content, which some screen readers
+      announce and others drop — and the current page is a <code>&lt;span&gt;</code> with{" "}
+      <code>aria-current="page"</code>, never a link to itself.
+    </p>
+
+    <Breadcrumbs
+      trail={[
+        { label: "Index", href: "/" },
+        { label: "Projects", href: "/#projects" },
+      ]}
+      current="Hangar"
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="cue-heading">
+    <h2 id="cue-heading">The hover and focus cue</h2>
+    <p class="demo-note">
+      Tab into the trail below, then point at it. Both states add an underline: the cue is a
+      change of shape, so it survives a reader who cannot tell the two greys apart, a dim
+      screen, and Windows High Contrast (where colour is replaced wholesale but{" "}
+      <code>text-decoration</code> is not). The source component changed ink alone, which is
+      the one gap the audit found here.
+    </p>
+
+    <Breadcrumbs trail={[{ label: "Index", href: "/" }]} current="Writing" />
+  </section>
+
+  <section class="demo-section" aria-labelledby="wrap-heading">
+    <h2 id="wrap-heading">A long trail, wrapped</h2>
+    <p class="demo-note">
+      Each separator lives inside the <code>&lt;li&gt;</code> it follows, so a crumb and its
+      mark stay together when the list wraps. Narrow the window: the row gap keeps two rows of
+      hit areas from overlapping, which the target-size arithmetic in{" "}
+      <code>breadcrumbs.css</code> shows (16.5px line box + 4px block padding each side =
+      24.5px in the block axis). Widths are label widths, so a short crumb is an undersized
+      target in the inline axis and rides WCAG 2.5.8's spacing exception instead — 20.35px of
+      gap-plus-separator between adjacent boxes, computed in the same comment.
+    </p>
+
+    <Breadcrumbs
+      trail={[
+        { label: "Index", href: "/" },
+        { label: "Field notes", href: "/#notes" },
+        { label: "Instrument landing systems", href: "/#ils" },
+      ]}
+      current="Category II minima and the decision height"
+    />
+  </section>
+
+  <section class="demo-section" aria-labelledby="strings-heading">
+    <h2 id="strings-heading">Translated</h2>
+    <p class="demo-note">
+      Both strings the component invents are overridable: the landmark's name (which the audit
+      found baked in as English) and the separator mark. Everything else on screen is the
+      author's own content.
+    </p>
+
+    <Breadcrumbs
+      trail={[
+        { label: "Accueil", href: "/" },
+        { label: "Projets", href: "/#projects" },
+      ]}
+      current="Hangar"
+      strings={{ label: "Fil d'Ariane", separator: "›" }}
+    />
+  </section>
+</Demo>

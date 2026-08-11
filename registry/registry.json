@@ -61,6 +61,32 @@
       "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order before-after.css relies on. Render <BeforeAfter label=\"…\" before={{ src, alt, width, height }} after={{ … }} /> where the comparison belongs; label says what moving the divider does (\"Reveal the redesigned view\"), both alts are required with no decorative escape, and the pair must share an aspect ratio (all build-guarded). Pages that hand-write <blocks-before-after> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/before-after\";</script>. Strings default to English; pass strings={{ … }} to localize the state-name fallbacks and the valuetext grammar templates (full surface in docs/components/before-after.md). Do not replace the range with pointer handlers, and do not add transitions to the divider — same-frame tracking is the feature."
     },
     {
+      "name": "breadcrumbs",
+      "type": "registry:component",
+      "title": "Breadcrumbs",
+      "description": "Static breadcrumb trail following the APG pattern: a <nav> landmark wrapping an <ol> of ancestor links, with the current page as unlinked text carrying aria-current=\"page\" — never a self-link. The landmark is named by visually hidden document text referenced with aria-labelledby rather than an aria-label, so the name survives machine translation, and both strings it writes (the landmark name, the separator mark) are overridable. Separators are real elements marked aria-hidden, never ::before content, because generated content is announced by some screen readers and dropped by others. Hover and keyboard focus add an underline — a change of shape, not a shift between two greys — and the current page is distinguished by position, weight, and aria-current rather than by colour alone (WCAG 1.4.1). Link target size is computed to clear WCAG 2.5.8 (24×24) with inline block padding. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Build guards refuse an empty trail, a crumb with no text, a crumb with no href, an empty current page, and a blanked string override.",
+      "categories": ["navigation", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/breadcrumbs/Breadcrumbs.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/breadcrumbs/Breadcrumbs.astro"
+        },
+        {
+          "path": "registry/src/astro/breadcrumbs/breadcrumbs.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/breadcrumbs/breadcrumbs.css"
+        },
+        {
+          "path": "registry/src/astro/breadcrumbs/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/breadcrumbs/guards.ts"
+        }
+      ],
+      "docs": "Breadcrumbs has no behavior module — the @blocks-md/core dependency is for its stylesheets: breadcrumbs.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import \"@blocks-md/core/styles/blocks.css\" once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a working trail of links. Pass trail as the ancestors outermost first ({ label, href }) and current as the page you are on; render no breadcrumb at all on top-level pages, because an empty trail is a build error (a landmark holding only the page the reader is already on). Translate through strings: { label: \"Breadcrumb\", separator: \"/\" }. Do not remove the hover/focus underline or replace the separator with ::before content — both are recorded anti-patterns. Full anatomy, knobs, keyboard table, and anti-patterns in docs/components/breadcrumbs.md."
+    },
+    {
       "name": "callout",
       "type": "registry:component",
       "title": "Callout",
@@ -274,6 +300,58 @@
       "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: @import \"@blocks-md/core/styles/blocks.css\". Render <Lightbox /> ONCE per page, anywhere; it enhances every .blocks-figure[data-zoom] in the document — pair it with @blocks/figure (whose zoom prop stamps the mark; zoom+decorative is refused at build, and the runtime refuses alt-less images with no build to stop it) and @blocks/gallery (whose class defines the prev/next set). Hand-written pages add <blocks-lightbox></blocks-lightbox> plus one runtime import: <script type=\"module\">import \"@blocks-md/core/behaviors/lightbox\";</script> — the module registers a custom element at import time and must stay listed in core's sideEffects. Its served state is intentionally empty (the figure is the served content — the full conventions §1 reading is in docs/components/lightbox.md); do not serve trigger buttons yourself, do not swap aria-disabled back to disabled, and do not replace real-pixel sizing with a transform (panning would stop being native scroll). Strings default to English; pass strings={{ … }} to localize everything."
     },
     {
+      "name": "link-list",
+      "type": "registry:component",
+      "title": "Link list",
+      "description": "Where a thing lives: a list of destinations with the name on the left, the bare host on the right, and the rows worth starting with at the top. The host is derived from the URL rather than authored on the component path (so it cannot disagree with the link) and compared to the href by the build guard on the hand-written one; on both paths it is either read by everyone or rendered for nobody — the source component's aria-hidden host, which gave sighted readers destination information screen reader users never heard and left the accessible name missing text visibly inside the control (SC 2.5.3), has no equivalent here and a third mode is a build error. New tabs are opt-in per list or per row and off by default (WCAG G200: a new tab silently disables the back button, the most reliable escape route for magnification, switch access, and screen-reader history); when enabled, every affected link carries a visually hidden, translatable announcement (G201) and rel=\"noopener noreferrer\", both build-enforced. primary is order first — marked rows sort to the top in the DOM — with emphasis on two channels, ink and weight, so the distinction survives forced colours. Rows are one tab stop each, 44px tall by stated arithmetic. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready.",
+      "categories": ["navigation", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/link-list/LinkList.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/link-list/LinkList.astro"
+        },
+        {
+          "path": "registry/src/astro/link-list/link-list.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/link-list/link-list.css"
+        },
+        {
+          "path": "registry/src/astro/link-list/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/link-list/guards.ts"
+        }
+      ],
+      "docs": "LinkList has no behavior module — the @blocks-md/core dependency is for its stylesheets: link-list.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; the marker reset is restated in link-list.css and gated on role=\"list\" exactly as base.css gates its own, because a marker-less <ul> with no role loses its list semantics in Safari/VoiceOver — the component always emits the role. Rows are a neutral { label, url, primary?, newTab? } shape — deliberately not a content-collection type — and label is the link's accessible name, so name the destination in words rather than saying 'here'. host=\"show\" (default) renders the hostname AND folds it into the accessible name; host=\"off\" renders it for nobody; there is no mode that shows it to some readers and hides it from others. newTab defaults to false and can be set per list or per row; the ' (opens in a new tab)' announcement is the component's only string, overridable through strings={{ newTab: '…' }} and merged one key at a time so an explicit-undefined cannot clobber it — emptying it while any row opens a new tab is a build error. labelledBy takes the id of an existing VISIBLE heading; prefer that to hidden text. javascript: and data: hrefs are refused at build, compared the way the URL parser compares them (tab/newline/carriage return stripped first, so java&#9;script: is caught too) (a javascript: href does nothing in a document served without scripts, which is the state this kit's HTML is contracted to work in). If your project lets authors hand-write link-list HTML in plain markdown, call assertLinkListMarkup(body, file) from guards.ts in your content loader so a non-<ul> root, a missing role=\"list\", a row that is not an <li>, a link that is not an <a href>, a link with no label span, a rendered host that disagrees with its row's href (authored by hand there, and part of the accessible name), or a target=\"_blank\" link missing either its announcement or rel=\"noopener\" fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favor of <LinkList>. The hover/focus underline colour falls through --blocks-project-accent-safe, so a per-project brand colour on a .blocks-accent-scope ancestor is tinted with its lightness pinned into a legible band. The canonical copy block, the component-local token table, and the anti-patterns live in docs/components/link-list.md."
+    },
+    {
+      "name": "meta-list",
+      "type": "registry:component",
+      "title": "Meta list",
+      "description": "The facts strip above an article — role, company, years, platforms — as a real <dl> of <dt>/<dd> pairs, so every value reaches assistive technology as the description of its own term rather than as a string painted above it. Empty values drop the whole pair (a fact the page does not have is never formatted as though it did), values opt into lining figures so a column of years lines up, and a term may be drawn as a glyph without ever losing its word: the label stays as document text (visually hidden beside the mark by default, restored to visible text in print) while the glyph itself is aria-hidden, so a term has exactly one accessible name and it is a word. Deliberately no tooltip path — the source system's hover/focus hint owed WCAG 1.4.13 and was replaced by text that composes into the accessible name, survives machine translation, and prints. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Build guards refuse a value with no term, an icon whose slot was never passed, two items claiming one slot, and anything focusable inside the aria-hidden glyph.",
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/meta-list/MetaList.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/meta-list/MetaList.astro"
+        },
+        {
+          "path": "registry/src/astro/meta-list/meta-list.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/meta-list/meta-list.css"
+        },
+        {
+          "path": "registry/src/astro/meta-list/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/meta-list/guards.ts"
+        }
+      ],
+      "docs": "MetaList has no behavior module — the @blocks-md/core dependency is for its stylesheets: meta-list.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a complete definition list. Items are { label, value, tabular?, icon?, iconLabel? }: label is required and cannot be empty, and an empty value drops the pair by design rather than rendering a blank cell — do not pass '—' or 'N/A' as a placeholder. An icon term names a SLOT (icon: 'narration' plus <svg slot=\"narration\" aria-hidden=\"true\" …/> passed as a child); this replaces the source system's iconTerm component-valued prop, which existed only to move an Astro CSS module-graph edge. The glyph wrapper is aria-hidden because the label is already the term's text, so the slot must contain nothing focusable — a link, button, form control, details, media player with controls, non-negative tabindex, or contenteditable region is a build error (a tab stop inside an aria-hidden subtree is focusable and nameless at once, WCAG 4.1.2). If your project lets authors hand-write meta-list HTML in plain markdown, call assertMetaListMarkup(body, file) from guards.ts in your content loader so a root that is not a <dl>, a term that is not a <dt>, a value that is not a <dd>, mismatched term/value counts, a term with no label span, or an icon missing aria-hidden fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favor of <MetaList>. The canonical copy blocks, the component-local token table, and the anti-patterns live in docs/components/meta-list.md."
+    },
+    {
       "name": "narration",
       "type": "registry:component",
       "title": "Narration",
@@ -326,6 +404,32 @@
       "docs": "Outcome has no behavior module — the @blocks-md/core dependency is for its stylesheets: outcome.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a complete sentence by design. basis is required and guarded: <Outcome> throws at build time when it is empty and when label or basis carries trailing punctuation the block already writes. If your project lets authors hand-write outcome HTML in plain markdown, call assertOutcomeMarkup(body, file) from guards.ts in your content loader so an outcome missing its value, label, or basis spans — or built on anything but a <p> — fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written outcome markup outright in favor of <Outcome> (only the component runs the empty-part and punctuation refusals). The canonical copy block and the anatomy live in docs/components/outcome.md."
     },
     {
+      "name": "page-nav",
+      "type": "registry:component",
+      "title": "Page nav",
+      "description": "Static previous/next pair within a content set: a <nav> landmark named by visually hidden document text, holding one or two native links whose accessible name is the direction word plus the destination's title (\"Previous, LittleLink\"). The direction is REAL TEXT inside the link, never an arrow glyph a screen reader has to guess at, and both words are overridable strings — the audit's one finding on the source, where the landmark label was configurable while the directions were baked-in English. Absent entirely when both sides are empty (no hollow landmark), which is a state rather than a build error, and a lone link stays left-aligned so position cues stay truthful. Hover and keyboard focus add an underline under the title rather than changing colour alone (WCAG 1.4.1); target size is computed to clear WCAG 2.5.5 (44×44). Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Build guards refuse a target with no title, a target with no href, an unnamed landmark, and a blanked direction word.",
+      "categories": ["navigation", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/page-nav/PageNav.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/page-nav/PageNav.astro"
+        },
+        {
+          "path": "registry/src/astro/page-nav/page-nav.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/page-nav/page-nav.css"
+        },
+        {
+          "path": "registry/src/astro/page-nav/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/page-nav/guards.ts"
+        }
+      ],
+      "docs": "PageNav has no behavior module — the @blocks-md/core dependency is for its stylesheets: page-nav.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import \"@blocks-md/core/styles/blocks.css\" once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still one or two working links. Pass previous/next as { href, title } or null at the ends of a set — with both absent the component renders nothing, so it is safe to place unconditionally in a layout — and label as the set's name (\"Case studies\"), which is required because only the caller knows which set these are the ends of. Translate the direction words through strings: { previous: \"Previous\", next: \"Next\" }; do not swap them for arrow glyphs or hide them from sighted readers. --blocks-page-nav-min (12rem) is the stacking threshold for long titles; the next-link alignment is a container query on the component's own inline size at 2 × that + --blocks-page-nav-gap (25.5rem at the defaults), so the pair stacks and the alignment lets go at the same width — move either knob far and restate the alignment rule at your own arithmetic (the doc prints it). Full anatomy, knobs, keyboard table, and anti-patterns in docs/components/page-nav.md."
+    },
+    {
       "name": "playground",
       "type": "registry:component",
       "title": "Playground",
@@ -350,6 +454,119 @@
         }
       ],
       "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order playground.css relies on. Render <Playground title=\"…\" height={…} html/css/js=\"…\" /> in MDX or Astro pages only (no plain-markdown form exists, by design). Both title and height are required and build-guarded; editable defaults to every pane with content; scripts is inferred from the source. NEVER add allow-same-origin to the iframe sandbox — srcdoc + allow-same-origin hands demo code the parent realm; the runtime rewrites the sandbox from sandboxFor() on every render so widenings do not stick. Strings default to English; pass strings={{ … }} to localize (full surface in docs/components/playground.md). This is a demo bench, not an IDE — for line numbers, multi-file projects, or persistence, embed a real editor or an external playground instead."
+    },
+    {
+      "name": "prose",
+      "type": "registry:component",
+      "title": "Prose hardening",
+      "description": "Three components that harden what a markdown pipeline emits, installed as one item. prose-table wraps a table in a horizontal scroll region so a wide table never widens the page (WCAG 1.4.10) — reachable by keyboard (WCAG 2.1.1) and NAMED by the table's own <caption> through aria-labelledby, with role=group rather than a landmark so eight tables cannot bury a page's real landmarks. prose-pre does the same for code blocks and owns the naming end to end — language display names come from an extensible map through a translator-reorderable template, and the name is visually hidden document text OUTSIDE the <pre> so it is never copied along with the code; the five attributes it owns (role, tabindex, aria-label, aria-labelledby, aria-describedby) are destructured out of the incoming props and emitted once, so a pipeline that already named a block cannot produce the attribute twice. Both scrollers ship the tab stop in the served HTML — the safe superset for readers whose script never arrives — and the @blocks-md/core behavior MEASURES the box and removes the stop (with the group role, the name, and the operating hint — including hiding the hint's own text, which an attribute toggle does not reach — in lockstep) when the content fits, never while it holds focus; a ResizeObserver on the scroller and its content, a MutationObserver on its subtree (so a client-side highlighter that grows the code without changing any box gets the stop back), and a fonts.ready pass keep the answer current, only the kit's own id is subtracted from a merged aria-describedby, and disconnectedCallback restores the served attributes so a router swap passes back through served-complete. prose-link makes new tabs opt-in (WCAG G200) instead of forced, always announces one that opens — hidden text inside the anchor so it joins the accessible name, plus a visible currentColor mark so sighted readers learn the same fact (G201) — decides external by PARSING the URL (https://example.com.evil.test is external; malformed hrefs fail safe to internal; mailto:/tel: are never promised a tab), and takes the site origin from config rather than hard-coding it. Build guards refuse an unnamed data table (caption or label required, both refused), a blank name or hint, an unparseable site URL, a mark on a same-tab link, markdown table syntax (which cannot carry a caption), and hand-written tables or <pre> outside the wrapper.",
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/prose/ProseTable.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/prose/ProseTable.astro"
+        },
+        {
+          "path": "registry/src/astro/prose/ProsePre.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/prose/ProsePre.astro"
+        },
+        {
+          "path": "registry/src/astro/prose/ProseLink.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/prose/ProseLink.astro"
+        },
+        {
+          "path": "registry/src/astro/prose/prose-table.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/prose/prose-table.css"
+        },
+        {
+          "path": "registry/src/astro/prose/prose-pre.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/prose/prose-pre.css"
+        },
+        {
+          "path": "registry/src/astro/prose/prose-link.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/prose/prose-link.css"
+        },
+        {
+          "path": "registry/src/astro/prose/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/prose/guards.ts"
+        },
+        {
+          "path": "registry/src/astro/prose/links.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/prose/links.ts"
+        },
+        {
+          "path": "registry/src/astro/prose/strings.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/prose/strings.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order these stylesheets rely on. Bind the components to a markdown pipeline with Astro's components prop: <Content components={{ a: ProseLink, pre: ProsePre }} />. `table` is deliberately NOT a drop-in binding: <ProseTable> requires caption=\"…\" (a visible <caption>) or label=\"…\" (the same element, visually hidden), and markdown table syntax cannot carry either — write tables as HTML with a <caption>, or as components. ProseTable and ProsePre carry their own <script>; pages that hand-write the served markup import the runtime once: <script>import \"@blocks-md/core/behaviors/prose\";</script>. ProseLink has no behavior at all. Set the site origin once — Astro reads `site` from astro.config via import.meta.env.SITE, everyone else edits proseLinkSite in links.ts — and pass newTab only where a new tab is genuinely wanted (WCAG G200); a link the author already wrote target=\"_blank\" on is annotated either way. On the component-free markdown path call assertProseTableMarkup(body, file) and assertProsePreMarkup(body, file) from guards.ts in your content loader. Strings default to English; pass strings={{ … }} per component to localize the scroll hint, the code-name template, and the new-tab warning (keep its leading space). Full anatomy, knobs, keyboard table, and anti-patterns in docs/components/prose.md."
+    },
+    {
+      "name": "pull-quote",
+      "type": "registry:component",
+      "title": "Pull quote",
+      "description": "Someone else's words set apart, with the shape following the semantics: a <figure> wrapping a <blockquote> and a <figcaption> when there is an attribution, a bare <blockquote> when there is not — so a screen reader never meets a figure with nothing in it to describe. The attribution sits outside the quotation (copying the quote never copies the name), <cite> is reserved for the named WORK and never the person (the HTML spec's stated exception, which nearly every blockquote example on the web gets wrong), and the attribution's commas are real document text rather than ::before content, which some screen readers announce and others drop. sourceUrl serves both halves — the machine-readable blockquote[cite] and a real link a reader can use. The citation link is underlined at rest (a link inside a block of text, WCAG 1.4.1) and thickens on hover/focus. The source's .prose specificity dance is replaced by cascade layers. Served HTML is the complete component: zero JavaScript, no behavior import, no strings object (every word rendered is the author's own). Build guards refuse an empty attribution part, a role with nobody attached, a sourceUrl with no work to cite, and — on the hand-written markdown path — a pull quote that is not built on a real <blockquote>, a <figure> with no quotation, a <figure> with no attribution, and an attribution with no figure.",
+      "categories": ["content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/pull-quote/PullQuote.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/pull-quote/PullQuote.astro"
+        },
+        {
+          "path": "registry/src/astro/pull-quote/pull-quote.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/pull-quote/pull-quote.css"
+        },
+        {
+          "path": "registry/src/astro/pull-quote/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/pull-quote/guards.ts"
+        }
+      ],
+      "docs": "PullQuote has no behavior module — the @blocks-md/core dependency is for its stylesheets: pull-quote.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import \"@blocks-md/core/styles/blocks.css\" once site-wide (usually the root layout) to establish the tokens/base/components layer order. Passing who and/or source switches the component into the <figure> shape; passing neither leaves a bare <blockquote>. role requires who and sourceUrl requires source — both are build errors otherwise. Because the kit's component CSS is layered, an UNLAYERED consumer rule styling bare blockquote will restyle the pull quote too: exclude it (blockquote:not(.blocks-pull-quote)) or move your prose styles into a layer declared before blocks'. If your project lets authors hand-write pull-quote HTML in plain markdown, call assertPullQuoteMarkup(body, file) from guards.ts in your content loader so a styled <div> pretending to be a quotation fails the build; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favour of <PullQuote> (only the component runs the attribution refusals). The canonical copy blocks and the anatomy live in docs/components/pull-quote.md."
+    },
+    {
+      "name": "table-of-contents",
+      "type": "registry:component",
+      "title": "Table of contents",
+      "description": "The section list for a long read, taking headings as plain { slug, text, depth } data rather than a framework type. Served HTML is a named navigation landmark holding an ordered list of working anchors — complete without JavaScript, and with NO aria-current in it, because before something watches the scroll a \"you are here\" mark is a claim nothing has checked. The @blocks-md/core runtime adds the scrollspy: a monotonic-run recompute that marks exactly one row (a heading stays current while it is above the reading line, so a section does not go blank when its heading scrolls off the top), an IntersectionObserver region opened 100000px upwards so a single-frame jump — Home, a back-to-top link, one hard trackpad flick — can never be missed, and an end sentinel (placed by you or created by the runtime) that makes a short last section reachable. Clicking a row moves focus to the heading, not just the viewport; reduced motion is read live per click. Three history modes because history.pushState fires no hashchange: push (default, copyable URL and working Back), hash (the platform's own fragment navigation, which does fire the event), and none. Two layouts, never both at once: a rail that sits in flow and lifts into the margin beside the reading column at a configurable breakpoint (76rem or 64rem, with the fitting arithmetic printed in the doc), and a sticky \"On this page\" native <details> whose panel is capped, scrollable, closes when a section is chosen, and closes on Escape with focus returned to the summary. Depth ranges render deeper levels as real nested lists, never indentation alone. The label is configurable as a paragraph or a heading of a chosen level, so heading navigation can find the list at all. Current-row state is three channels, one of them colour; forced colors repaints the marker as SelectedItem; print un-pins, un-sticks, and opens. Build guards refuse blank or duplicate slugs, fragment-shaped slugs, blank text, out-of-range depths and ranges, a blank label, and every prop combination that would silently do nothing.",
+      "categories": ["navigation", "content"],
+      "dependencies": ["@blocks-md/core"],
+      "files": [
+        {
+          "path": "registry/src/astro/table-of-contents/TableOfContents.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/table-of-contents/TableOfContents.astro"
+        },
+        {
+          "path": "registry/src/astro/table-of-contents/TocList.astro",
+          "type": "registry:component",
+          "target": "src/components/blocks/table-of-contents/TocList.astro"
+        },
+        {
+          "path": "registry/src/astro/table-of-contents/table-of-contents.css",
+          "type": "registry:file",
+          "target": "src/components/blocks/table-of-contents/table-of-contents.css"
+        },
+        {
+          "path": "registry/src/astro/table-of-contents/guards.ts",
+          "type": "registry:file",
+          "target": "src/components/blocks/table-of-contents/guards.ts"
+        }
+      ],
+      "docs": "Requires @blocks-md/core (installed automatically as a dependency) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order table-of-contents.css relies on. Render <TableOfContents headings={headings} /> inside the element that also holds the headings, and mark that element `blocks-toc-column` so the rail can pin beside it (without the mark the list stays in flow at every width — fail soft, never broken). `headings` is `{ slug, text, depth }[]` in document order, where slug is the heading element's id verbatim; Astro's markdown `headings` matches the shape exactly. Check the fitting arithmetic before choosing `pin`: column + gap + rail + 2 × gutter must be under the breakpoint (the defaults give 66.5rem against 76rem; `pin=\"64rem\"` needs --blocks-toc-rail: 10rem and --blocks-toc-gap: 2rem). Use `history=\"hash\"` if your own code listens for hashchange, or if anything on the page is styled with `:target` — the default pushState fires no event and does not update the document's target element, so a `:target` rule keeps matching whatever an earlier fragment navigation left behind. Use variant=\"disclosure\" for the sticky \"On this page\" bar, and never render both variants on one page (two contents lists, two landmarks, one of them always wrong). Pages that hand-write <blocks-toc> markup must add the runtime once: <script>import \"@blocks-md/core/behaviors/table-of-contents\";</script>. The one string, `label`, is served document text and is the whole translation surface. Full props, anatomy, theming tokens, and anti-patterns in docs/components/table-of-contents.md."
     },
     {
       "name": "tabs",

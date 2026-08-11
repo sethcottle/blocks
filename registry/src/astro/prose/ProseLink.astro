@@ -1,0 +1,177 @@
+---
+/*
+  blocks — prose-link, Astro skin: every link a markdown pipeline produces,
+  with the new-tab promise kept honest in both directions.
+
+  THE HIDDEN NOTE IS INSIDE THE ANCHOR ON PURPOSE, and that is the whole
+  accessibility argument of the original component, carried over intact:
+  text inside a link becomes part of its accessible name, so a screen reader
+  announces "littlelink.io, opens in a new tab, link" as one phrase. A
+  `title` attribute or an adjacent span would not be reliably announced at
+  all. The leading space in the string is load bearing (see strings.ts).
+
+  WHAT THIS PORT CHANGES, both of them audit findings:
+
+  1. THE NEW TAB IS AN OPTION, NOT A POLICY. The source forced
+     `target="_blank"` on every external link. WCAG's G200 is explicit that
+     new windows should open only when there is a reason, and the reason is
+     editorial — it belongs to the site, not to a component kit. So `newTab`
+     defaults to FALSE: out of the box this component changes nothing about
+     where a link opens, and a consumer who wants the source's behaviour
+     asks for it once.
+
+     That default would make the component inert, except for the case it
+     exists to catch: a link whose author ALREADY wrote `target="_blank"`
+     (in hand-written HTML, in a CMS field, in a pipeline) gets the warning
+     text and the mark regardless of the prop. A new tab that opens without
+     warning is the defect; this component's job is that no link in your
+     prose opens one silently, whoever asked for it.
+
+  2. THE STRING AND THE SITE ARE CONFIGURATION. "(opens in a new tab)" is a
+     `strings` entry, and the site URL is a prop defaulting to
+     `import.meta.env.SITE` (Astro's own `site` config) so most projects
+     configure nothing — with `proseLinkSite` in links.ts as the answer
+     outside Astro.
+
+  AND ONE THING IT ADDS: THE MARK. The source warned assistive technology
+  and told a sighted reader nothing, which is the same information asymmetry
+  the kit's link-list extraction is required to fix from the other side. A
+  link that opens a new tab therefore also carries a small `aria-hidden`
+  glyph — the visible half of the same fact, drawn in `currentColor` so it
+  is exactly as legible as the text (WCAG G201's advance warning). It is
+  suppressible with `mark={false}` for sites whose own link styling already
+  says it.
+
+  ZERO JAVASCRIPT. There is no behaviour module, nothing gated on
+  `data-blocks-ready`, and nothing hidden that a script reveals: the served
+  anchor IS the component (conventions §1 is satisfied by having nothing to
+  gate).
+
+  EXTERNAL IS DECIDED BY PARSING, never by string matching — links.ts, whose
+  host-spoofing case (`https://example.com.evil.test/` against
+  `https://example.com`) is the reason it exists as its own module.
+*/
+
+import type { HTMLAttributes } from "astro/types";
+
+import { assertNewTabMark, assertProseText, assertSiteUrl } from "./guards";
+import { isExternalHref, isWebHref, proseLinkSite, type ProseLinkSite } from "./links";
+import {
+  defaultProseLinkStrings,
+  mergeProseStrings,
+  type ProseLinkStrings,
+} from "./strings";
+
+import "./prose-link.css";
+
+type Props = HTMLAttributes<"a"> & {
+  /**
+   * Open EXTERNAL links in a new tab. Off by default (WCAG G200: open a new
+   * window only when there is a reason to). A link that already carries
+   * `target="_blank"` is annotated either way.
+   */
+  newTab?: boolean;
+  /**
+   * Draw the visible new-tab glyph. Defaults to on for links that open a
+   * new tab, off for links that do not; setting it true on a same-tab link
+   * is a build error (the mark would promise a behaviour the link lacks).
+   */
+  mark?: boolean;
+  /**
+   * What counts as "here": an absolute URL, or the full
+   * `{ url, hosts }` shape when a second host (an alias, a docs subdomain)
+   * is also this site. Whatever is not passed falls back to `proseLinkSite`
+   * in links.ts and then to `import.meta.env.SITE` — Astro's own `site`
+   * config — so most projects pass nothing at all.
+   */
+  site?: string | ProseLinkSite;
+  /** Overrides for the component's English defaults (conventions §6). */
+  strings?: Partial<ProseLinkStrings>;
+};
+
+const {
+  href,
+  newTab = false,
+  mark,
+  site,
+  strings,
+  class: className,
+  target,
+  rel,
+  ...rest
+} = Astro.props;
+
+/*
+  THE SITE IS MERGED, NOT REPLACED, and the bug that rule exists to stop was
+  a silent one: passing Astro's `site` string straight through discarded
+  `proseLinkSite.hosts` entirely, because a string normalises to `{ url }`.
+  Every project with `site` set in astro.config — which is most of them —
+  therefore had the documented way to declare an alias or a docs subdomain
+  internal ignored with no error, and with `newTab` set, every link to their
+  own www host opened a new tab announcing "(opens in a new tab)". That is
+  precisely the failure guards.ts exists to refuse: it fails in the direction
+  that looks fine.
+
+  Field by field rather than by spread, for the reason mergeProseStrings
+  exists (DECISIONS.md entry 11): an explicit `{ hosts: undefined }` — which
+  conditional object building produces naturally — must not clobber a
+  configured value.
+*/
+const envSite = typeof import.meta.env.SITE === "string" ? import.meta.env.SITE : undefined;
+const passedSite: ProseLinkSite = typeof site === "string" ? { url: site } : (site ?? {});
+const configuredSite: ProseLinkSite = {
+  url: passedSite.url ?? proseLinkSite.url ?? envSite,
+  hosts: passedSite.hosts ?? proseLinkSite.hosts,
+};
+assertSiteUrl("ProseLink", configuredSite.url);
+
+const text = mergeProseStrings(defaultProseLinkStrings, strings);
+assertProseText(
+  "ProseLink",
+  "strings.newTab",
+  text.newTab,
+  "It is the only warning a screen-reader user gets that the link leaves the page in a new tab. Translate it rather than emptying it; to stop warning, stop opening new tabs.",
+);
+
+const hrefValue = typeof href === "string" ? href : undefined;
+const authorTarget = typeof target === "string" ? target : undefined;
+
+/*
+  Two questions, not one. "Does it leave the site" decides whether a new tab
+  is even on the table; "is it a web page" decides whether a new tab is what
+  would happen. `mailto:` and `tel:` are external by every measure and open
+  no tab at all — they hand off to another application, usually leaving a
+  blank one behind — so promising one would be a false statement in the
+  accessible name. The source asked only the first question.
+*/
+const external = hrefValue !== undefined && isExternalHref(hrefValue, configuredSite);
+const web = hrefValue !== undefined && isWebHref(hrefValue, configuredSite);
+
+const opensNewTab = (external && web && newTab) || authorTarget === "_blank";
+const showMark = mark ?? opensNewTab;
+assertNewTabMark("ProseLink", showMark, opensNewTab);
+
+/*
+  `rel` policy, in one place. With no author value, a new-tab link gets
+  `noreferrer` — the source's choice, and the kit's privacy default, which
+  implies `noopener` as well. With an author value, the author is
+  authoritative about referrers and only the security floor is topped up:
+  `noopener` keeps the opened page from reaching back through
+  `window.opener`. Deduplicated through a Set so a value that already says
+  it is not made to say it twice.
+*/
+const relTokens = new Set((typeof rel === "string" ? rel : "").split(/\s+/).filter(Boolean));
+if (opensNewTab) relTokens.add(typeof rel === "string" && rel.trim() !== "" ? "noopener" : "noreferrer");
+const relValue = relTokens.size > 0 ? [...relTokens].join(" ") : undefined;
+
+const targetValue = opensNewTab ? "_blank" : authorTarget;
+---
+
+{/*
+  ONE LINE, and the whitespace is the reason: every newline and indent
+  between <a> and </a> is text inside the link, which extends its underline
+  and its hit area past the words. The note and the mark follow the slot
+  with no separator for the same reason — the space that separates them in
+  speech is the one at the front of the string.
+*/}
+<a class:list={["blocks-prose-link", className]} data-blocks-part="prose-link" href={href} target={targetValue} rel={relValue} {...rest}><slot />{opensNewTab && <span class="blocks-visually-hidden" data-blocks-part="prose-link-note">{text.newTab}</span>}{showMark && <svg class="blocks-prose-link__mark" data-blocks-part="prose-link-mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"></path><path d="M20 4 11 13"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>}</a>

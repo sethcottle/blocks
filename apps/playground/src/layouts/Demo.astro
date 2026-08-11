@@ -42,11 +42,27 @@ interface Props {
    * document edge. This mirrors a real article shell (column of text,
    * media breaking out; the space to the right is where a contents rail
    * would sit), rather than faking the tiers with negative margins.
+   *
+   * Implies `wide`.
    */
   mediaShell?: boolean;
+  /**
+   * The same width release WITHOUT the media-container mark: <main> stops
+   * being the reading column and the measure is re-imposed on the text
+   * blocks, so the space beside the column is real. That is what the
+   * table-of-contents page needs — the pinned rail is positioned against
+   * the reading column, in the margin this releases.
+   *
+   * A separate prop rather than reusing mediaShell, because
+   * `blocks-media-container` is a CONTRACT (figure/gallery read it, and
+   * their stylesheets define it): stamping it on a page that renders
+   * neither would be a claim about components that are not there, and on
+   * a page whose stylesheets never define the class, an inert one.
+   */
+  wide?: boolean;
 }
 
-const { title, lede, mediaShell = false }: Props = Astro.props;
+const { title, lede, mediaShell = false, wide = false }: Props = Astro.props;
 
 const pages = [
   { href: "/", label: "Overview" },
@@ -64,6 +80,13 @@ const pages = [
   { href: "/carousel/", label: "Carousel" },
   { href: "/video/", label: "Video" },
   { href: "/embed/", label: "Embed" },
+  { href: "/table-of-contents/", label: "Table of contents" },
+  { href: "/breadcrumbs/", label: "Breadcrumbs" },
+  { href: "/page-nav/", label: "Page nav" },
+  { href: "/pull-quote/", label: "Pull quote" },
+  { href: "/meta-list/", label: "Meta list" },
+  { href: "/link-list/", label: "Link list" },
+  { href: "/prose/", label: "Prose" },
 ];
 
 /* Trailing slashes differ between dev ("/tabs") and a static file server
@@ -116,7 +139,7 @@ const current = normalize(Astro.url.pathname);
     <main
       id="main"
       tabindex="-1"
-      class:list={[mediaShell && "media-shell blocks-media-container"]}
+      class:list={[(mediaShell || wide) && "wide-shell", mediaShell && "blocks-media-container"]}
     >
       <h1>{title}</h1>
       {lede && <p class="lede">{lede}</p>}
@@ -242,22 +265,25 @@ const current = normalize(Astro.url.pathname);
   }
 
   /*
-    The media-shell arrangement (see the Props comment). The
-    `blocks-media-container` class main also carries is defined by
-    figure.css/gallery.css — the stylesheets of the components a
-    mediaShell page exists to demo — so the container declaration itself
-    stays the kit's, not this layout's. Here we only widen the shell and
-    re-impose the reading measure on the text blocks; figures placed as
-    direct children of a .demo-section (the reading-measure element)
-    break out of it exactly as the container contract describes.
+    The wide shell (see the Props comment), which both `wide` and
+    `mediaShell` opt into: <main> stops being the reading column, and the
+    measure is re-imposed on the text blocks so the space to their right
+    is real. Two components need that space and they need it for the same
+    reason — a figure at `size="wide"` breaks out into it, and the
+    contents rail is pinned in it.
+
+    The `blocks-media-container` class a mediaShell page ALSO carries is
+    defined by figure.css/gallery.css — the stylesheets of the components
+    such a page exists to demo — so the container declaration itself stays
+    the kit's, not this layout's. Nothing below declares it.
   */
-  main.media-shell {
+  main.wide-shell {
     max-width: none;
   }
 
-  main.media-shell > h1,
-  main.media-shell > .lede,
-  main.media-shell .demo-section {
+  main.wide-shell > h1,
+  main.wide-shell > .lede,
+  main.wide-shell .demo-section {
     max-width: var(--blocks-width-column);
   }
 

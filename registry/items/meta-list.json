@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "meta-list",
+  "type": "registry:component",
+  "title": "Meta list",
+  "description": "The facts strip above an article — role, company, years, platforms — as a real <dl> of <dt>/<dd> pairs, so every value reaches assistive technology as the description of its own term rather than as a string painted above it. Empty values drop the whole pair (a fact the page does not have is never formatted as though it did), values opt into lining figures so a column of years lines up, and a term may be drawn as a glyph without ever losing its word: the label stays as document text (visually hidden beside the mark by default, restored to visible text in print) while the glyph itself is aria-hidden, so a term has exactly one accessible name and it is a word. Deliberately no tooltip path — the source system's hover/focus hint owed WCAG 1.4.13 and was replaced by text that composes into the accessible name, survives machine translation, and prints. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready. Build guards refuse a value with no term, an icon whose slot was never passed, two items claiming one slot, and anything focusable inside the aria-hidden glyph.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/meta-list/MetaList.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/meta-list/MetaList.astro"
+    },
+    {
+      "path": "registry/src/astro/meta-list/meta-list.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/meta-list/meta-list.css"
+    },
+    {
+      "path": "registry/src/astro/meta-list/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/meta-list/guards.ts"
+    }
+  ],
+  "docs": "MetaList has no behavior module — the @blocks-md/core dependency is for its stylesheets: meta-list.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; without it the component renders as unstyled-but-correct HTML, which is still a complete definition list. Items are { label, value, tabular?, icon?, iconLabel? }: label is required and cannot be empty, and an empty value drops the pair by design rather than rendering a blank cell — do not pass '—' or 'N/A' as a placeholder. An icon term names a SLOT (icon: 'narration' plus <svg slot=\"narration\" aria-hidden=\"true\" …/> passed as a child); this replaces the source system's iconTerm component-valued prop, which existed only to move an Astro CSS module-graph edge. The glyph wrapper is aria-hidden because the label is already the term's text, so the slot must contain nothing focusable — a link, button, form control, details, media player with controls, non-negative tabindex, or contenteditable region is a build error (a tab stop inside an aria-hidden subtree is focusable and nameless at once, WCAG 4.1.2). If your project lets authors hand-write meta-list HTML in plain markdown, call assertMetaListMarkup(body, file) from guards.ts in your content loader so a root that is not a <dl>, a term that is not a <dt>, a value that is not a <dd>, mismatched term/value counts, a term with no label span, or an icon missing aria-hidden fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favor of <MetaList>. The canonical copy blocks, the component-local token table, and the anti-patterns live in docs/components/meta-list.md."
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "prose",
+  "type": "registry:component",
+  "title": "Prose hardening",
+  "description": "Three components that harden what a markdown pipeline emits, installed as one item. prose-table wraps a table in a horizontal scroll region so a wide table never widens the page (WCAG 1.4.10) — reachable by keyboard (WCAG 2.1.1) and NAMED by the table's own <caption> through aria-labelledby, with role=group rather than a landmark so eight tables cannot bury a page's real landmarks. prose-pre does the same for code blocks and owns the naming end to end — language display names come from an extensible map through a translator-reorderable template, and the name is visually hidden document text OUTSIDE the <pre> so it is never copied along with the code; the five attributes it owns (role, tabindex, aria-label, aria-labelledby, aria-describedby) are destructured out of the incoming props and emitted once, so a pipeline that already named a block cannot produce the attribute twice. Both scrollers ship the tab stop in the served HTML — the safe superset for readers whose script never arrives — and the @blocks-md/core behavior MEASURES the box and removes the stop (with the group role, the name, and the operating hint — including hiding the hint's own text, which an attribute toggle does not reach — in lockstep) when the content fits, never while it holds focus; a ResizeObserver on the scroller and its content, a MutationObserver on its subtree (so a client-side highlighter that grows the code without changing any box gets the stop back), and a fonts.ready pass keep the answer current, only the kit's own id is subtracted from a merged aria-describedby, and disconnectedCallback restores the served attributes so a router swap passes back through served-complete. prose-link makes new tabs opt-in (WCAG G200) instead of forced, always announces one that opens — hidden text inside the anchor so it joins the accessible name, plus a visible currentColor mark so sighted readers learn the same fact (G201) — decides external by PARSING the URL (https://example.com.evil.test is external; malformed hrefs fail safe to internal; mailto:/tel: are never promised a tab), and takes the site origin from config rather than hard-coding it. Build guards refuse an unnamed data table (caption or label required, both refused), a blank name or hint, an unparseable site URL, a mark on a same-tab link, markdown table syntax (which cannot carry a caption), and hand-written tables or <pre> outside the wrapper.",
+  "categories": ["content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/prose/ProseTable.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/prose/ProseTable.astro"
+    },
+    {
+      "path": "registry/src/astro/prose/ProsePre.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/prose/ProsePre.astro"
+    },
+    {
+      "path": "registry/src/astro/prose/ProseLink.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/prose/ProseLink.astro"
+    },
+    {
+      "path": "registry/src/astro/prose/prose-table.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/prose/prose-table.css"
+    },
+    {
+      "path": "registry/src/astro/prose/prose-pre.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/prose/prose-pre.css"
+    },
+    {
+      "path": "registry/src/astro/prose/prose-link.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/prose/prose-link.css"
+    },
+    {
+      "path": "registry/src/astro/prose/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/prose/guards.ts"
+    },
+    {
+      "path": "registry/src/astro/prose/links.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/prose/links.ts"
+    },
+    {
+      "path": "registry/src/astro/prose/strings.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/prose/strings.ts"
+    }
+  ],
+  "docs": "Requires @blocks-md/core (installed automatically) and the kit stylesheet loaded once per site: `@import \"@blocks-md/core/styles/blocks.css\";` — it declares the cascade-layer order these stylesheets rely on. Bind the components to a markdown pipeline with Astro's components prop: <Content components={{ a: ProseLink, pre: ProsePre }} />. `table` is deliberately NOT a drop-in binding: <ProseTable> requires caption=\"…\" (a visible <caption>) or label=\"…\" (the same element, visually hidden), and markdown table syntax cannot carry either — write tables as HTML with a <caption>, or as components. ProseTable and ProsePre carry their own <script>; pages that hand-write the served markup import the runtime once: <script>import \"@blocks-md/core/behaviors/prose\";</script>. ProseLink has no behavior at all. Set the site origin once — Astro reads `site` from astro.config via import.meta.env.SITE, everyone else edits proseLinkSite in links.ts — and pass newTab only where a new tab is genuinely wanted (WCAG G200); a link the author already wrote target=\"_blank\" on is annotated either way. On the component-free markdown path call assertProseTableMarkup(body, file) and assertProsePreMarkup(body, file) from guards.ts in your content loader. Strings default to English; pass strings={{ … }} per component to localize the scroll hint, the code-name template, and the new-tab warning (keep its leading space). Full anatomy, knobs, keyboard table, and anti-patterns in docs/components/prose.md."
+}

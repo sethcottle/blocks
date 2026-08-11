@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "link-list",
+  "type": "registry:component",
+  "title": "Link list",
+  "description": "Where a thing lives: a list of destinations with the name on the left, the bare host on the right, and the rows worth starting with at the top. The host is derived from the URL rather than authored on the component path (so it cannot disagree with the link) and compared to the href by the build guard on the hand-written one; on both paths it is either read by everyone or rendered for nobody — the source component's aria-hidden host, which gave sighted readers destination information screen reader users never heard and left the accessible name missing text visibly inside the control (SC 2.5.3), has no equivalent here and a third mode is a build error. New tabs are opt-in per list or per row and off by default (WCAG G200: a new tab silently disables the back button, the most reliable escape route for magnification, switch access, and screen-reader history); when enabled, every affected link carries a visually hidden, translatable announcement (G201) and rel=\"noopener noreferrer\", both build-enforced. primary is order first — marked rows sort to the top in the DOM — with emphasis on two channels, ink and weight, so the distinction survives forced colours. Rows are one tab stop each, 44px tall by stated arithmetic. Served HTML is the complete component: zero JavaScript, no behavior import, nothing gated on data-blocks-ready.",
+  "categories": ["navigation", "content"],
+  "dependencies": ["@blocks-md/core"],
+  "files": [
+    {
+      "path": "registry/src/astro/link-list/LinkList.astro",
+      "type": "registry:component",
+      "target": "src/components/blocks/link-list/LinkList.astro"
+    },
+    {
+      "path": "registry/src/astro/link-list/link-list.css",
+      "type": "registry:file",
+      "target": "src/components/blocks/link-list/link-list.css"
+    },
+    {
+      "path": "registry/src/astro/link-list/guards.ts",
+      "type": "registry:file",
+      "target": "src/components/blocks/link-list/guards.ts"
+    }
+  ],
+  "docs": "LinkList has no behavior module — the @blocks-md/core dependency is for its stylesheets: link-list.css paints inside @layer blocks.components and consumes --blocks-* tokens, so import '@blocks-md/core/styles/blocks.css' once site-wide (usually the root layout) to establish the tokens/base/components layer order; the marker reset is restated in link-list.css and gated on role=\"list\" exactly as base.css gates its own, because a marker-less <ul> with no role loses its list semantics in Safari/VoiceOver — the component always emits the role. Rows are a neutral { label, url, primary?, newTab? } shape — deliberately not a content-collection type — and label is the link's accessible name, so name the destination in words rather than saying 'here'. host=\"show\" (default) renders the hostname AND folds it into the accessible name; host=\"off\" renders it for nobody; there is no mode that shows it to some readers and hides it from others. newTab defaults to false and can be set per list or per row; the ' (opens in a new tab)' announcement is the component's only string, overridable through strings={{ newTab: '…' }} and merged one key at a time so an explicit-undefined cannot clobber it — emptying it while any row opens a new tab is a build error. labelledBy takes the id of an existing VISIBLE heading; prefer that to hidden text. javascript: and data: hrefs are refused at build, compared the way the URL parser compares them (tab/newline/carriage return stripped first, so java&#9;script: is caught too) (a javascript: href does nothing in a document served without scripts, which is the state this kit's HTML is contracted to work in). If your project lets authors hand-write link-list HTML in plain markdown, call assertLinkListMarkup(body, file) from guards.ts in your content loader so a non-<ul> root, a missing role=\"list\", a row that is not an <li>, a link that is not an <a href>, a link with no label span, a rendered host that disagrees with its row's href (authored by hand there, and part of the accessible name), or a target=\"_blank\" link missing either its announcement or rel=\"noopener\" fails the build with a corrective message; for component-capable content pass \"mdx\" as the third argument, which refuses hand-written markup outright in favor of <LinkList>. The hover/focus underline colour falls through --blocks-project-accent-safe, so a per-project brand colour on a .blocks-accent-scope ancestor is tinted with its lightness pinned into a legible band. The canonical copy block, the component-local token table, and the anti-patterns live in docs/components/link-list.md."
+}
