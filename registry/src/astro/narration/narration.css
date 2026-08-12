@@ -311,6 +311,41 @@
     flex: none;
     inline-size: 16px;
     block-size: 16px;
+
+    /*
+      OPTICAL CENTRING, and the reason the triangle is NOT on the box's
+      centre line. The play triangle's bounding box already is: it runs
+      (1,1) → (15,8) → (1,15) in a 16px box, so its edges are symmetric
+      about x=8. Its MASS is not. A triangle's centroid sits a third of the
+      way from base to apex, here (1 + 15 + 1) / 3 = 5.67px, which is 2.33px
+      left of the box centre — so a geometrically centred play triangle
+      reads as shoved left inside a round button, which is what it was doing.
+
+      1px rather than the full 2.33px, and that is deliberate: correcting all
+      the way puts the centroid on centre and then the eye, which also reads
+      the bounding box, sees it as pushed RIGHT. Splitting the difference is
+      the standard treatment (≈43% of the correction here, ~7% of the glyph
+      width), and 1px keeps the edge crisp on a 1x screen instead of landing
+      the clip on a half pixel.
+
+      PAUSE GETS NONE OF IT. Two bars are symmetric about the centre line by
+      construction — the pair below spans 2.5–6.5px and 9.5–13.5px, centred
+      on 8 exactly — so the nudge is removed in the playing state rather
+      than left to skew a shape that was never off.
+
+      `translate` and not `transform`, so it composes with nothing and the
+      transition can name it alone; NOT multiplied by --blocks-motion-scale,
+      because this is a position and not a travel — zeroing it under reduced
+      motion would un-correct the glyph rather than calm it. The transition
+      is the same token the morph uses, so the shift happens as part of the
+      morph and collapses to `0s steps(1, end)` with it.
+    */
+    translate: var(--blocks-narration-play-optical, 1px) 0;
+    transition: translate var(--blocks-transition-base);
+  }
+
+  blocks-narration[data-playing] .blocks-narration__transport {
+    translate: 0 0;
   }
 
   .blocks-narration__transport-half {

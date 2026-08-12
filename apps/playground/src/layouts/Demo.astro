@@ -349,8 +349,29 @@ const current = normalize(Astro.url.pathname);
     margin-block: var(--blocks-space-4);
   }
 
-  main ul:not([role="list"]),
-  main ol:not([role="list"]) {
+  /*
+    SCOPED OFF THE KIT, for the reason the link policy above is. This is an
+    app-level list style, and unlayered app CSS beats every kit layer — so
+    before the exclusion it was setting the indent on the footnote list
+    inside `section[data-footnotes]`, a list the footnote-preview component
+    owns and measures against: that component pins its :target bar to the far
+    edge of its own indent, and an app rule quietly shortening the indent put
+    the bar back on top of the ordinals. The component was right; this rule
+    was moving the thing it had measured.
+
+    `section[data-footnotes]` by name because the markup a markdown pipeline
+    emits carries no `blocks-` class — remark-gfm names that section and the
+    kit binds to it (see docs/components/footnote-preview.md), so the
+    pipeline's own attribute is the honest hook.
+  */
+  main ul:not([role="list"], [class*="blocks-"], [class*="blocks-"] *),
+  main ol:not(
+      [role="list"],
+      [class*="blocks-"],
+      [class*="blocks-"] *,
+      section[data-footnotes] *,
+      section[data-footnotes] > *
+    ) {
     margin-block: var(--blocks-space-4);
     padding-inline-start: var(--blocks-space-6);
   }

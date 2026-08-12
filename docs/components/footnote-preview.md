@@ -208,6 +208,7 @@ appended to `<body>`):
 | --- | --- | --- |
 | `--blocks-footnote-peek-width` | `min(22rem, calc(100vw - 2 * var(--blocks-gutter)))` | Panel inline size. |
 | `--blocks-footnote-peek-max-block-size` | `40vh` | Panel max height; longer notes scroll inside the panel. |
+| `--blocks-footnotes-indent` | `2rem` | Indent of the notes list. Two things measure against it — the ordinals sit inside it, and the targeted note's accent bar is pinned to its far edge — so changing it moves both together and they stay out of each other's way. Shrinking it below about `1.5rem` puts the bar back under two-digit ordinals. |
 
 Example, via a part:
 

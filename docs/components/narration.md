@@ -267,6 +267,7 @@ Component-local knobs (set on `blocks-narration` or any ancestor):
 | `--blocks-narration-margin-block` | `var(--blocks-space-8)` | Block margin around the component. Collapses with consumer flow margins; set `0` if your flow system owns spacing. |
 | `--blocks-narration-mini-z` | `60` | Stack level of the floating control on the no-popover fallback path only (in the top layer, z-index is irrelevant). |
 | `--blocks-narration-meter-beat` | `var(--blocks-dur-slower)` | The meter loop's base duration; every band's timing is a multiple. Collapses to `0s` under reduced motion via tokens.css — set it, never raw animation durations. |
+| `--blocks-narration-play-optical` | `1px` | Optical nudge on the play triangle. Its bounding box is centred but its mass is not — a triangle's centroid sits 2.33px left of centre in a 16px box — so the glyph is shifted right by part of that difference. Removed automatically in the paused (two-bar) state, which is symmetric. Set `0` to centre the bounding box geometrically instead. |
 
 Runtime-owned custom properties (read-only for themers; written through the
 CSSOM, never a style attribute, so hashed-CSP pages keep working):

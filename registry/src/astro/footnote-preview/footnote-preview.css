@@ -192,7 +192,11 @@
      apparatus, and the note a reader has jumped to is re-inked below. */
   section[data-footnotes] ol {
     margin: 0;
-    padding-inline-start: var(--blocks-space-6, 1.5rem);
+    /* The indent is a public knob because two things are measured against
+       it: the ordinals sit inside it, and the :target bar is pinned to its
+       far edge (see THE TARGETED NOTE). Changing it moves both together,
+       which is the only way they stay out of each other's way. */
+    padding-inline-start: var(--blocks-footnotes-indent, 2rem);
     font-size: var(--blocks-fs-body);
     line-height: var(--blocks-lh-normal);
     color: var(--blocks-ink-dim, CanvasText);
@@ -232,14 +236,29 @@
     color: var(--blocks-ink-2, CanvasText);
   }
 
-  /* Channel two: an accent bar in the gutter. A non-text indicator against
-     the ground plane — --blocks-accent measures 17.93:1 light · 15.72:1 dark
-     there (tokens.css), far above the 3:1 floor of WCAG 1.4.11. */
+  /*
+    Channel two: an accent bar in the gutter. A non-text indicator against
+    the ground plane — --blocks-accent measures 17.93:1 light · 15.72:1 dark
+    there (tokens.css), far above the 3:1 floor of WCAG 1.4.11.
+
+    THE BAR HAS ITS OWN LANE, and it has to. The list's marker box is the
+    same gutter: with the list's original 1.5rem indent the bar was drawn at
+    -1rem, which is 8px INSIDE a 24px marker box, and an ordinal is set
+    flush to the note's text edge — so the bar landed on the number rather
+    than beside it, and the wider the ordinal the worse it got. The list
+    indent below is 2rem and the bar is pinned to the far edge of it, which
+    leaves 30px of marker box: room for three digits before anything can
+    touch again, where the old geometry collided at one.
+
+    Pinned to the list's edge rather than nudged off the number, so the bars
+    on any two targeted notes line up with each other whatever their
+    ordinals are — a marker-relative offset would stagger them.
+  */
   section[data-footnotes] li:target::before {
     content: "";
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(-1 * var(--blocks-space-4, 1rem));
+    inset-inline-start: calc(-1 * var(--blocks-footnotes-indent, 2rem));
     inline-size: 2px;
     border-radius: var(--blocks-radius-pill, 999px);
     background-color: var(--blocks-accent, LinkText);
