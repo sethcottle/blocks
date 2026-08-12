@@ -270,32 +270,20 @@ import Demo from "../layouts/Demo.astro";
 
 <style>
   /*
-    THE APP FIXING ITS OWN LINK POLICY — and a live demonstration of the note
-    in docs/components/call-to-action.md § Theming.
+    NOTHING TO FIX HERE ANY MORE, and the deletion is the point worth
+    recording.
 
-    Demo.astro ships `main a { color: inherit; text-decoration: underline }`
-    as page-level chrome. That rule is UNLAYERED, and unlayered declarations
-    beat every rule in @layer blocks.components no matter how specific
-    (DECISIONS entry 3 — that is the point of the layer contract). Applied to
-    this component it repaints the action's ink to the prose ink over the
-    accent fill, which throws away the 17.18:1 / 14.23:1 pair the component
-    measured, and underlines the label at rest so the hover state has nothing
-    left to say.
+    This page used to restate the control's ink and strip a rest-state
+    underline, because Demo.astro shipped `main a { color: inherit;
+    text-decoration: underline }` as page-level chrome — unlayered, so it beat
+    every rule in @layer blocks.components (DECISIONS entry 3) and repainted
+    the action's ink over its accent fill, throwing away the measured
+    17.18:1 / 14.23:1 pair.
 
-    So the app excludes the kit's control from its own link policy, which is
-    exactly what the doc tells a consumer to do. The WHOLE selector is
-    :global() — Astro appends this page's scope attribute to every part of a
-    selector that is not globalised, and neither <main> (the layout's) nor the
-    control (the component's) carries it, so a half-globalised selector
-    matches nothing at all.
+    The layout now excludes kit elements from that policy at the source, which
+    is what the doc tells a consumer to do, so the compensation is gone. What
+    replaced the hover underline is the component's own: the fill moves,
+    because this control is a button and an underline is how a run of TEXT
+    says it is a destination.
   */
-  :global(main .blocks-call-to-action__action) {
-    color: var(--blocks-call-to-action-action-ink, var(--blocks-accent-on));
-    text-decoration-line: none;
-  }
-
-  :global(main .blocks-call-to-action__action:hover .blocks-call-to-action__label),
-  :global(main .blocks-call-to-action__action:focus-visible .blocks-call-to-action__label) {
-    text-decoration-line: underline;
-  }
 </style>

@@ -345,7 +345,27 @@ const current = normalize(Astro.url.pathname);
     font-size: var(--blocks-fs-body);
   }
 
-  main p {
+  /*
+    SCOPED OFF THE KIT — the third rule in this file to need it, and the one
+    that makes the pattern worth naming rather than patching again.
+
+    Unlayered app CSS beats every kit layer by the cascade contract
+    (DECISIONS 3), and this file styles ELEMENTS. Every component built from
+    those elements inherits whatever the app said: `a { color }` repainted an
+    annotated-image marker to 1.10:1, `ol { padding-inline-start }` moved the
+    indent a footnote bar was pinned to, and this rule put a 16px paragraph
+    margin on the call-to-action's badge and description — so the card's top
+    inset was its padding plus a stray margin while its bottom was padding
+    alone, 37px against 21px, and the component's own row-gap stacked on top
+    of the strays instead of replacing them.
+
+    The kit cannot defend itself here and should not try: a consumer's own
+    prose system is supposed to win, which is exactly what makes an app-level
+    element rule reach inside components that are made of those elements. The
+    fix is always the same shape — exclude the kit — and it belongs in the
+    consumer docs, not only in this comment.
+  */
+  main p:not([class*="blocks-"], [class*="blocks-"] *) {
     margin-block: var(--blocks-space-4);
   }
 

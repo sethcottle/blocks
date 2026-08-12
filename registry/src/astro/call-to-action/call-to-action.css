@@ -185,6 +185,36 @@
     outranking it — a consumer overriding one still overrides both at the same
     weight.
   */
+  /*
+    THE CARD OWNS ITS OWN RHYTHM, which it did not before and the asymmetry
+    showed. The badge and the description are <p>s, and a <p> arrives with
+    the consumer's paragraph margin on it — the app's, the UA's, whoever got
+    there first. The heading was zeroed and they were not, so the card's top
+    inset was its padding PLUS a stray 16px while the bottom was its padding
+    alone: measured 37px of ink above the badge against 21px below the
+    control, on a card whose padding is 20px on both sides.
+
+    Grid items do not collapse their margins, so those strays were the
+    spacing rather than an addition to it. Zeroing them and stating a
+    row-gap keeps the rhythm the card already had (16px between stacked
+    items) while making it the component's number instead of an inheritance
+    — which is also what stops the card from re-laying-out when it is
+    dropped into a prose system with a different paragraph margin.
+
+    The control's own larger gap is declared below and survives this: it sets
+    margin-block-start later in the file at the same weight, so it wins the
+    start edge and lands 16px of margin on top of the 16px row-gap — the
+    32px separation the card already had between its sentence and its
+    button.
+  */
+  .blocks-call-to-action {
+    row-gap: var(--blocks-call-to-action-gap, var(--blocks-space-4, 1rem));
+  }
+
+  .blocks-call-to-action > * {
+    margin-block: 0;
+  }
+
   .blocks-call-to-action__form,
   :where(.blocks-call-to-action) > .blocks-call-to-action__action {
     justify-self: start;
@@ -304,11 +334,56 @@
      the reason it was written as a shape in the first place. Drawn in
      currentColor — the same ink measured at 17.18:1 light · 14.23:1 dark on
      the fill — so it clears the 3:1 non-text bar with room to spare. */
-  .blocks-call-to-action__action:hover .blocks-call-to-action__label,
-  .blocks-call-to-action__action:focus-visible .blocks-call-to-action__label {
-    text-decoration-line: underline;
-    text-decoration-thickness: from-font;
-    text-underline-offset: 0.2em;
+  /*
+    A BUTTON ANSWERS LIKE A BUTTON. This control used to underline its label
+    on hover and focus, which is a LINK's feedback: the underline is how a
+    run of text says it is a destination, and this is a filled, bordered,
+    padded box sitting on its own line. Readers told it apart from a link by
+    shape already; the hover was telling them it was one.
+
+    The fill moves instead — 90% of the accent over the card beneath it,
+    which is the treatment shadcn gives its own primary button
+    (`hover:bg-primary/90`) and lands on the same shade a consumer's other
+    buttons will be using. Measured, both themes:
+
+      light  #2e2e2e fill · label #fafafa on it   13.01:1   AAA
+             fill against the card #ffffff        13.58:1
+      dark   #d0d0d0 fill · label #171717 on it   11.62:1   AAA
+             fill against the card #171717        11.62:1
+
+    color-mix in oklab rather than a second hardcoded pair, so a consumer who
+    retints --blocks-call-to-action-action-bg gets a hover derived from THEIR
+    colour instead of one that silently reverts to the kit's. The fallback
+    chain ends at the plain accent, so a browser without color-mix gets no
+    hover shift rather than a broken declaration — and focus is unaffected
+    either way, because the focus ring is base.css's outline and is a shape.
+
+    WCAG 1.4.1 is satisfied without the underline, and it is worth saying why
+    rather than assuming: 1.4.1 is about colour alone conveying INFORMATION,
+    and the case it names is a link inside a block of text. Nothing here is
+    information — the control's identity is its box, at rest, for everyone —
+    and hover is feedback about the pointer, which no reader depends on to
+    know what the control is. Keyboard readers get the focus ring, which is
+    geometry.
+  */
+  .blocks-call-to-action__action:hover,
+  .blocks-call-to-action__action:focus-visible {
+    background-color: var(
+      --blocks-call-to-action-action-bg-hover,
+      color-mix(
+        in oklab,
+        var(--blocks-call-to-action-action-bg, var(--blocks-accent, ButtonFace)) 90%,
+        var(--blocks-bg-raised, Canvas)
+      )
+    );
+    border-color: var(
+      --blocks-call-to-action-action-edge-hover,
+      color-mix(
+        in oklab,
+        var(--blocks-call-to-action-action-edge, var(--blocks-accent, ButtonText)) 90%,
+        var(--blocks-bg-raised, Canvas)
+      )
+    );
   }
 
   /*

@@ -264,9 +264,12 @@ Component-local tokens (the per-instance API):
 | `--blocks-call-to-action-bg`             | `--blocks-bg-raised` | The card's plane. Changing it means re-measuring every pair below against the new plane. |
 | `--blocks-call-to-action-edge`           | `--blocks-rule`      | The card's hairline border. Restated as `CanvasText` under forced colours, so `transparent` cannot delete it there. |
 | `--blocks-call-to-action-badge-edge`     | `--blocks-ink-faint` | The badge's pill outline.                                           |
-| `--blocks-call-to-action-action-gap`     | `--blocks-space-4`   | The gap between the sentence and the control. One knob for both variants: it lands on the `<form>` in a submit card and on the `<a>` itself in a link card, so the two print the same rhythm. |
+| `--blocks-call-to-action-gap`            | `--blocks-space-4`   | The row gap between the card's stacked parts. The card zeroes its children's block margins and states this instead — a `<p>` arrives carrying the consumer's paragraph margin, and letting that be the spacing made the card's top inset its padding plus a stray while the bottom was padding alone. |
+| `--blocks-call-to-action-action-gap`     | `--blocks-space-4`   | The EXTRA gap between the sentence and the control, on top of the row gap. One knob for both variants: it lands on the `<form>` in a submit card and on the `<a>` itself in a link card, so the two print the same rhythm. |
 | `--blocks-call-to-action-heading-size`   | `--blocks-fs-prose`  | Heading type size.                                                  |
 | `--blocks-call-to-action-action-bg`      | `--blocks-accent`    | The control's fill.                                                 |
+| `--blocks-call-to-action-action-bg-hover` | 90% of the fill over the card | The fill on hover and keyboard focus. Derived with `color-mix`, so retinting the fill retints the hover with it. Measured on the defaults: light `#2e2e2e` (label 13.01:1), dark `#d0d0d0` (label 11.62:1). |
+| `--blocks-call-to-action-action-edge-hover` | 90% of the edge over the card | The border on hover and focus, derived the same way. |
 | `--blocks-call-to-action-action-ink`     | `--blocks-accent-on` | The control's text.                                                 |
 | `--blocks-call-to-action-action-edge`    | `--blocks-accent`    | The control's border.                                               |
 
@@ -302,9 +305,8 @@ consumer rule beats every layered one no matter how specific — that is the
 point of the layer contract (DECISIONS entry 3), and it is what makes the kit
 themeable without `!important`. But a site-wide
 `main a { color: inherit; text-decoration: underline }` applies to this
-control too, which throws away the measured fill pair and underlines the label
-at rest so the hover state has nothing left to say. Exclude the kit's control
-from your link policy:
+control too, which throws away the measured fill pair and paints a link's
+underline on a button. Exclude the kit's control from your link policy:
 
 ```css
 main a:not(.blocks-call-to-action__action) {
@@ -313,7 +315,22 @@ main a:not(.blocks-call-to-action__action) {
 }
 ```
 
-(The playground demo page does exactly this, with the reasoning in a comment.)
+(The playground's layout does exactly this, and the reasoning is in a comment
+there. It is worth doing once, broadly: an app-level rule on an ELEMENT —
+`a`, `p`, `ol` — reaches inside every component built from that element, and
+the kit deliberately cannot defend itself, because a consumer's own prose
+system is supposed to win.)
+
+**The control answers like a button, not like a link.** Hover and keyboard
+focus move the FILL — 90% of the accent over the card, the treatment shadcn
+gives its own primary button — rather than underlining the label. An
+underline is how a run of text says it is a destination; this is a filled,
+bordered, padded box on its own line, and readers tell it from a link by its
+shape at rest. WCAG 1.4.1 is satisfied without the underline because 1.4.1 is
+about colour alone conveying *information*, and hover is feedback about the
+pointer, not information — the control's identity is its box, for everyone,
+before any pointer arrives. Keyboard readers get the focus ring, which is
+geometry.
 
 ## Accessibility
 
@@ -444,9 +461,10 @@ system colours — the card and the badge in `CanvasText`, the control in
 `LinkText` or `ButtonText` to match its own forced text — because a border a
 consumer set to `transparent` is honoured under forced colours (only alpha is
 kept), and once every plane flattens to `Canvas` those borders are the only
-thing separating the card from the page and the control from the card. The
-hover/focus underline keeps painting, because `text-decoration-color` is
-forced along with the text. No `forced-color-adjust: none` anywhere.
+thing separating the card from the page and the control from the card. Hover and focus survive too: the fill
+shift is a colour change forced colours will flatten, but the focus ring is
+`base.css`'s outline and outlines are geometry, so a keyboard reader keeps
+the state that matters. No `forced-color-adjust: none` anywhere.
 
 **Reduced motion.** The control's only transition composes its duration from
 `--blocks-transition-quick`, which `tokens.css` collapses to `0s` centrally.

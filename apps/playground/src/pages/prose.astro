@@ -218,12 +218,12 @@ const wideSample = `const announcement = \`\${caption} — \${rows} rows, \${col
   <section class="demo-section" aria-labelledby="link-heading">
     <h2 id="link-heading">Links</h2>
     <p class="demo-note">
-      With <code>site</code> set to <code>https://example.com</code>: an
-      <ProseLink href="https://example.com/about" site="https://example.com">internal link</ProseLink>
-      is left entirely alone, and so is an
+      With <code>site</code> set to <code>https://example.com</code>: an{" "}
+      <ProseLink href="https://example.com/about" site="https://example.com">internal link</ProseLink>{" "}
+      is left entirely alone, and so is an{" "}
       <ProseLink href="https://blocks.md" site="https://example.com">external one</ProseLink> —
       the default forces nothing (WCAG G200). The host-spoofing case is the point of parsing
-      rather than string matching:
+      rather than string matching:{" "}
       <ProseLink href="https://example.com.evil.test/login" site="https://example.com"
         >this one</ProseLink
       > is external, however much of the site’s own URL its host starts with.
@@ -231,11 +231,11 @@ const wideSample = `const announcement = \`\${caption} — \${rows} rows, \${col
 
     <p class="demo-note">
       With <code>newTab</code>, an external link gains a real warning inside its accessible name
-      and the visible mark that tells a sighted reader the same fact:
+      and the visible mark that tells a sighted reader the same fact:{" "}
       <ProseLink href="https://blocks.md" site="https://example.com" newTab
         >the kit’s own site</ProseLink
       >. Suppress the glyph with <code>mark=&#123;false&#125;</code> where a site’s link styling
-      already says it:
+      already says it:{" "}
       <ProseLink href="https://blocks.md" site="https://example.com" newTab mark={false}
         >the same link, unmarked</ProseLink
       >.
@@ -243,8 +243,8 @@ const wideSample = `const announcement = \`\${caption} — \${rows} rows, \${col
 
     <p class="demo-note">
       A link whose author already wrote <code>target="_blank"</code> is annotated whether or not{" "}
-      <code>newTab</code> is set — a new tab that opens without warning is the defect:
-      <ProseLink href="https://blocks.md" target="_blank">an author-opened tab</ProseLink>. A
+      <code>newTab</code> is set — a new tab that opens without warning is the defect:{" "}
+      <ProseLink href="https://blocks.md" target="_blank">an author-opened tab</ProseLink>. A{" "}
       <ProseLink href="mailto:hello@example.com" site="https://example.com" newTab
         >mailto: link</ProseLink
       > opens no tab at all, so it is never given the promise of one.
