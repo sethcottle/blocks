@@ -14,7 +14,10 @@
 import { launch } from "puppeteer-core";
 import { findChrome } from "./tree.ts";
 import { runChecks } from "./harness.ts";
-import { CHECKS } from "./checks.ts";
+import { CHECKS, COVERS } from "./checks.ts";
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 const BASE = process.env.BLOCKS_PLAYGROUND ?? "http://localhost:8123";
 
@@ -40,10 +43,33 @@ try {
     }
   }
 
+  /*
+    COVERAGE. A suite that only reports on what it happens to cover is how a
+    component ships unaudited: everything is green and nothing says the new
+    thing was never looked at. So the set of components with at least one
+    check is asserted against the docs directory, and a gap is a failure.
+  */
+  const docs = join(fileURLToPath(new URL("../../../", import.meta.url)), "docs/components");
+  const components = readdirSync(docs)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => f.slice(0, -3));
+  const covered = new Set(
+    CHECKS.flatMap((c) => COVERS[c.page] ?? [c.page.replace(/^\/|\/$/g, "")]),
+  );
+  const uncovered = components.filter((c) => !covered.has(c));
+
   console.log(
     `\n${results.length} claims checked against Chrome's computed accessibility tree — ` +
       `${results.length - failed} hold, ${failed} do not.`,
   );
+  console.log(`${components.length - uncovered.length}/${components.length} components have at least one checked claim.`);
+
+  if (uncovered.length > 0) {
+    failed += uncovered.length;
+    console.log(`\n  FAIL  no claim is checked for: ${uncovered.join(", ")}`);
+    console.log("        Add one to src/checks.ts, written from the component doc's");
+    console.log("        a11y_summary — not from its source, and not from a screenshot.");
+  }
   if (failed === 0) {
     console.log(
       "\nThis says the tree is right. It does not say a screen reader reads it\n" +

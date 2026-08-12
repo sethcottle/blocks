@@ -60,7 +60,15 @@ try {
 
       const ax = await axFor(cdp, nodeId);
       console.log(`\n  ${part}`);
-      console.log(`    role  ${ax.ignored ? "IGNORED (not in the accessibility tree)" : JSON.stringify(ax.role)}`);
+      /* "ignored" alone means almost nothing — Chrome folds ordinary
+         containers away as "uninteresting" while still exposing their text.
+         Print the REASON, and only call it hidden when it truly is. */
+      const status = ax.hiddenFromAt
+        ? `HIDDEN FROM AT (${ax.ignoredReasons.join(", ")})`
+        : ax.ignored
+          ? `${JSON.stringify(ax.role)} — folded away (${ax.ignoredReasons.join(", ")}), text still exposed`
+          : JSON.stringify(ax.role);
+      console.log(`    role  ${status}`);
       if (ax.name) console.log(`    name  ${JSON.stringify(ax.name)}`);
       if (ax.description) console.log(`    desc  ${JSON.stringify(ax.description)}`);
       const props = Object.entries(ax.props)

@@ -1570,3 +1570,48 @@ Also here: `check-distribution` now skips private packages when it requires a
 doc under docs/packages. That requirement is about DISTRIBUTION — a package
 doc is what an agent reads before installing something — and a package that is
 never published has no install to describe.
+
+## 23. The audit covers every component, and audits its own coverage
+
+*2026-08-12 — extends #22.*
+
+47 claims, 26 of 26 components, all holding. Coverage is asserted against
+`docs/components/*.md`: a component added without a check fails the run.
+A suite that reports only on what it happens to cover is exactly how something
+ships unaudited with everything green.
+
+Checks are written from each doc's `a11y_summary` — that frontmatter line is
+the component's own promise, so a check written from it tests the claim rather
+than restating the implementation.
+
+**Three corrections came out of extending it, and all three were the
+harness's.**
+
+*`ignored` is not `hidden`, and conflating them was a real bug.* The first
+version reported any node Chrome marked `ignored` as "a screen reader cannot
+reach it", which flagged correct markup — including a plain `<p>` — as broken.
+Chrome marks ordinary containers as ignored with the reason `uninteresting`,
+meaning only that it minted no separate object; their text still reaches AT
+through StaticText children. Genuine unreachability is a different reason set
+(`ariaHiddenElement`, `notRendered`, `presentationalRole`, …). The two are now
+separate, and any earlier dump reading that said "IGNORED" needs re-reading
+with that correction.
+
+*`aria-current` is a structural blind spot.* No CDP call serialises it —
+verified against a control page where `aria-pressed` on an adjacent button
+comes back fine and `aria-current` on a link comes back not at all. Chrome
+computes it and screen readers announce it; the tree channel cannot see it.
+Claims resting on it (breadcrumbs' current page, the TOC's current row) are
+checked through a separate MARKUP assertion channel, and every such check says
+so in its own claim text — a green run there proves the attribute is authored,
+not that the engine exposed it.
+
+*Two selector mistakes worth naming.* `:first-of-type` matches every element
+that is first of its type among its own siblings, not the first on the page,
+so a call-to-action check silently counted nine cards' controls at once. And
+the first `prose-link` on its demo page is an internal one, which correctly
+carries no new-tab announcement — the claim was about the opt-in external.
+
+Added alongside: a `count` assertion, because the failure a "one row and only
+one row carries aria-current" claim exists to prevent is TWO, and no
+single-element assertion can see it.

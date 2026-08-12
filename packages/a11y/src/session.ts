@@ -30,9 +30,47 @@ export interface AxNode {
   description: string;
   /** Every computed property, keyed by name: `expanded`, `selected`, `level`… */
   props: Record<string, string>;
-  /** The engine put this element in the DOM but NOT in the accessibility tree. */
+  /**
+   * The engine did not surface a distinct object for this element. On its own
+   * this says almost NOTHING — see `hiddenFromAt`.
+   */
   ignored: boolean;
+  /** Why, when ignored: `uninteresting`, `ariaHiddenElement`, `notRendered`… */
+  ignoredReasons: string[];
+  /**
+   * The element and its text are genuinely unreachable by assistive
+   * technology.
+   *
+   * THIS IS THE DISTINCTION THAT MATTERS, and conflating it with `ignored`
+   * was a real bug in this harness: Chrome marks ordinary containers —
+   * including a plain `<p>` — as ignored with the reason "uninteresting",
+   * meaning only that it did not mint a separate object for them. Their text
+   * still reaches a screen reader through StaticText children. Reporting that
+   * as "a screen reader cannot reach it" flags correct markup as broken and,
+   * worse, trains a reader to ignore the flag.
+   *
+   * Genuine unreachability is aria-hidden, display:none, visibility:hidden, or
+   * a node inside such a subtree — the reasons enumerated below.
+   */
+  hiddenFromAt: boolean;
 }
+
+/*
+  Chrome's ignoredReasons that actually mean "assistive technology will never
+  see this". Everything else — chiefly `uninteresting` — is the engine folding
+  a container away while keeping its text.
+*/
+export const HIDDEN_REASONS = new Set([
+  "ariaHiddenElement",
+  "ariaHiddenSubtree",
+  "notRendered",
+  "notVisible",
+  "presentationalRole",
+  "inertElement",
+  "inertSubtree",
+  "labelContainer",
+  "labelFor",
+]);
 
 export interface PageSession {
   page: Page;
@@ -99,10 +137,13 @@ export async function axFor(cdp: CDPSession, nodeId: number): Promise<AxNode> {
   /* queryAXTree returns the element and its accessible descendants; the first
      entry is the element itself, including when it is ignored. */
   const self = nodes[0];
-  if (!self) return { role: "", name: "", description: "", props: {}, ignored: true };
+  if (!self) {
+    return { role: "", name: "", description: "", props: {}, ignored: true, ignoredReasons: ["notRendered"], hiddenFromAt: true };
+  }
 
   const props: Record<string, string> = {};
   for (const p of self.properties ?? []) props[p.name] = String(p.value?.value ?? "");
+  const reasons = (self.ignoredReasons ?? []).map((r) => r.name);
 
   return {
     role: String(self.role?.value ?? ""),
@@ -110,11 +151,14 @@ export async function axFor(cdp: CDPSession, nodeId: number): Promise<AxNode> {
     description: String(self.description?.value ?? ""),
     props,
     ignored: self.ignored === true,
+    ignoredReasons: reasons,
+    hiddenFromAt: self.ignored === true && reasons.some((r) => HIDDEN_REASONS.has(r)),
   };
 }
 
 export interface RawAxNode {
   ignored?: boolean;
+  ignoredReasons?: { name: string }[];
   role?: { value?: unknown };
   name?: { value?: unknown };
   description?: { value?: unknown };

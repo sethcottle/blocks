@@ -35,11 +35,16 @@ export interface Expectation {
    */
   props?: Record<string, string | number | boolean | null>;
   /**
-   * `true` asserts the element is in the DOM but deliberately kept OUT of the
-   * accessibility tree (aria-hidden, or a presentational wrapper). Distinct
-   * from a selector that matches nothing, which is always a failure.
+   * `true` asserts the element is genuinely unreachable by assistive
+   * technology — aria-hidden, not rendered, or inside such a subtree.
+   *
+   * This is NOT "the engine ignored it". Chrome marks ordinary containers,
+   * including a plain `<p>`, as ignored with the reason "uninteresting", which
+   * only means it minted no separate object; the text still reaches a screen
+   * reader through StaticText children. The first version of this harness
+   * conflated the two and reported correct markup as unreachable.
    */
-  ignored?: boolean;
+  hiddenFromAt?: boolean;
 }
 
 export interface Check {
@@ -53,7 +58,33 @@ export interface Check {
   nth?: number;
   /** Drive the component into the state the claim is about. */
   before?: (page: Page) => Promise<void>;
-  expect: Expectation;
+  /** Tree assertions. Omit when the claim is purely about markup. */
+  expect?: Expectation;
+  /**
+   * DOM ATTRIBUTE assertions — deliberately a separate channel from `expect`,
+   * and weaker.
+   *
+   * `aria-current` is the reason this exists. Chrome computes it and screen
+   * readers announce it, but NO CDP call serialises it: not queryAXTree, not
+   * getPartialAXTree, not getFullAXTree. Verified against a control page — an
+   * `<a aria-current="page">` comes back with `focusable` and `url` and
+   * nothing else, while `aria-pressed` on a button beside it comes back fine.
+   * The tree channel is structurally blind to it.
+   *
+   * Asserting the attribute is NOT the same claim as asserting the tree: it
+   * says the markup is right, not that the engine exposed it. Every check
+   * leaning on this says so in its `claim` text, because a reader of a green
+   * run deserves to know which of the two it proved.
+   *
+   * `null` asserts the attribute is absent.
+   */
+  attrs?: Record<string, string | null>;
+  /**
+   * How many elements must match `select`. This is how "one row and only one
+   * row" claims get tested — the failure those claims exist to prevent is
+   * TWO, and no single-element assertion can see it.
+   */
+  count?: number;
 }
 
 export interface Result {
@@ -69,12 +100,22 @@ function compare(expect: Expectation, actual: AxNode): string[] {
   const match = (want: string | RegExp, got: string) =>
     typeof want === "string" ? want === got : want.test(got);
 
-  if (expect.ignored === true && !actual.ignored) {
-    problems.push(`should be kept out of the accessibility tree, but the engine exposes it as ${actual.role || "(no role)"}`);
+  if (expect.hiddenFromAt === true && !actual.hiddenFromAt) {
+    problems.push(
+      `should be hidden from assistive technology, but the engine exposes it as ${actual.role || "(no role)"}` +
+        (actual.ignored ? ` (ignored only as ${actual.ignoredReasons.join(", ")}, which still exposes its text)` : ""),
+    );
+    return problems;
   }
-  if (expect.ignored !== true && actual.ignored) {
-    problems.push("the engine left this element OUT of the accessibility tree — a screen reader cannot reach it");
-    return problems; // every other assertion is meaningless on an ignored node
+  if (expect.hiddenFromAt === false && actual.hiddenFromAt) {
+    problems.push(`unreachable by assistive technology — ${actual.ignoredReasons.join(", ")}`);
+    return problems;
+  }
+  if (actual.hiddenFromAt && expect.hiddenFromAt === undefined) {
+    problems.push(
+      `unreachable by assistive technology (${actual.ignoredReasons.join(", ")}) — every other assertion here is moot`,
+    );
+    return problems;
   }
   if (expect.role !== undefined && expect.role !== actual.role) {
     problems.push(`role: expected ${JSON.stringify(expect.role)}, computed ${JSON.stringify(actual.role)}`);
@@ -131,11 +172,53 @@ export async function runChecks(browser: Browser, baseUrl: string, checks: Check
 async function run(session: PageSession, check: Check): Promise<Result> {
   try {
     if (check.before) await check.before(session.page);
+    const problems: string[] = [];
+
+    if (check.count !== undefined) {
+      const n = await session.page.$$eval(check.select, (els) => els.length).catch(() => 0);
+      if (n !== check.count) {
+        problems.push(`expected ${check.count} element(s) matching ${JSON.stringify(check.select)}, found ${n}`);
+      }
+      /* A count claim is complete on its own — there is no nth element to
+         read a tree for when the claim is about how many there are. */
+      if (!check.expect && !check.attrs) return { check, ok: problems.length === 0, problems, actual: null };
+    }
+
+    if (check.attrs) {
+      const got = await session.page.$$eval(
+        check.select,
+        (els, i, keys) => {
+          const el = els[i as number];
+          if (!el) return null;
+          return Object.fromEntries((keys as string[]).map((k) => [k, el.getAttribute(k)]));
+        },
+        check.nth ?? 0,
+        Object.keys(check.attrs),
+      );
+      if (got === null) {
+        problems.push(`nothing in the DOM matches ${JSON.stringify(check.select)}`);
+      } else {
+        for (const [key, want] of Object.entries(check.attrs)) {
+          const value = (got as Record<string, string | null>)[key] ?? null;
+          if (value !== want) {
+            problems.push(
+              want === null
+                ? `attribute ${key}: expected it to be absent, found ${JSON.stringify(value)}`
+                : `attribute ${key}: expected ${JSON.stringify(want)}, found ${value === null ? "no such attribute" : JSON.stringify(value)}`,
+            );
+          }
+        }
+      }
+    }
+
+    if (!check.expect) return { check, ok: problems.length === 0, problems, actual: null };
+
     const actual = await session.ax(check.select, check.nth ?? 0);
     if (!actual) {
-      return { check, ok: false, actual: null, problems: [`nothing in the DOM matches ${JSON.stringify(check.select)}`] };
+      problems.push(`nothing in the DOM matches ${JSON.stringify(check.select)}`);
+      return { check, ok: false, actual: null, problems };
     }
-    const problems = compare(check.expect, actual);
+    problems.push(...compare(check.expect, actual));
     return { check, ok: problems.length === 0, problems, actual };
   } catch (error) {
     return { check, ok: false, actual: null, problems: [`check threw: ${(error as Error).message}`] };

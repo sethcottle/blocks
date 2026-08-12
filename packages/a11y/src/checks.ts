@@ -14,6 +14,19 @@
 
 import type { Check } from "./harness.ts";
 
+/*
+  WHICH COMPONENT EACH DEMO PAGE SPEAKS FOR.
+
+  Coverage is asserted against docs/components/*.md, so a component added
+  without a check fails the run rather than quietly sitting unaudited — the
+  failure mode of every audit suite that is not itself audited. Most pages map
+  to their own name; the exceptions are real (the lightbox has no page of its
+  own because it only exists attached to a figure or a gallery).
+*/
+export const COVERS: Record<string, string[]> = {
+  "/figure/": ["figure", "lightbox"],
+};
+
 const part = (name: string) => `[data-blocks-part="${name}"]`;
 
 /** Give the behaviour a frame to write its state back before the tree is read. */
@@ -207,5 +220,218 @@ export const CHECKS: Check[] = [
     claim: "the affiliate disclosure is attached to the link as its description",
     select: part("product-card-link"),
     expect: { role: "link", description: /.+/ },
+  },
+  // ── breadcrumbs ───────────────────────────────────────────────────────────
+  {
+    page: "/breadcrumbs/",
+    claim: "the trail is a navigation landmark named by document text, wrapping real list semantics",
+    select: part("breadcrumbs"),
+    expect: { role: "navigation", name: /.+/ },
+  },
+  {
+    page: "/breadcrumbs/",
+    /* MARKUP, NOT TREE. No CDP call serialises aria-current, so this proves
+       the attribute is authored — not that Chrome exposed it. The screen
+       reader half of this claim is layer 2's. */
+    claim: "the current page is a span carrying aria-current=page, never a self-link (markup only — the tree cannot see aria-current)",
+    select: part("breadcrumbs-current"),
+    attrs: { "aria-current": "page", href: null },
+  },
+
+  // ── page nav ──────────────────────────────────────────────────────────────
+  {
+    page: "/page-nav/",
+    claim: "the landmark is named by document text and never renders hollow",
+    select: part("page-nav"),
+    expect: { role: "navigation", name: /.+/ },
+  },
+
+  // ── table of contents ─────────────────────────────────────────────────────
+  {
+    page: "/table-of-contents/",
+    claim: "the panel is a navigation landmark whose name is its visible label",
+    select: part("table-of-contents-panel"),
+    expect: { role: "navigation", name: /.+/ },
+  },
+  {
+    page: "/table-of-contents/",
+    claim: "nothing is current until a section is actually in view",
+    select: `${part("table-of-contents-link")}[aria-current]`,
+    count: 0,
+  },
+  {
+    page: "/table-of-contents/",
+    /* The failure this claim exists to prevent is TWO rows marked current, so
+       the assertion has to be a count. A single-element check cannot see it. */
+    claim: "scrolling marks exactly one row current — never two (markup only)",
+    select: `${part("table-of-contents-link")}[aria-current="location"]`,
+    count: 1,
+    before: async (page) => {
+      await page.evaluate(() => document.querySelector("#rail-brief")?.scrollIntoView());
+      await settle(600);
+    },
+  },
+
+  // ── link list ─────────────────────────────────────────────────────────────
+  {
+    page: "/link-list/",
+    claim: "every row is a real link inside a real list",
+    select: part("link-list"),
+    expect: { role: "list" },
+  },
+  {
+    page: "/link-list/",
+    claim: "the destination host is read by everyone — it is part of the link's own name, not hidden from AT",
+    select: part("link-list-link"),
+    expect: { role: "link", name: /chromewebstore\.google\.com$/ },
+  },
+
+  // ── meta list ─────────────────────────────────────────────────────────────
+  {
+    page: "/meta-list/",
+    claim: "a term is a real dt, so its value is associated rather than merely adjacent",
+    select: part("meta-list-term"),
+    expect: { role: "term" },
+  },
+  {
+    page: "/meta-list/",
+    claim: "an icon term keeps its word as document text and hides only the glyph",
+    select: part("meta-list-icon"),
+    expect: { hiddenFromAt: true },
+  },
+
+  // ── pull quote ────────────────────────────────────────────────────────────
+  {
+    page: "/pull-quote/",
+    claim: "the quotation is a blockquote — a reader meets a quotation, not a styled paragraph",
+    select: part("pull-quote-quote"),
+    expect: { role: "blockquote" },
+  },
+
+  // ── callout ───────────────────────────────────────────────────────────────
+  {
+    page: "/callout/",
+    claim: "the variant mark is decoration and stays out of the tree; the word carries the meaning",
+    select: part("callout-mark"),
+    expect: { hiddenFromAt: true },
+  },
+  {
+    page: "/callout/",
+    /* Not `hiddenFromAt` — a callout's TEXT must reach AT; what must not
+       happen is a landmark or a role announcement wrapping it. So the
+       assertion is on the absence of a role attribute, and on the text
+       staying reachable. */
+    claim: "a callout adds no landmark or role noise — it is a container, not an announcement",
+    select: part("callout"),
+    attrs: { role: null, "aria-label": null },
+    expect: { hiddenFromAt: false },
+  },
+
+  // ── call to action ────────────────────────────────────────────────────────
+  {
+    page: "/call-to-action/",
+    /* `:first-of-type` does NOT mean "the first one on the page" — it matches
+       every element that is first of its type among ITS siblings, so this
+       counted the controls of all nine cards at once. Scoped with :has() to
+       the one card the claim is about, and to the LINK variant: the form
+       variant legitimately holds a field and a submit. */
+    claim: "a link card holds exactly one focusable control, so AT meets a short name rather than the whole card",
+    select: `${part("call-to-action")}:has(${part("call-to-action-action")}):first-child :is(a, button, input, select, textarea)`,
+    count: 1,
+  },
+  {
+    page: "/call-to-action/",
+    claim: "the destination host is inside the control's own accessible name",
+    select: part("call-to-action-action"),
+    expect: { role: "link", name: /\(example\.com\)$/ },
+  },
+  {
+    page: "/call-to-action/",
+    claim: "the heading level is the prop's, not an invented one",
+    select: part("call-to-action-heading"),
+    expect: { role: "heading", props: { level: 3 } },
+  },
+
+  // ── outcome ───────────────────────────────────────────────────────────────
+  {
+    page: "/outcome/",
+    claim: "the value and its basis are one sentence — no nested control, heading or region splits the claim",
+    select: `${part("outcome")}:first-of-type :is(a, button, h1, h2, h3, h4, h5, h6, [role])`,
+    count: 0,
+  },
+  {
+    page: "/outcome/",
+    /* Chrome folds a <p> away as "uninteresting" and exposes its text through
+       StaticText children, so asserting a distinct paragraph object would fail
+       on correct markup. What the claim is actually about is that the sentence
+       reaches AT whole and holds no separate labelled parts. */
+    claim: "the outcome reaches AT as one paragraph of text with no separately-named parts inside it",
+    select: part("outcome"),
+    expect: { role: "paragraph", hiddenFromAt: false },
+  },
+
+  // ── gallery ───────────────────────────────────────────────────────────────
+  {
+    page: "/gallery/",
+    claim: "a captioned group is a real figure, so the caption names the whole set",
+    select: part("gallery"),
+    expect: { role: "figure" },
+  },
+
+  // ── prose ─────────────────────────────────────────────────────────────────
+  {
+    page: "/prose/",
+    claim: "a data table is named by its own caption, not by an aria-label",
+    select: part("prose-table-table"),
+    expect: { role: "table", name: /.+/ },
+  },
+  {
+    page: "/prose/",
+    /* The first prose-link on the page is an INTERNAL one, which correctly
+       carries no announcement — the claim is about the opt-in external. */
+    claim: "an opt-in new tab is announced in text, not signalled by the mark alone",
+    select: `${part("prose-link")}[target="_blank"]`,
+    expect: { role: "link", name: /\(opens in a new tab\)$/ },
+  },
+
+  // ── product shelf ─────────────────────────────────────────────────────────
+  {
+    page: "/product-shelf/",
+    /* The WCAG 2.1.1 repair a shelf needs: most cards on it are not links, so
+       without this the scroller is unreachable by keyboard. It is in the
+       SERVED html, which is why the claim is about markup as well as tree. */
+    claim: "the scroll viewport is a focusable, named, described group in the served HTML",
+    select: part("product-shelf-viewport"),
+    expect: { role: "group", name: /.+/, description: /.+/, props: { focusable: true } },
+  },
+
+  // ── video ─────────────────────────────────────────────────────────────────
+  {
+    page: "/video/",
+    claim: "the video carries a mandatory accessible name and never an autoplay attribute",
+    select: part("video-media"),
+    attrs: { autoplay: null },
+    expect: { name: /.+/ },
+  },
+
+  // ── subscribe ─────────────────────────────────────────────────────────────
+  {
+    page: "/subscribe/",
+    claim: "the email field is a real labelled textbox with the right type and autocomplete",
+    select: part("subscribe-input"),
+    attrs: { type: "email", autocomplete: "email", inputmode: "email" },
+    expect: { role: "textbox", name: /.+/ },
+  },
+  {
+    page: "/subscribe/",
+    claim: "the submit button is never disabled — it is not the error channel",
+    select: part("subscribe-submit"),
+    expect: { role: "button", name: /.+/, props: { disabled: null } },
+  },
+  {
+    page: "/subscribe/",
+    claim: "the form-level outcome has one served polite live region waiting for it",
+    select: part("subscribe-status"),
+    expect: { props: { live: "polite" } },
   },
 ];

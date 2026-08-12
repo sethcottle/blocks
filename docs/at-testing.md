@@ -57,24 +57,65 @@ layer 1 changes that.
 
 ## Findings from the first layer-1 pass (2026-08-12)
 
-**21 of 21 claims hold.** The pass drove disclosure, tabs, carousel,
-before/after, the lightbox and the embed façade through their state
-transitions and read the tree at each one; every state was where its doc said
-it would be, including the transitions that are easy to get half-right (tabs
-moving `aria-selected` OFF the old tab, the carousel re-enabling *Previous*
-after leaving the first slide, before/after's `valuetext` tracking the seam).
+**47 of 47 claims hold, across 26 of 26 components.** Coverage is asserted
+against `docs/components/*.md`, so a component added without a check fails the
+run — a suite that only reports on what it happens to cover is how something
+ships unaudited with everything green.
 
-Two checks failed on the first run and **both were the check's fault**, which
-is worth recording because it is the failure mode of an audit like this:
+The pass drove disclosure, tabs, carousel, before/after, the lightbox, the
+table of contents and the embed façade through their state transitions and
+read the tree at each one. Every state was where its doc said it would be,
+including the ones easy to get half-right: tabs moving `aria-selected` OFF the
+old tab, the carousel re-enabling *Previous* after leaving the first slide,
+before/after's `valuetext` tracking the seam, and the TOC writing exactly one
+`aria-current="location"` — never two — once a section is in view.
+
+**Every check that failed was the check's fault, not a component's.** That is
+worth recording, because it is the failure mode of an audit like this:
 
 - The annotated-image marker was asserted as a `button`. It is a `link`, on
   purpose — "navigation, never a toggle". An expectation invented from what a
   control looks like will contradict a component that chose its semantics
   deliberately, and the harness cannot tell those two apart. **Write checks
-  from the doc's claims, not from the source and not from the screenshot.**
+  from the doc's `a11y_summary`, not from the source and not from a
+  screenshot.**
 - A re-enabled control was asserted as `disabled: false`. Chrome reports no
   `disabled` property at all on an enabled control, so the assertion has to be
   "absent" — the harness grew a `null` for it.
+- `:first-of-type` was read as "the first one on the page". It matches every
+  element that is first of its type among *its own* siblings, so a
+  call-to-action check counted the controls of all nine cards at once.
+
+### A real bug in the harness itself: `ignored` is not `hidden`
+
+The first version reported any node Chrome marked `ignored` as "a screen
+reader cannot reach it". That is wrong, and it flagged correct markup —
+including a plain `<p>` — as broken.
+
+Chrome marks ordinary containers as ignored with the reason `uninteresting`,
+meaning only that it minted no separate accessibility object for them. Their
+text still reaches a screen reader through `StaticText` children. Genuine
+unreachability has a different set of reasons: `ariaHiddenElement`,
+`ariaHiddenSubtree`, `notRendered`, `notVisible`, `presentationalRole`,
+`inertElement`, `inertSubtree`.
+
+The harness now separates the two, and only the second set is reported as
+hidden. Any earlier reading of a dump that called something "IGNORED" should
+be re-read with that correction in mind.
+
+### A structural blind spot: `aria-current`
+
+**No CDP call serialises it** — not `queryAXTree`, not `getPartialAXTree`, not
+`getFullAXTree`. Verified against a control page: an `<a aria-current="page">`
+comes back with `focusable` and `url` and nothing else, while `aria-pressed`
+on a button beside it comes back fine.
+
+Chrome computes it correctly and screen readers announce it; the tree channel
+simply cannot see it. Claims that rest on it — breadcrumbs' current page, the
+table of contents' current row — are therefore checked as **markup**, through
+a separate assertion channel, and every such check says so in its own text. A
+green run there proves the attribute is authored, not that the engine exposed
+it. The exposure half belongs to layer 2.
 
 ### Open finding: `text-transform` reaches the accessible name
 
