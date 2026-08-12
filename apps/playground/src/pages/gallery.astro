@@ -119,6 +119,14 @@ const seasons = [
       not. This group carries neither caption nor label, so the wrapper is honestly a plain
       <code>&lt;div&gt;</code>.
     </p>
+    <p class="demo-note">
+      Because the group crops to one shape, a span claims its ROWS as well as its columns:
+      the two-track members are two tracks tall, so the single-track members stack beside
+      them and the quilt tiles flush. Measured here at 1400px — 635, 309, 309, 635 — with
+      nothing left over. Take the <code>aspect</code> off and the row spans go with it, by
+      design: the ratio group above keeps every image at its own shape and pays for it with
+      a ragged bottom edge, which is the honest trade when cropping is not wanted.
+    </p>
 
     <Gallery ratio="1 1 1" aspect="1">
       <Figure src={seasons[0].src} alt={seasons[0].alt} width={600} height={400} span={2} />

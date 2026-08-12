@@ -82,6 +82,23 @@ visual order never lies to AT):
 </Gallery>
 ```
 
+**A span claims its rows, but only when `aspect` is set.** At a shared
+shape a member two tracks wide is also two tracks tall, so it takes two
+grid rows and the single-track members stack beside it and tile flush. The
+arithmetic is exact rather than tuned: `n` tracks of width `w` with gap `g`
+measure `n * w + (n - 1) * g` across, and `n` rows of height `w` with the
+same gaps measure the same down.
+
+Without `aspect` there are no row spans, and that is deliberate. Every
+member keeps the shape it was made in, so the row is as tall as its tallest
+member and shorter ones leave space beneath — the ragged bottom edge is the
+price of not cutting anything off. If that space bothers you, the fix is
+`aspect` (every member crops to one shape and the grid tiles), not a packing
+mode: nothing in this component reorders members to fill holes, because the
+visual order and the order assistive technology reads are the same order,
+always. A hole where the count genuinely does not tile — four members at
+2 + 1 + 1 + 2 leave one cell — wants another image or a different span.
+
 A zoomable set — click any member to open the [lightbox](./lightbox.md)
 within the gallery's set, with prev/next:
 

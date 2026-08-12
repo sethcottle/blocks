@@ -144,9 +144,19 @@ const labelId = isNamedGroup ? `${nextGalleryId()}-label` : undefined;
 */
 const trackCount = ratioTracks ? Math.min(ratioTracks.length, 4) : cols;
 
+/*
+  A class rather than the custom property the aspect already sets, because
+  the row-span rules have to KEY off "this group crops to one shape" and CSS
+  cannot test whether a var() is present. Emitted here so the hand-written
+  crop-* classes in the stylesheet get the same treatment by naming it too.
+  See ROW SPANS in gallery.css for what depends on it.
+*/
+const cropped = Boolean(aspect);
+
 const classes = [
   "blocks-gallery",
   `blocks-gallery--${trackCount}`,
+  cropped && "blocks-gallery--cropped",
   size !== "column" && `is-${size}`,
   className,
 ];

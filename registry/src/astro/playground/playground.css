@@ -577,7 +577,14 @@
 
   .blocks-playground__help {
     display: none;
-    max-inline-size: var(--blocks-measure, 65ch);
+    /*
+      No measure cap. The reading measure is for PROSE — a column of text a
+      reader tracks line to line — and this is the card's own footer: one or
+      two lines of chrome describing the control directly above it. Capped at
+      65ch inside a card twice that wide it wrapped early and read as an
+      unfinished row rather than as the bottom band of the box, so it takes
+      the container's width the way the bar above it does.
+    */
     padding: var(--blocks-space-2, 0.5rem) var(--blocks-space-3, 0.75rem);
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-meta, 0.75rem);

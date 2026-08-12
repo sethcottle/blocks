@@ -116,6 +116,73 @@
     grid-column: span 3;
   }
 
+  /*
+    ROW SPANS, and why they only exist when the group crops to one shape.
+
+    A member spanning two columns is twice as wide as its neighbours, so at
+    a shared aspect it is also twice as tall — and grid gives it ONE row, so
+    the row grows to fit it and every single-track member in that row keeps
+    its own height and leaves the difference empty underneath. That is the
+    hole: measured on the quilt below at 1400px, two 309x309 members sat in
+    635px-tall rows with 325px of nothing under each. It reads as a grid
+    waiting for images that would never go there, because the space belongs
+    to the tall neighbour, not to a missing member.
+
+    The arithmetic says the fix rather than taste: with n even tracks of
+    width w and gap g, an item spanning n tracks is (n * w + (n - 1) * g)
+    wide, and n rows of height w with the same gaps between them come to
+    exactly the same number. So a member spanning n columns covers n rows
+    precisely — no rounding, no magic value — and the shorter members stack
+    beside it and tile flush. Verified on the quilt: 309.33 * 2 + 16 = 634.66
+    across, and two 309.33 rows plus one 16 gap = 634.66 down.
+
+    ONLY WITH AN ASPECT, and that is the whole condition. Without one, every
+    member keeps its own natural shape, rows are already ragged by design
+    ("the price of not cutting anything off", above), and a row span would
+    be asserting a height relationship the images do not have — it would
+    open holes rather than close them. So this is gated on
+    --blocks-gallery-aspect being set, which the skin does through the class
+    below rather than by reading a custom property in a selector, because
+    CSS cannot test a var()'s presence. The hand-written `crop-*` classes
+    name themselves in the same list, so the markdown path gets the identical
+    treatment — one selector list, defined once here and reused by all five
+    rules, so the two authoring paths cannot drift.
+
+    DOM ORDER IS UNTOUCHED. Auto-placement still fills in source order and
+    nothing is reordered visually; the members simply occupy the rows they
+    were always tall enough to need. A hole can still exist where the count
+    does not tile (four members at 2+1+1+2 leave one cell), which is honest:
+    the answer to that is another image or a different span, not a packing
+    mode that reads the set out of order.
+  */
+  .blocks-gallery:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
+    > .blocks-span-2 {
+    grid-row: span 2;
+  }
+
+  .blocks-gallery:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
+    > .blocks-span-3 {
+    grid-row: span 3;
+  }
+
+  .blocks-gallery:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
+    > .blocks-span-4 {
+    grid-row: span 4;
+  }
+
+  /* The column clamps above have row counterparts, for the same reason: a
+     span-3 clamped to 2 columns is two tracks wide and must be two rows
+     tall, not three. */
+  .blocks-gallery--2:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
+    > :is(.blocks-span-3, .blocks-span-4) {
+    grid-row: span 2;
+  }
+
+  .blocks-gallery--3:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
+    > .blocks-span-4 {
+    grid-row: span 3;
+  }
+
   /* --- group caption ------------------------------------------------------ */
 
   /* A caption describes the group, so it sits under all of it rather than
