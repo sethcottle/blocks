@@ -82,7 +82,7 @@
        translation still has a word to work with. Set to `none` through the
        knob for readers or languages where all-caps costs more than it
        buys. */
-    text-transform: var(--blocks-meta-list-term-transform, uppercase);
+    text-transform: var(--blocks-meta-list-term-transform, var(--blocks-label-transform, none));
     /* --blocks-ink-dim on the content planes — AAA on all four now, where
        the old palette had it at AA on both raised planes:
        light #4d4d4d — ground #ffffff 8.45:1 AAA · raised #ffffff 8.45:1 AAA

@@ -136,7 +136,7 @@
     font-size: var(--blocks-fs-micro, 0.6875rem);
     letter-spacing: var(--blocks-tracking-micro, 0.075em);
     line-height: var(--blocks-lh-none, 1);
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
   }
 
   /* Ink on raised: light 19.80:1 · dark 17.18:1 — AAA. */

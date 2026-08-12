@@ -29,9 +29,12 @@ import Demo from "../layouts/Demo.astro";
     <h2 id="variants-heading">The three variants</h2>
     <p class="demo-note">
       A screen reader reads each label as ordinary text — “Note”, “Warning”, “Insight” —
-      immediately before the body, in document order. The uppercase presentation is CSS
-      <code>text-transform</code>, so the word announces as a word, not as initials. The icon
-      is silent on purpose: it is the same word, drawn.
+      immediately before the body, in document order. These labels used to be uppercased by
+      CSS, and this note used to claim that was cosmetic. It was not: Chrome computes
+      StaticText runs from <em>rendered</em> text, so the label reached the platform as
+      “NOTE”, and no attribute can rename a text run. The casing is now
+      <code>--blocks-label-transform</code>, defaulting to <code>none</code>. The icon is
+      silent on purpose: it is the same word, drawn.
     </p>
 
     <Callout type="note">

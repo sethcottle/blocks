@@ -117,47 +117,50 @@ a separate assertion channel, and every such check says so in its own text. A
 green run there proves the attribute is authored, not that the engine exposed
 it. The exposure half belongs to layer 2.
 
-### Open finding: `text-transform` reaches the accessible name
+### Closed: `text-transform` reached the accessible name
 
-**19 accessible names across 5 components are uppercased by CSS alone.**
-Chrome computes an accessible name from *rendered* text, and rendered text has
-been through `text-transform`. So:
+**Resolved 2026-08-12 — see DECISIONS 24.** Kept here because the shape of
+the finding is the argument for the whole programme.
 
-| Component | Source text | Exposed to the platform as |
+Chrome computes accessible names **and StaticText runs** from *rendered* text,
+which has already been through `text-transform`. Eleven components uppercased
+their micro labels, so:
+
+| Component | Source text | Reached the platform as |
 |---|---|---|
 | `table-of-contents` | `On this page` | `ON THIS PAGE` |
 | `footnote-preview` | `Footnotes` | `FOOTNOTES` |
 | `meta-list` (×10 terms) | `Reading time` | `READING TIME` |
-| `breadcrumbs` | `Index` | `INDEX` |
-| `playground` | `Html` | `HTML` |
+| `breadcrumbs` | `Instrument landing systems` | `INSTRUMENT LANDING SYSTEMS` |
+| `callout` | `Note` | `NOTE` |
+| `page-nav` | `Previous` | `PREVIOUS` |
+| `narration` | `Synthesized narration` | `SYNTHESIZED NARRATION` |
 
-Nothing in the markup is wrong. A purely visual declaration is reaching a
-layer it has no business in, and some screen readers treat a run of capitals as
-an initialism and spell it out. It is **not** a WCAG failure — no success
-criterion requires case fidelity in the accessible name — so this is a quality
-question, not a compliance one.
+Three things about this are worth keeping.
 
-Note that `table-of-contents-summary` computes `ON THIS PAGE` while carrying
-`text-transform: none` itself: the leak arrives through the accname algorithm
-from an uppercased descendant, so auditing the styled element alone would miss
-it.
+**The repo asserted the opposite, in four places.** `callout.css`,
+`docs/components/callout.md`, the callout demo page and the playground copy all
+said the transform was cosmetic and that "screen readers announce a word, not
+initials". A confident, plausible, repeated claim — and false. Nothing but
+reading the tree back would have caught it, which is the case for layer 1 in
+one sentence.
 
-Three ways out, none free:
+**The first measurement under-reported it.** `casing.ts` only inspects
+elements that *have* an accessible name, so it found 19 names in 5 components.
+The leak also hits StaticText runs, which is how callout's `NOTE` and
+before/after's `BEFORE` were being read — verified directly with a control
+page (`<p style="text-transform:uppercase">Note</p>` exposes StaticText
+`"NOTE"`). A tool's silence is not evidence; know what it looks at.
 
-1. **`font-variant-caps: all-small-caps`** — a font feature, not a transform,
-   so the name stays `On this page`. Changes the look: small caps, not full
-   caps.
-2. **An explicit `aria-label` in the real casing** — keeps the look exactly,
-   duplicates every string, and contradicts conventions §5 (meaning is
-   document text, not an attribute).
-3. **Accept and document it** — cheapest, and defensible given it is not a
-   failure.
+**One earlier row was simply wrong.** The playground was listed as
+`Html` → `HTML`. Its labels are authored `HTML`, `CSS`, `JavaScript` — correct
+initialisms, never a leak. It was flagged by an all-caps heuristic and I wrote
+it into this table without checking the source.
 
-Unresolved; needs a decision. Reproduce with:
-
-```bash
-node --experimental-strip-types packages/a11y/src/casing.ts /table-of-contents/ /meta-list/
-```
+The fix: casing goes through `--blocks-label-transform`, default `none`. Two
+guards hold it — `check-distribution` refuses a raw `text-transform`
+declaration in registry CSS, and the audit sweeps every demo page for a name
+that differs from its source by case alone.
 
 ---
 

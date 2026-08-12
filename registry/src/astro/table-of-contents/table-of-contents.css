@@ -141,7 +141,7 @@
     line-height: var(--blocks-lh-normal, 1.5);
     /* Uppercased in CSS, sentence case in the markup, so a screen reader reads
        "On this page" as words rather than spelling an all-caps string. */
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
   }
 
   /* ========================================================================

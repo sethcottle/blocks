@@ -178,14 +178,23 @@
        consumer's display serif stops reading as chrome — so the label asks
        for the kit's text role explicitly. */
     font-family: var(--blocks-font-text);
-    /* --blocks-fs-micro is documented in tokens.css as "uppercase tracked
-       labels only, never prose" — this is that use. The transform is
-       cosmetic: the document text underneath is "Note"/"Warning"/"Insight",
-       so screen readers announce a word, not initials. */
+    /* --blocks-fs-micro is documented in tokens.css as "tracked labels only,
+       never prose" — this is that use.
+
+       THIS COMMENT USED TO SAY THE TRANSFORM WAS COSMETIC, and that screen
+       readers announced "Note" rather than initials because the document text
+       underneath was a word. That was FALSE, and the accessibility-tree audit
+       is what caught it: Chrome computes StaticText runs from RENDERED text,
+       so this label reached the platform as "NOTE". There is no attribute
+       that could have fixed it — aria-label cannot rename a text run.
+
+       So the casing is a token now, defaulting to none. The tracking, the
+       weight and the drawn mark carry the label; see --blocks-label-transform
+       in tokens.css for the whole argument. */
     font-size: var(--blocks-fs-micro);
     font-weight: var(--blocks-weight-semibold);
     letter-spacing: var(--blocks-tracking-micro);
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
   }
 
   /* Slightly above the cap height of the label beside it, so the pair reads

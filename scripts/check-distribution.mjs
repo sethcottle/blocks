@@ -595,6 +595,36 @@ for (const [kind, names, dir] of [
 
 /* ------------------------------------------------------------------ output */
 
+/* ========================================================= 4. label casing
+   `text-transform` is not a purely visual declaration: Chrome computes both
+   accessible NAMES and StaticText runs from rendered text, so an uppercased
+   "Note" reaches the platform as "NOTE" and no attribute can rename a text
+   run (packages/a11y/src/casing.ts measures it; DECISIONS 24).
+
+   The kit shipped that leak in eleven components while four places in the
+   repo asserted it was cosmetic, which is exactly the kind of claim a guard
+   exists to stop from coming back. Casing goes through the token, so a
+   consumer who wants the old presentation sets one line and owns the
+   consequence knowingly. */
+
+for (const file of readdirSync(rel("registry/src/astro"))) {
+  const dir = rel("registry/src/astro", file);
+  for (const sheet of readdirSync(dir).filter((f) => f.endsWith(".css"))) {
+    const css = readFileSync(rel("registry/src/astro", file, sheet), "utf8");
+    for (const [index, line] of css.split("\n").entries()) {
+      /* Only DECLARATIONS — a comment discussing the transform is how the
+         reasoning is recorded and must stay writable. */
+      const match = /^\s*text-transform:\s*(uppercase|capitalize|lowercase)\s*;/.exec(line);
+      if (!match) continue;
+      fail(
+        `registry/src/astro/${file}/${sheet}:${String(index + 1)}`,
+        `text-transform: ${match[1]} is declared directly.`,
+        "Route it through var(--blocks-label-transform, none). A transform changes the text the accessibility tree computes from, so it is a semantic choice with a visual side effect, not the other way round.",
+      );
+    }
+  }
+}
+
 if (problems.length === 0) {
   console.log(
     `check-distribution: ${String(registry.items.length)} registry items, ${String(componentDocs.length)} component docs, ${String(packageDocs.length)} package docs — consistent.`,

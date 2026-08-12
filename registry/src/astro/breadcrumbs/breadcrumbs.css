@@ -85,7 +85,7 @@
     font-weight: var(--blocks-weight-medium);
     letter-spacing: var(--blocks-tracking-micro);
     line-height: var(--blocks-lh-normal);
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
   }
 
   .blocks-breadcrumbs__item {

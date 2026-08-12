@@ -331,7 +331,7 @@ verification plan, not as a claim.
   tooltip owes WCAG 1.4.13, is unreachable by touch, and prints as nothing.
   The word is document text in every configuration.
 - **Do not pass a placeholder for a missing fact** — `'—'`, `'N/A'`,
-  `'TBD'`. Empty values drop the pair on purpose; a column headed PLATFORMS
+  `'TBD'`. Empty values drop the pair on purpose; a column headed Platforms
   with an em dash under it is a fact the page does not have, formatted as
   though it did, and every reader pays the scan cost.
 - **Do not use the meta list for anything interactive.** Filters, toggles,

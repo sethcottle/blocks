@@ -15,11 +15,15 @@ import { launch } from "puppeteer-core";
 import { findChrome } from "./tree.ts";
 import { runChecks } from "./harness.ts";
 import { CHECKS, COVERS } from "./checks.ts";
+import { findCasingLeaks } from "./casing-check.ts";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 const BASE = process.env.BLOCKS_PLAYGROUND ?? "http://localhost:8123";
+
+/** Every page the casing sweep visits — the demo pages, deduped from CHECKS. */
+const PAGES = [...new Set(CHECKS.map((c) => c.page))].sort();
 
 const browser = await launch({ executablePath: findChrome(), headless: true });
 let failed = 0;
@@ -63,6 +67,28 @@ try {
       `${results.length - failed} hold, ${failed} do not.`,
   );
   console.log(`${components.length - uncovered.length}/${components.length} components have at least one checked claim.`);
+
+  /*
+    THE CASING SWEEP is a whole-repo assertion rather than a per-component
+    check, because the defect is not something a component does wrong — it is
+    a CSS declaration reaching a layer it has no business in, and it can
+    reappear anywhere a label is styled. Checking it here means it cannot come
+    back quietly; the guard in check-distribution stops the declaration, and
+    this stops the effect.
+  */
+  const leaks = await findCasingLeaks(browser, BASE, PAGES);
+  if (leaks.length === 0) {
+    console.log("  ok    (all pages)          no accessible name differs from its source text by case alone");
+  } else {
+    failed += leaks.length;
+    console.log(`\n  FAIL  ${leaks.length} accessible name(s) differ from their source text by case alone:`);
+    for (const l of leaks.slice(0, 12)) {
+      console.log(`        ${l.page} ${l.part}: ${JSON.stringify(l.source)} reaches the platform as ${JSON.stringify(l.exposed)} (text-transform: ${l.transform})`);
+    }
+    if (leaks.length > 12) console.log(`        …and ${leaks.length - 12} more`);
+    console.log("        Chrome computes names AND StaticText runs from RENDERED text.");
+    console.log("        Route the casing through var(--blocks-label-transform, none).");
+  }
 
   if (uncovered.length > 0) {
     failed += uncovered.length;

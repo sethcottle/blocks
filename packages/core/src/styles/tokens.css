@@ -74,7 +74,7 @@
        font-size setting and still survives a 200% zoom (WCAG 1.4.4).
        ====================================================================== */
 
-    --blocks-fs-micro: 0.6875rem; /* 11px. Uppercase tracked labels only, never prose. */
+    --blocks-fs-micro: 0.6875rem; /* 11px. Tracked labels only, never prose. */
     --blocks-fs-meta: 0.75rem; /* 12px. Years, counts, captions. */
     --blocks-fs-small: 0.8125rem; /* 13px. Taglines, secondary rows. */
     --blocks-fs-body: 0.9375rem; /* 15px. Catalog rows and UI default. */
@@ -89,6 +89,48 @@
     --blocks-lh-snug: 1.28; /* Titles, row names. */
     --blocks-lh-normal: 1.5; /* UI, taglines. */
     --blocks-lh-prose: 1.65; /* Body copy at --blocks-fs-prose. */
+
+    /* ======================================================================
+       LABEL CASING — and why the kit's micro labels are no longer uppercase.
+
+       `text-transform: uppercase` is not a purely visual declaration. Chrome
+       computes accessible names AND StaticText runs from RENDERED text, which
+       has already been through the transform, so a label whose source says
+       "Note" reaches the platform as "NOTE". Measured, not assumed:
+       packages/a11y/src/casing.ts reports every name that differs from its
+       source by case alone, and it found the leak in eleven components —
+       "On this page" as "ON THIS PAGE", a breadcrumb reading "Instrument
+       landing systems" as "INSTRUMENT LANDING SYSTEMS".
+
+       THE REPO USED TO CLAIM THE OPPOSITE. Four places said the transform was
+       cosmetic and "screen readers announce a word, not initials". That was
+       wrong, and the audit is what caught it.
+
+       Nothing here is a WCAG failure — no success criterion requires case
+       fidelity in an accessible name — so this is a quality decision, and it
+       went the way it did because BOTH sides point the same way:
+
+       - Some screen readers treat a short run of capitals as an initialism.
+         VoiceOver spelling "ROLE" as R-O-L-E is the concrete risk; longer
+         words are read as words.
+       - All-caps flattens word shape, the cue dyslexic and low-vision readers
+         rely on most — and here it was stacked on 11px type. Dropping it
+         helps sighted readers and AT at the same time, which is what makes it
+         a fix rather than a trade.
+
+       The two workarounds both fail. `aria-label` cannot rename a StaticText
+       run, so it could never have covered callout's "NOTE" or before/after's
+       "BEFORE". `font-variant-caps: all-small-caps` keeps the name intact but
+       renders SMALLER than the uppercase it replaces at 11px, with
+       synthesised glyphs in a system stack — worse type to fix a name.
+
+       What actually carried "this is a label" was never the capitals: it is
+       --blocks-tracking-micro, the weight, and the dim ink. Those all stay.
+
+       Set this to `uppercase` to have the old presentation back, at the cost
+       described above. It is one line, and it is the consumer's call.
+       ====================================================================== */
+    --blocks-label-transform: none;
 
     /* Optical tracking. Small type opens up, display type tightens. */
     --blocks-tracking-micro: 0.075em;

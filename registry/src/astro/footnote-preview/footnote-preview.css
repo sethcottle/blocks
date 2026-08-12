@@ -183,7 +183,7 @@
     font-weight: var(--blocks-weight-medium);
     letter-spacing: var(--blocks-tracking-micro);
     line-height: var(--blocks-lh-normal);
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
     color: var(--blocks-ink-dim, CanvasText);
   }
 
@@ -458,7 +458,7 @@
     font-size: var(--blocks-fs-micro);
     font-weight: var(--blocks-weight-medium);
     letter-spacing: var(--blocks-tracking-micro);
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
     font-variant-numeric: tabular-nums;
   }
 

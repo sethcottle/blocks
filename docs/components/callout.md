@@ -172,8 +172,12 @@ staying neutral ink.
 
 **Screen reader behaviour.** The label is read as ordinary text — "Note" /
 "Warning" / "Insight" (or the `label` override) — immediately before the body,
-in document order. The uppercase presentation is CSS `text-transform`, so the
-underlying text is a word, not initials, and is announced as a word. The icon
+in document order. The label is set in the source's own casing and is no longer
+uppercased by CSS: `text-transform` leaks into the accessibility tree — Chrome
+computes StaticText runs from rendered text, so an uppercased "Note" reached
+the platform as "NOTE", and no attribute can rename a text run. The casing is
+`--blocks-label-transform` (default `none`); set it to `uppercase` to take the
+old presentation back. The icon
 is silent: it is the same word, drawn, and labelling it would announce
 "warning Warning".
 

@@ -195,7 +195,7 @@
     color: var(--blocks-ink-2, CanvasText);
     font-size: var(--blocks-fs-micro, 0.6875rem);
     letter-spacing: var(--blocks-tracking-micro, 0.075em);
-    text-transform: uppercase;
+    text-transform: var(--blocks-label-transform, none);
   }
 
   blocks-before-after[data-blocks-ready] .blocks-before-after__badge {

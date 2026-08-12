@@ -1615,3 +1615,54 @@ carries no new-tab announcement — the claim was about the opt-in external.
 Added alongside: a `count` assertion, because the failure a "one row and only
 one row carries aria-current" claim exists to prevent is TWO, and no
 single-element assertion can see it.
+
+## 24. The kit's micro labels are no longer uppercase
+
+*2026-08-12 — resolves the open finding in #22; adds a guard.*
+
+`text-transform: uppercase` moves to `--blocks-label-transform`, default
+`none`, across the eleven components that used it. Two guards hold it:
+`check-distribution` refuses a raw `text-transform` declaration in registry
+CSS, and the audit sweeps every demo page for a name that differs from its
+source by case alone.
+
+**The declaration was never purely visual.** Chrome computes accessible names
+AND StaticText runs from RENDERED text, so a label whose source says "Note"
+reached the platform as "NOTE" and a breadcrumb reading "Instrument landing
+systems" reached it as "INSTRUMENT LANDING SYSTEMS".
+
+**The repo asserted the opposite, in four places** — callout.css,
+docs/components/callout.md, the callout demo page, and the doc's prose all
+said the transform was cosmetic and that "screen readers announce a word, not
+initials". Confident, plausible, repeated, and false. All four are corrected.
+Nothing except reading the tree back would have caught it.
+
+**Why this way and not the alternatives.** Nothing here is a WCAG failure, so
+it is a quality decision, and it went this way because both sides point the
+same direction: some screen readers treat a short run of capitals as an
+initialism (VoiceOver spelling "ROLE" as R-O-L-E is the concrete risk), and
+all-caps flattens word shape — the cue dyslexic and low-vision readers rely on
+most — stacked here on 11px type. Removing it helps sighted readers and AT at
+once, which is what makes it a fix rather than a trade.
+
+Both workarounds fail. `aria-label` cannot rename a StaticText run, so it could
+never have covered callout's "NOTE" or before/after's "BEFORE".
+`font-variant-caps: all-small-caps` keeps the name intact but renders SMALLER
+than the uppercase it replaces at 11px, with synthesised glyphs in a system
+stack — worse type to fix a name. What actually carried "this is a label" was
+never the capitals: it is --blocks-tracking-micro, the weight, and the dim ink,
+all of which stay.
+
+**Two corrections to how the finding was first reported.** The first
+measurement said 19 names in 5 components; that was `casing.ts` inspecting only
+elements that HAVE an accessible name, and the leak also hits StaticText runs
+(verified with a control page). And the playground was listed as `Html` →
+`HTML`, which was simply wrong — its labels are authored `HTML`, `CSS`,
+`JavaScript`, correct initialisms that an all-caps heuristic flagged and that
+went into the findings table without the source being checked. A tool's silence
+is not evidence, and neither is its noise.
+
+**A guard that never fires is not a guard.** The casing check was first
+inserted after check-distribution's success exit, so it was dead code and
+passed a deliberately broken file. Found by breaking a file on purpose and
+expecting a failure. Every guard added here should be proved that way.
