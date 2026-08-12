@@ -11,7 +11,7 @@
   The kit has no prose.css, so those rules are folded in here at their net
   values: what the source resolved to after its corrections is what this file
   states directly. Without the fold the component renders as a bare <details>
-  with a floating caret, which is the visually-incomplete failure this comment
+  with a floating mark, which is the visually-incomplete failure this comment
   exists to prevent from being reintroduced by a "simplifying" pass.
 
   WHY THERE IS NO `.prose` PREFIX. The source doubled its specificity against
@@ -27,13 +27,13 @@
   load-bearing tokens an inline fallback for partial adoption. "Load-bearing"
   here means the failure mode is a vanished box, a vanished mark, or a
   collapsed touch target — the border shorthands (a failed var() invalidates
-  the whole shorthand, border-style resets to `none`, and the box or the caret
+  the whole shorthand, border-style resets to `none`, and the box or the mark
   disappears) and the summary padding (resets to 0 and the 46.5px row drops
   under the 36px floor). Inherited properties (color, font-size, font-weight)
   fail soft — an invalid var() falls back to the inherited value, which is the
   consumer's own prose — so they carry no fallback.
 
-  THE ONE THING THIS FILE DRAWS is the caret, on the trailing edge, because
+  THE ONE THING THIS FILE DRAWS is the mark, on the trailing edge, because
   that is where a reader of any other accordion looks for it. That replaces
   the platform marker, which is only ever on the leading edge and cannot be
   moved: there is no `list-style-position` value, no `::marker` property, and
@@ -47,7 +47,7 @@
   the <summary> disappears the first time somebody trims a copied block down
   to the text, and by then `list-style: none` has already thrown the
   platform's marker away. That failure is real and this file does not reopen
-  it: the caret is a pseudo-element on a class, not markup, so there is
+  it: the mark is a pseudo-element on a class, not markup, so there is
   nothing in a document for anyone to trim. The suppression and the
   replacement are the same rule, so no edit can leave a summary with neither.
   See the SUPPRESSION note below for the classless case.
@@ -67,7 +67,7 @@
   .blocks-disclosure {
     /* --blocks-rule is non-informational furniture — light 1.26:1, dark
        1.26:1 against the ground plane, exempt from contrast because it
-       carries no meaning: the summary text and the caret do (conventions §5,
+       carries no meaning: the summary text and the mark do (conventions §5,
        WCAG 1.4.1 — never a line alone). The CanvasText fallback is
        deliberately harsh: under partial token adoption a hard border beats a
        box that silently is not there (border-style would reset to `none` if
@@ -115,8 +115,8 @@
     the summary, so a document can legally carry
     `<details class="blocks-disclosure"><summary>Text</summary>`. With a
     class-only selector that summary would keep the platform's marker on the
-    left while every other disclosure on the page had a caret on the right,
-    which is the inconsistency the drawn caret exists to remove. The child
+    left while every other disclosure on the page had a mark on the right,
+    which is the inconsistency the drawn mark exists to remove. The child
     combinator gets it, and cannot reach a nested <details> inside the body,
     whose summary's parent is that inner <details> rather than this one.
 
@@ -130,14 +130,14 @@
 
     `display: block` and NOT `display: flex`, and that is a correction rather
     than a preference. Flex was the obvious layout here,
-    `margin-inline-start: auto` on the caret and done, and it is wrong for
+    `margin-inline-start: auto` on the mark and done, and it is wrong for
     this component: the Astro path takes the summary as a string prop, but
     the hand-written path takes markup, and every inline element in a
     hand-written summary becomes its own flex item. `The full <code>nginx
     </code> block` would lay out as three atomic boxes on one nowrap line and
     overflow the row instead of wrapping. A block box keeps the summary in
     normal inline flow, where arbitrary inline markup wraps the way it reads,
-    and the caret goes out of flow instead.
+    and the mark goes out of flow instead.
   */
   .blocks-disclosure__summary::-webkit-details-marker,
   .blocks-disclosure > summary::-webkit-details-marker {
@@ -149,39 +149,36 @@
     display: block;
     list-style: none;
 
-    /* The caret is positioned against this box. */
+    /* The mark is positioned against this box. */
     position: relative;
 
     /*
-      The painted height of the mark, which is the number worth naming
-      because it is the one you can see. 0.75rem keeps one caret size across
-      the kit's components rather than one per file.
+      The painted size of the mark, which is the number worth naming because
+      it is the one you can see. 0.75rem keeps one mark size across the kit's
+      components rather than one per file.
 
-      --blocks-disclosure-caret is the component's public size knob
+      --blocks-disclosure-mark is the component's public size knob
       (documented in docs/components/disclosure.md), and it is deliberately
       NOT declared here — only read, with its default as the var() fallback.
       A default declared on this element would shadow any value a themer sets
       on the root or an ancestor: a declared value beats an inherited one,
       whatever the layers say, so the knob would look themeable and not be.
-      -caret-size resolves the knob exactly once so the 0.75rem exists in one
-      place; -caret-box derives the geometry from it.
+      -mark-size resolves the knob exactly once so the 0.75rem exists in one
+      place.
 
-      The BOX is smaller than the mark. A chevron built from two borders of a
-      square and turned 45deg paints its diagonal, so a box of side s paints
-      s * sqrt(2) tall and s / sqrt(2) wide. Naming the visible height and
-      dividing is what keeps this honest: change the size and the mark
-      changes by exactly that.
+      A plus is drawn on the axes rather than turned, so the box IS the mark:
+      side s paints s wide and s tall, with no diagonal to divide out. That is
+      one of the things the plus buys over the chevron it replaced — the
+      geometry stops needing a correction factor to stay honest.
     */
-    --blocks-disclosure-caret-size: var(--blocks-disclosure-caret, 0.75rem);
-    --blocks-disclosure-caret-box: calc(var(--blocks-disclosure-caret-size) / 1.4142);
+    --blocks-disclosure-mark-size: var(--blocks-disclosure-mark, 0.75rem);
 
     padding: var(--blocks-space-3, 0.75rem) var(--blocks-space-4, 1rem);
     /* The text stops before the mark rather than running under it: the
-       gutter the mark sits in, a gap, and the mark's own painted width (half
-       its height, per the ratio above). */
+       gutter the mark sits in, a gap, and the mark's own painted width. */
     padding-inline-end: calc(
       var(--blocks-space-4, 1rem) + var(--blocks-space-3, 0.75rem) +
-        var(--blocks-disclosure-caret-size) / 2
+        var(--blocks-disclosure-mark-size)
     );
     /*
       So the hover fill follows the box's corners rather than squaring them
@@ -239,7 +236,7 @@
 
      In forced-colors mode the user agent replaces authored colours with the
      user's own palette. `background-color` is one of the properties it
-     replaces, so a caret whose substance is a background behind a mask or
+     replaces, so a mark whose substance is a background behind a mask or
      inside a clip-path is repainted in the canvas colour and vanishes: the
      shape survives and the affordance does not. `border-color` is replaced
      too, but replaced with the TEXT colour, and border WIDTH is not a colour
@@ -257,143 +254,167 @@
 
      A pseudo-element cannot carry data-blocks-part; themers reach it through
      [data-blocks-part="disclosure-summary"]::after or resize it with the
-     --blocks-disclosure-caret knob above.
+     --blocks-disclosure-mark knob above.
      ======================================================================== */
 
+  /*
+    TWO BARS, NOT ONE MARK. The horizontal arm is ::after and the vertical
+    arm is ::before, and only the vertical one moves: closed they cross as a
+    plus, open the vertical turns a quarter and lies down on the horizontal,
+    leaving a minus. Plus-to-minus rather than a chevron because a chevron
+    pointing along the inline axis is the shape the platform uses for
+    NAVIGATION — it reads as "this takes you somewhere" — and a disclosure
+    takes you nowhere; it grows in place. Plus and minus say add and remove,
+    which is what opening and closing a block does to the page.
+
+    Both arms are borders for the forced-colours reason above: a bar drawn
+    with `background-color` is repainted in the canvas colour and vanishes,
+    while `border-color` is repainted with the TEXT colour and border WIDTH
+    is not a colour at all. A plus of two borders survives High Contrast by
+    the same mechanism that would erase a plus of two filled boxes.
+
+    Out of flow, so the summary stays a normal block of inline content and a
+    hand-written summary carrying a <code> or an <em> wraps like the sentence
+    it is. They are pseudo-elements of the <summary>, so a pointer landing on
+    either hits the summary and toggles: no pointer-events rule to write, and
+    the mark is not a second control.
+
+    Pseudo-elements cannot carry data-blocks-part; themers reach them through
+    [data-blocks-part="disclosure-summary"]::before / ::after, or resize them
+    with the --blocks-disclosure-mark knob above.
+
+    NOTHING HERE IS MIRRORED FOR RIGHT TO LEFT, and that is the second thing
+    the plus buys. A chevron points, so it needed two `:dir(rtl)` rules and a
+    written-down caveat about builds that transpile `:dir()` into a fixed
+    list of language codes. A plus and a minus are symmetric about both axes:
+    they are the same mark in every writing direction, and `inset-inline-end`
+    has already put them on the correct edge.
+  */
+  .blocks-disclosure__summary::before,
   .blocks-disclosure__summary::after,
+  .blocks-disclosure > summary::before,
   .blocks-disclosure > summary::after {
     content: "";
     position: absolute;
 
     /*
-      The mark is turned about the centre of its box, so centring the box
-      centres the mark vertically, and the two arms reach equally above and
-      below.
+      EACH ARM IS A ZERO-THICKNESS BOX CARRYING ONE BORDER, placed on the
+      mark's centre line. A border draws on the edge of its box, so a box
+      with no thickness in the axis it crosses puts its line exactly where
+      the box is — no half-sizes to keep in step, and the two arms cross dead
+      centre by construction rather than by a number that happens to agree.
 
-      Horizontally it does not: the painted chevron sits in the right half of
-      its box and overhangs the right edge by (sqrt(2) - 1) / 2 of the box,
-      which is 0.146 of the named height. Adding that back is what puts the
-      mark's own right edge on --blocks-space-4, the same gutter the text
-      starts from on the left, rather than 1.8px inside it. Derived from the
-      rotation rather than nudged until it looked right, so it stays correct
-      if the 0.75rem changes.
+      MARK-CENTRE, named once, is where the vertical arm stands and where the
+      horizontal arm lies: half the mark in from the same --blocks-space-4
+      gutter the text starts from on the other side, and half the mark down
+      from the top of a mark box centred on the FIRST LINE. First line and
+      not the row: they are the same thing for the one-line summary this
+      nearly always is, and for a summary that wraps the mark stays beside
+      the start of its label instead of drifting into the middle of a
+      paragraph.
     */
-    inset-inline-end: calc(
-      var(--blocks-space-4, 1rem) + var(--blocks-disclosure-caret-size) * 0.146
+    --blocks-disclosure-mark-half: calc(var(--blocks-disclosure-mark-size) / 2);
+    /* The stroke is named because the centring arithmetic needs half of it.
+       base.css sets border-box, so a box with no thickness still renders its
+       border at full width, drawn INWARD from the edge the box was placed on
+       — so an arm placed exactly on the centre line paints half a stroke past
+       it. Backing each arm off by half a stroke is what makes the two lines
+       cross at one point instead of one pixel apart. */
+    --blocks-disclosure-mark-stroke: 2px;
+    /* The plain value is the fallback for an engine without `lh`, which
+       lands the mark at the top of the first line rather than nowhere. */
+    --blocks-disclosure-mark-top: var(--blocks-space-3, 0.75rem);
+    --blocks-disclosure-mark-top: calc(
+      var(--blocks-space-3, 0.75rem) + (1lh - var(--blocks-disclosure-mark-size)) / 2
     );
 
-    /* Centred on the FIRST LINE, not on the row. They are the same thing for
-       the one-line summary that this is nearly always, and for a summary
-       that wraps the mark stays beside the start of its label instead of
-       drifting down to the middle of a paragraph. The plain value is the
-       fallback for an engine without `lh`, which lands the mark at the top
-       of the first line rather than nowhere. */
-    inset-block-start: var(--blocks-space-3, 0.75rem);
-    inset-block-start: calc(
-      var(--blocks-space-3, 0.75rem) + (1lh - var(--blocks-disclosure-caret-box)) / 2
-    );
-
-    inline-size: var(--blocks-disclosure-caret-box);
-    block-size: var(--blocks-disclosure-caret-box);
     /* --blocks-ink-dim on the ground plane: light 8.45:1 · dark 10.65:1 —
        far past the 3:1 a non-text indicator owes (WCAG 1.4.11). CanvasText
        fallback because a failed border shorthand resets border-style to
        `none` and the affordance vanishes. */
-    border-block-start: 2px solid var(--blocks-ink-dim, CanvasText);
-    border-inline-end: 2px solid var(--blocks-ink-dim, CanvasText);
-
-    /*
-      Closed points along the inline axis, open points down: the two shapes
-      every accordion uses, and the reason the state is not carried by
-      colour.
-
-      `rotate` rather than `transform`: the angle is the only thing that
-      moves, the standalone property lets the transition name it without
-      dragging translate and scale along, and every caret in the kit must
-      turn with the same property so the same word means the same thing in
-      every file.
-
-      NOT composed with --blocks-motion-scale, and that is the explicitly
-      commented exemption conventions §3 requires: that token collapses to 0
-      under reduced motion, which is right for something that only moves to
-      be noticed and wrong here. The angle is not an animation of the state,
-      it IS the state, and a caret pinned at 45deg on an open block says
-      something false. Reduced motion has to take the TRAVEL and leave the
-      ANGLE, which composing the transition from --blocks-transition-quick
-      does on its own, since tokens.css reassigns that to `0s steps(1, end)`.
-      Measured in the source system: duration goes to 0s, the two angles do
-      not move.
-    */
-    rotate: 45deg;
     transition:
       rotate var(--blocks-transition-quick),
       border-color var(--blocks-transition-quick);
   }
 
-  .blocks-disclosure[open] > .blocks-disclosure__summary::after,
-  .blocks-disclosure[open] > summary::after {
-    rotate: 135deg;
+  /* The horizontal arm: the mark's full width, no height, its line drawn on
+     the block-start edge and dropped to the centre. It never moves — it is
+     the minus that is always there, and the plus is it plus one more. */
+  .blocks-disclosure__summary::after,
+  .blocks-disclosure > summary::after {
+    inset-inline-end: var(--blocks-space-4, 1rem);
+    inset-block-start: calc(
+      var(--blocks-disclosure-mark-top) + var(--blocks-disclosure-mark-half) -
+        var(--blocks-disclosure-mark-stroke) / 2
+    );
+    inline-size: var(--blocks-disclosure-mark-size);
+    block-size: 0;
+    border-block-start: var(--blocks-disclosure-mark-stroke) solid
+      var(--blocks-ink-dim, CanvasText);
   }
 
-  /*
-    Right to left. The borders are logical, so the corner they meet at moves
-    to the top LEFT on its own, and the rotations have to move with it or the
-    mark points down and up instead of left and down. Two rules rather than a
-    mirrored stylesheet, and `inset-inline-end` has already flipped by
-    itself.
+  /* The vertical arm: the mark's full height, no width, its line drawn on
+     the inline-start edge and pushed in to the same centre. */
+  .blocks-disclosure__summary::before,
+  .blocks-disclosure > summary::before {
+    inset-inline-end: calc(
+      var(--blocks-space-4, 1rem) + var(--blocks-disclosure-mark-half) -
+        var(--blocks-disclosure-mark-stroke) / 2
+    );
+    inset-block-start: var(--blocks-disclosure-mark-top);
+    inline-size: 0;
+    block-size: var(--blocks-disclosure-mark-size);
+    border-inline-start: var(--blocks-disclosure-mark-stroke) solid
+      var(--blocks-ink-dim, CanvasText);
 
-    WHAT SHIPS FROM THE KIT IS WHAT IS WRITTEN — the registry distributes
-    this source file — but the source site's build did not leave it that way,
-    and a consumer's might not either: Lightning CSS transpiles `:dir(rtl)`
-    away at build time into `:is(:lang(ae), :lang(ar), :lang(he), ...)`, a
-    fixed list of right-to-left language codes, verified there by parsing the
-    built stylesheet rather than reading the source. Under that transpile the
-    shipped test is the LANGUAGE, not the direction: an element carrying
-    `dir="rtl"` with no `lang` matches here and does not match in such a
-    build. That is an acceptable substitution rather than a silent bug,
-    because real right-to-left content carries `lang` regardless — it is what
-    a screen reader picks a voice from — and it is written down because the
-    two are not the same test and the difference is invisible in this file.
+    /*
+      The quarter turn IS the state, and it is NOT composed with
+      --blocks-motion-scale — the explicitly commented exemption conventions
+      §3 requires. That token collapses to 0 under reduced motion, which is
+      right for something that only moves to be noticed and wrong here: a
+      vertical bar left standing on an open block draws a plus and says
+      something false. Reduced motion has to take the TRAVEL and leave the
+      ANGLE, which composing the transition from --blocks-transition-quick
+      does on its own, since tokens.css reassigns that to `0s steps(1, end)`.
+      The two end states do not move; only the time between them goes.
 
-    The source measured these rules at 1,561 bytes raw and 115 gzipped in its
-    built stylesheet. That is the price of a caret that does not point the
-    wrong way, and it is small enough that a consumer site being
-    English-only today is not a reason to drop it.
-  */
-  .blocks-disclosure__summary:dir(rtl)::after,
-  .blocks-disclosure > summary:dir(rtl)::after {
-    rotate: -45deg;
+      `rotate` rather than `transform` so the transition can name the angle
+      without dragging translate and scale along, and so every mark in the
+      kit turns with the same property.
+    */
+    rotate: 0deg;
+    transform-origin: center;
   }
 
-  .blocks-disclosure[open] > .blocks-disclosure__summary:dir(rtl)::after,
-  .blocks-disclosure[open] > summary:dir(rtl)::after {
-    rotate: -135deg;
+  .blocks-disclosure[open] > .blocks-disclosure__summary::before,
+  .blocks-disclosure[open] > summary::before {
+    rotate: 90deg;
   }
 
   /*
     Hover is an affordance, not a state, so it says "this row can be
     operated" and says nothing about whether it is open. The open state is
-    carried by the caret's angle and by the content being there, neither of
+    carried by the mark's arms and by the content being there, neither of
     which is a colour (WCAG 1.4.1).
 
     --blocks-bg-row is the palette's designated hover plane. The summary's
     --blocks-ink sits on it at 14.50:1 dark and 18.16:1 light, AAA. The
-    hovered caret at --blocks-accent is 17.93:1 light and 15.72:1 dark on the
+    hovered mark at --blocks-accent is 17.93:1 light and 15.72:1 dark on the
     ground, and 16.44:1 light and 12.01:1 dark on the row plane it is actually
     over — far past the 3:1 a non-text indicator owes (WCAG 1.4.11).
 
     WHAT THE HOVER IS WORTH ON A NEUTRAL PALETTE, measured, because the
     re-theme moved this cue from hue to luminance and the honest answer is
-    that it moved the right way. The caret's lift is ink-dim → accent, which
+    that it moved the right way. The mark's lift is ink-dim → accent, which
     is 2.12:1 (light) / 1.48:1 (dark) between the two tones; the old violet
     accent gave 1.13:1 / 1.06:1 across the same pair — a hue change with
     almost no luminance in it, invisible to a reader who separates no hues.
-    So the caret says more now than it did, not less. The fill is the other
+    So the mark says more now than it did, not less. The fill is the other
     channel, and it is the quieter one: --blocks-bg-row against the ground is
     1.09:1 light / 1.31:1 dark, which is shadcn's own hover step. Neither owes
     a floor — hover is an affordance, not a state (the open state is the
-    caret's ANGLE and the content being there) — and between them each theme
-    has one channel doing visible work: the caret in light, the fill in dark.
+    mark's ANGLE and the content being there) — and between them each theme
+    has one channel doing visible work: the mark in light, the fill in dark.
   */
   .blocks-disclosure__summary:hover,
   .blocks-disclosure > summary:hover {
@@ -477,7 +498,7 @@
      Open, always, because a printed page cannot be clicked (conventions
      §1.4: print restores the served arrangement by specificity, never
      !important). A disclosure that prints closed has removed its content
-     from the paper and left a sentence with a caret beside it, and the
+     from the paper and left a sentence with a mark beside it, and the
      reader has no way to find out what was in there.
 
      ::details-content is the element the browser hides when a <details> is
@@ -509,7 +530,7 @@
      on screen.
 
      THE CARET TURNS WITH IT. Forcing the content visible while leaving the
-     mark at its closed angle would print a caret that contradicts the page
+     mark at its closed angle would print a mark that contradicts the page
      it is on, which is the paper version of a stale `aria-expanded`. The
      `open` attribute still cannot be set from CSS, so the angle is set
      directly, and it is set on every disclosure rather than only the closed
@@ -556,7 +577,7 @@
 
      What the rule buys is the hover branch. --blocks-accent is replaced
      too, and it is replaced with the same text colour the resting mark now
-     uses, so hover would stop being visible on the caret. Naming the two
+     uses, so hover would stop being visible on the mark. Naming the two
      system colours puts the distinction back in the palette the user
      actually has: `Highlight` is the system colour that means "this is the
      thing you are pointing at", which is what --blocks-accent was saying.

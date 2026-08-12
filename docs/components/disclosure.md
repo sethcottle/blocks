@@ -3,7 +3,7 @@ name: disclosure
 title: Disclosure
 description: A zero-JavaScript expandable section built on native <details>/<summary> — the browser supplies keyboard, role, and state, and find-in-page opens closed blocks.
 category: content
-a11y_summary: Native <details>/<summary> does everything (keyboard, aria-expanded, find-in-page reveal); the kit adds a forced-colors-proof drawn caret, a print restore, and a build guard that refuses a blank summary.
+a11y_summary: Native <details>/<summary> does everything (keyboard, aria-expanded, find-in-page reveal); the kit adds a forced-colors-proof drawn mark, a print restore, and a build guard that refuses a blank summary.
 ---
 
 ## Install
@@ -104,7 +104,7 @@ reveal of closed content.
 ```text
 details.blocks-disclosure            data-blocks-part="disclosure-root"
 ├── summary.blocks-disclosure__summary   data-blocks-part="disclosure-summary"
-│   └── ::after                          the caret (pseudo-element — no part
+│   └── ::after                          the mark (pseudo-element — no part
 │                                        attribute possible; target it via the
 │                                        summary part, size it via the token)
 └── div.blocks-disclosure__body          data-blocks-part="disclosure-body"
@@ -124,7 +124,7 @@ Component-local tokens (set them on `.blocks-disclosure` or any ancestor):
 
 | Token                       | Default   | Description                                                                                                                     |
 | --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `--blocks-disclosure-caret` | `0.75rem` | Painted height of the caret. The box it is drawn from is derived (`/ 1.4142`), so one number resizes the whole mark honestly.    |
+| `--blocks-disclosure-mark` | `0.75rem` | Painted size of the plus/minus mark. The mark is drawn on the axes, so the box *is* the mark — one number resizes it exactly. |
 | `--blocks-disclosure-flow`  | `1.35em`  | Vertical rhythm between the body's children. Block elements (`pre`, lists, tables, nested `details`) claim `--blocks-space-8`.  |
 
 Global tokens consumed: `--blocks-ink`, `--blocks-ink-dim`,
@@ -137,16 +137,16 @@ Styling by part — component CSS lives in `@layer blocks.components`, so any
 unlayered consumer rule wins without specificity games:
 
 ```css
-/* A quieter summary row and a larger caret */
+/* A quieter summary row and a larger mark */
 [data-blocks-part="disclosure-summary"] {
   font-weight: 400;
 }
 
 [data-blocks-part="disclosure-root"] {
-  --blocks-disclosure-caret: 1rem;
+  --blocks-disclosure-mark: 1rem;
 }
 
-/* The caret itself (pseudo-element of the summary) */
+/* The mark itself (pseudo-element of the summary) */
 [data-blocks-part="disclosure-summary"]::after {
   border-width: 3px;
 }
@@ -175,21 +175,21 @@ full-width summary row (46.5px tall at a 16px root — arithmetic in
 `disclosure.css`, clearing the 44px WCAG 2.5.5 ideal). The component never
 suppresses or restyles it.
 
-**State, two channels.** Open is carried by the caret's angle and by the
+**State, two channels.** Open is carried by the mark's angle and by the
 content being present — shape and text, never colour (WCAG 1.4.1). Hover is
 an affordance only and says nothing about state. Under
-`prefers-reduced-motion` the caret's travel is removed by the central token
+`prefers-reduced-motion` the mark's travel is removed by the central token
 collapse but its angle still lands in both positions: reduced motion removes
 travel, never state (conventions §3, exemption commented in the CSS).
 
-**Forced colors.** The caret is drawn from two borders precisely because
+**Forced colors.** The mark is drawn from two borders precisely because
 Windows High Contrast repaints `border-color` with the text colour and
 leaves border width alone — a masked or clip-pathed mark is erased, this one
 is repainted. The stylesheet's `forced-colors` block additionally moves the
 hover cue to `Highlight` so it survives the palette swap.
 
 **Print.** Every disclosure prints open (`::details-content` unhidden), and
-the caret prints at its open angle so the paper does not contradict itself.
+the mark prints at its open angle so the paper does not contradict itself.
 Engines too old for `::details-content` print the summary alone.
 
 **What the build guards enforce.** A blank or whitespace-only `summary`
@@ -229,17 +229,17 @@ through as JSX, where the blank-summary refusal never runs.
   being on the page. It also takes on manual `aria-expanded` bookkeeping the
   native element does for free — and a stale `aria-expanded` is worse than
   none.
-- **Do not paste an SVG caret into the summary.** Hand-written markdown gets
+- **Do not paste an SVG mark into the summary.** Hand-written markdown gets
   copied and trimmed; the SVG is the first thing cut, and since
   `list-style: none` has already removed the native marker, the result is a
-  bold sentence with no affordance at all. The kit's caret is a
+  bold sentence with no affordance at all. The kit's mark is a
   pseudo-element on the class precisely so there is nothing in content to
   trim.
 - **Do not animate the reveal with `max-height`.** The number is a guess,
   and guessing low crops content silently. The honest stack
   (`::details-content` + `interpolate-size` + `transition-behavior`) is
   unevenly supported, so it animates in some engines and jumps in others.
-  The jump cut is the correct answer; only the caret turns.
+  The jump cut is the correct answer; only the mark turns.
 - **Do not drop the body wrapper.** `<div class="blocks-disclosure__body">`
   carries the content padding, because the summary needs its own so the
   pointer row and focus ring span the whole box. Without the wrapper the
@@ -253,6 +253,6 @@ through as JSX, where the blank-summary refusal never runs.
   long version, the full config, the aside. If skipping it breaks the
   argument, it is not optional content — put it in the document, or use
   `open` and accept that folding is only being offered, not presumed.
-- **Do not carry the open state in colour.** The caret's angle and the
+- **Do not carry the open state in colour.** The mark's angle and the
   content's presence are the state's two channels (WCAG 1.4.1). A theme that
-  restyles the caret must keep the two angles distinguishable.
+  restyles the mark must keep the two angles distinguishable.

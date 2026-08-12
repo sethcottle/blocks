@@ -22,13 +22,13 @@ import Demo from "../layouts/Demo.astro";
 
 <Demo
   title="Disclosure"
-  lede="A zero-JavaScript expandable section built on native <details>/<summary>. The browser supplies the keyboard, the role, the state, and find-in-page reveal — the kit adds a drawn caret, a print restore, and a guard that refuses a blank summary."
+  lede="A zero-JavaScript expandable section built on native <details>/<summary>. The browser supplies the keyboard, the role, the state, and find-in-page reveal — the kit adds a drawn plus/minus mark, a print restore, and a guard that refuses a blank summary."
 >
   <section class="demo-section" aria-labelledby="default-heading">
     <h2 id="default-heading">Closed on arrival</h2>
     <p class="demo-note">
       The default state. <kbd>Tab</kbd> to the summary, toggle with <kbd>Enter</kbd> or
-      <kbd>Space</kbd> — all browser-supplied. The caret angle and the content's presence carry
+      <kbd>Space</kbd> — all browser-supplied. The mark's shape and the content's presence carry
       the open state; colour never does.
     </p>
 
@@ -49,9 +49,9 @@ import Demo from "../layouts/Demo.astro";
 &rbrace;</code></pre>
       <p>Things worth noticing while it is open:</p>
       <ul>
-        <li>the caret sits on the trailing edge, drawn from two borders, not pasted SVG</li>
+        <li>the mark sits on the trailing edge, drawn from two borders, not pasted SVG</li>
         <li>the body wrapper carries the content padding; the summary carries its own</li>
-        <li>printing this page prints the disclosure open, caret at its open angle</li>
+        <li>printing this page prints the disclosure open, mark in its open shape</li>
       </ul>
     </Disclosure>
   </section>
@@ -82,7 +82,7 @@ import Demo from "../layouts/Demo.astro";
       separate tab stop with its own state; opening the outer one never opens the inner one.
     </p>
 
-    <Disclosure summary="Why the caret is drawn rather than the platform's marker">
+    <Disclosure summary="Why the mark is drawn rather than the platform's marker">
       <p>
         The platform marker is locked to the leading edge — no property moves it to the other
         end. Answering “put it on the right, like an accordion” therefore means drawing one,
@@ -94,8 +94,8 @@ import Demo from "../layouts/Demo.astro";
           The case for the native marker was never looks — it was that pasted SVG inside a
           hand-written <code>&lt;summary&gt;</code> eventually gets trimmed off a copied block,
           leaving a bold sentence with no affordance. That predicted pasted markup correctly.
-          It is not an argument against a caret, only against a caret made of markup, which is
-          why the kit's caret is a pseudo-element hung off the class.
+          It is not an argument against a mark, only against a mark made of markup, which is
+          why the kit's mark is a pseudo-element hung off the class.
         </p>
       </Disclosure>
     </Disclosure>

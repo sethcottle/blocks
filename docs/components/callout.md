@@ -114,6 +114,8 @@ Component-local tokens (the per-instance API):
 | Token                   | Default (set per variant)                                                                             | Description                                                                                                          |
 | ----------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `--blocks-callout-edge` | note → `--blocks-rule-strong` · warning → `--blocks-ink-2` · insight → `--blocks-accent`               | Colour of the 2px inline-start border — the third and weakest variant channel. The weight, not the hue, is the signal. |
+| `--blocks-callout-padding-block` | `--blocks-space-3` (0.75rem) | Space above the label and below the last line. Matches shadcn's alert; an aside is a short interruption, and a taller band makes it read as a plate. |
+| `--blocks-callout-padding-inline` | `--blocks-space-5` (1.25rem) | Space either side. Deliberately larger than the block axis: the leading edge is 2px of it, and text set hard against a loud edge is harder to read than text against a hairline. |
 
 Every element carries a `data-blocks-part` hook (`callout`, `callout-label`,
 `callout-mark`, `callout-body`). Example — quiet every callout inside a

@@ -45,7 +45,7 @@
   all. That is a correct prediction about pasted markup and it is why this
   component still has no SVG in it.
 
-  What it is not is an argument against a caret, only against a caret made of
+  What it is not is an argument against a mark, only against a mark made of
   MARKUP. disclosure.css draws this one as a pseudo-element hung off the
   class, from two borders of a rotated box, so: the hand-written form is
   still the same three lines, there is still nothing inside the <summary> for
@@ -75,11 +75,11 @@
   has to guess a number, and guessing low crops the content. A jump cut is
   the correct answer here.
 
-  The caret turning is not an exception to that. It is a 120ms rotation on a
+  The mark's arm turning is not an exception to that. It is a 120ms rotation on a
   12px mark, not a reveal, and the content underneath it still jump cuts.
   Every transition in disclosure.css composes from the --blocks-* motion
   tokens, so all of them are already zero under prefers-reduced-motion
-  without a query of their own (conventions §3). The caret's ANGLE is not: it
+  without a query of their own (conventions §3). The mark's ARMS are not: they
   is the open state, so it is not composed with --blocks-motion-scale and it
   still lands in both positions when motion is off.
 
@@ -135,7 +135,7 @@ assertStructureText(
   That means the padding for the content cannot also live on the <details>,
   so it lives here.
 
-  data-blocks-part on every themeable element (conventions §5): the caret is
+  data-blocks-part on every themeable element (conventions §5): the mark is
   a pseudo-element of the summary and is reached through
   [data-blocks-part="disclosure-summary"]::after.
 */}
