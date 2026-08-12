@@ -24,9 +24,36 @@
   Everything lives in @layer blocks.components and consumes --blocks-* tokens
   only. Load-bearing colour tokens carry system-colour fallbacks so partial
   token adoption degrades to legible rather than to invisible (conventions
-  §2). Every ratio below was re-measured against the kit palette with the
-  WCAG 2.x relative-luminance formula during this port — not carried on
-  trust from the source, although the palettes agree.
+  §2). Every ratio below was recomputed against the shadcn-neutral default
+  palette with the WCAG 2.x relative-luminance formula, using
+  packages/specimens/src/colour.ts — the kit's own implementation, so a
+  number here and a swatch on the specimen page cannot disagree.
+
+  WHAT THE NEUTRAL PALETTE DID TO THIS PLAYER, since it is the component in
+  the kit that leaned hardest on the accent. The accent is now the deepest
+  ink the palette has rather than a hue, and that cuts two ways:
+
+    THE METER GOT BETTER. Its three tones used to separate mostly by hue —
+    playing (accent) against stopped (ink-faint) measured 1.59:1 light /
+    1.58:1 dark, which is barely a lightness difference at all. On the
+    neutral ramp the same pair is 3.62:1 / 2.05:1, and playing-against-
+    waiting went 1.13:1 / 1.06:1 → 2.12:1 / 1.48:1. Every state cue this
+    file carries on tone is stronger in greyscale than it was in violet.
+
+    THE MINI CONTROL'S CORE BROKE, and is fixed below rather than reported.
+    It signalled "sound is coming out" by moving the glyph from --blocks-ink
+    to --blocks-accent, which used to be 2.16:1 / 2.07:1 apart and is now
+    1.10:1 / 1.21:1 — the same pixel to any reader. The state is now carried
+    by FILL rather than by tone: the disc lights up (accent fill, accent-on
+    glyph) exactly as the card's play disc already does. See THE FLOATING
+    MINI CONTROL.
+
+  Two planes also collapsed in the light theme, because shadcn's light
+  --card and --background are both pure white: the card's raised plane no
+  longer tints away from the page (1.00:1), and the mini control's pills no
+  longer tint away from whatever they float over. Both were already drawn by
+  a border rather than by the tint — every one of those borders is measured
+  where it is declared — so nothing here depends on a plane that is gone.
 
   NO prefers-reduced-motion BLOCK, and in this component that sentence is
   doing real work — see THE METER below for how the source's two documented
@@ -54,11 +81,17 @@
      THE CARD — the one element both states share.
 
      Border tone is non-informational furniture (rule on raised: light
-     1.14:1 · dark 1.19:1) and owes no contrast: the card's meaning is its
-     text. While playing it firms to rule-strong (light 1.34:1 · dark
-     1.43:1) — a third, redundant statement of a state the meter's motion
+     1.26:1 · dark 1.14:1) and owes no contrast: the card's meaning is its
+     text. While playing it firms to rule-strong (light 1.48:1 · dark
+     1.34:1) — a third, redundant statement of a state the meter's motion
      and the button's glyph already carry on compliant channels (WCAG 1.4.1
      is satisfied twice over before this border says anything).
+
+     In the light theme this border is now the ONLY thing separating the
+     card from the page: shadcn's --card and --background are both pure
+     white, so the raised fill below is 1.00:1 against the ground. It was
+     always drawn — nothing changes here — but it is load bearing now
+     rather than belt-and-braces.
      ======================================================================== */
 
   .blocks-narration__card {
@@ -96,7 +129,7 @@
     row-gap: 1px;
   }
 
-  /* Ink-dim on the raised plane: light 6.53:1 · dark 6.95:1 (AAA at any
+  /* Ink-dim on the raised plane: light 8.45:1 · dark 9.65:1 (AAA at any
      size; this is 11px uppercase, the kit's micro tier). */
   .blocks-narration__badge {
     color: var(--blocks-ink-dim, CanvasText);
@@ -106,7 +139,7 @@
     text-transform: uppercase;
   }
 
-  /* Ink on raised: light 15.95:1 · dark 15.30:1 — AAA. */
+  /* Ink on raised: light 19.80:1 · dark 17.18:1 — AAA. */
   .blocks-narration__title {
     color: var(--blocks-ink, CanvasText);
     font-size: var(--blocks-fs-small, 0.8125rem);
@@ -125,8 +158,8 @@
     white-space: nowrap;
   }
 
-  /* The frontmatter duration. Ink-faint on raised: light 4.66:1 · dark
-     4.69:1 — AA at this 12px mono size, and display-only scaffolding: the
+  /* The frontmatter duration. Ink-faint on raised: light 4.95:1 · dark
+     6.94:1 — AA at this 12px mono size, and display-only scaffolding: the
      enhanced clock replaces it the moment real metadata arrives, so it is
      hidden under the ready gate and restored for print below. */
   .blocks-narration__duration {
@@ -198,7 +231,9 @@
     measured trade for a control that sits inside a card row next to a
     non-target meter, and the mini control's 52px twin covers the
     reached-blind case. The glyph is --blocks-accent-on on the accent fill:
-    light 8.08:1 · dark 8.19:1.
+    light 17.18:1 · dark 14.23:1. The disc itself against the card is
+    17.93:1 / 14.23:1, far over the 3:1 a control's boundary owes (WCAG
+    1.4.11), which is why it needs no border of its own.
 
     border-radius on the ELEMENT is what keeps the base.css focus ring
     circular: base draws the ring with `border-radius:
@@ -235,7 +270,11 @@
   }
 
   /* Disabled is exempt from contrast minimums (WCAG 1.4.3); measured anyway:
-     ink-faint on rule-strong is light 3.47:1 · dark 3.29:1. */
+     ink-faint on rule-strong is light 3.34:1 · dark 5.18:1. The disabled
+     disc is also unmistakable against the enabled one without reading the
+     glyph at all — a pale plate (rule-strong, 1.48:1 / 1.34:1 on the card)
+     where the enabled disc is the palette's deepest ink (17.93:1 / 14.23:1
+     on the same card). */
   .blocks-narration__play:disabled {
     background-color: var(--blocks-rule-strong, GrayText);
     color: var(--blocks-ink-faint, Canvas);
@@ -262,8 +301,10 @@
     halfway into a pair of bars.
 
     currentColor throughout, so the glyph takes its colour from whichever
-    button holds it: --blocks-accent-on on the card's accent disc,
-    --blocks-ink (then --blocks-accent while sounding) in the mini core.
+    button holds it: --blocks-accent-on on the card's accent disc, and in
+    the mini core --blocks-ink at rest, --blocks-accent-on once the core
+    lights up (see THE FLOATING MINI CONTROL for why that state is now a
+    fill rather than a tone).
   */
   .blocks-narration__transport {
     display: flex;
@@ -306,15 +347,35 @@
        motion  still is nothing happening, unison is a machine waiting,
                stagger is audio
 
-       stopped   jagged  ink-faint (4.66:1 / 4.69:1 on raised)   still
-       waiting   level   ink-dim   (6.53:1 / 6.95:1 on raised)   unison
-       playing   jagged  accent    (7.39:1 / 7.41:1 on raised)   stagger
+       stopped   jagged  ink-faint (4.95:1 / 6.94:1 on raised)   still
+       waiting   level   ink-dim   (8.45:1 / 9.65:1 on raised)   unison
+       playing   jagged  accent    (17.93:1 / 14.23:1 on raised) stagger
 
      Reading down any single column separates all three, which is the
      property that matters: reduced motion deletes the motion column
      outright and the two remaining columns still tell the three states
      apart. Colour never works alone either way (WCAG 1.4.1); every tone
      also clears the 3:1 non-text minimum of 1.4.11.
+
+     THE TONE COLUMN SURVIVED THE NEUTRAL PALETTE, and it is worth stating
+     with the arithmetic rather than assuming it, because this is where a
+     re-theme from a hue to a value would be expected to collapse a cue.
+     What matters is not each tone's contrast with the plane — that is a
+     legibility number — but the contrast of each tone WITH THE NEXT, which
+     is what a reader compares. Measured on both palettes:
+
+                              old (violet accent)   new (neutral accent)
+       playing vs stopped     1.59:1 / 1.58:1       3.62:1 / 2.05:1
+       playing vs waiting     1.13:1 / 1.06:1       2.12:1 / 1.48:1
+       waiting vs stopped     1.40:1 / 1.48:1       1.71:1 / 1.39:1
+
+     Five of those six pairs separate further than they did, and the one
+     that does not (waiting vs stopped in dark, 1.48 → 1.39) is the pair
+     that never depended on tone: waiting is the only LEVEL profile, which
+     is the shape column and is present at every motion setting. The old
+     playing/stopped pair was carrying its distinction almost entirely in
+     hue, which is precisely the channel a greyscale display, a monochrome
+     printout, or a reader with achromatopsia does not receive.
 
      HOW REDUCED MOTION REACHES A KEYFRAME LOOP HERE, because this is where
      the source carried both of its documented specificity landmines and
@@ -522,8 +583,8 @@
   }
 
   /* The clock is aria-hidden — its spoken-words twin sits beside it in the
-     DOM, visually hidden. Ink-dim on raised 6.53:1 / 6.95:1; the total and
-     separator step down to ink-faint (4.66:1 / 4.69:1), which is the AA
+     DOM, visually hidden. Ink-dim on raised 8.45:1 / 9.65:1; the total and
+     separator step down to ink-faint (4.95:1 / 6.94:1), which is the AA
      floor for this 12px tier. tabular-nums restated locally so the digits
      hold width even under partial adoption of base.css. */
   .blocks-narration__time {
@@ -553,7 +614,7 @@
     The dots use --blocks-ink-faint rather than --blocks-leader on purpose:
     a catalog leader is decorative and contrast-exempt, but this rail is
     part of an operable control, so it takes the quietest token that still
-    clears 3:1 (4.66:1 light / 4.69:1 dark on raised) and keeps only the
+    clears 3:1 (4.95:1 light / 6.94:1 dark on raised) and keeps only the
     leader's texture.
 
     The 24px block-size is the hit area around a 3px rail: WCAG 2.5.8 wants
@@ -588,7 +649,9 @@
     background-repeat: repeat-x;
   }
 
-  /* Accent on raised: light 7.39:1 · dark 7.41:1. Width arrives through the
+  /* Accent on raised: light 17.93:1 · dark 14.23:1. The played part is also
+     solid where the unplayed remainder is dotted, so the boundary is a
+     texture as well as a tone. Width arrives through the
      CSSOM custom property the behaviour maintains (CSP-safe: no inline
      style attribute is ever serialized by the parser). */
   .blocks-narration__scrub-fill {
@@ -615,12 +678,16 @@
 
   /*
     The thumb carries a --blocks-bg-raised ring so its adjacent colour is
-    the card, never the accent fill: ink directly on accent measures only
-    2.16:1 light / 2.07:1 dark — under the 3:1 non-text minimum of WCAG
-    1.4.11. Through the ring the pairs are 15.95:1 / 15.30:1 (thumb to
-    ring) and 7.39:1 / 7.41:1 (ring to fill). The webkit and moz rules
-    cannot be comma-joined: an unknown pseudo-element invalidates the whole
-    selector list in the other engine.
+    the card, never the accent fill — and on the neutral palette that ring
+    is the whole reason the thumb is visible at all. Ink directly on accent
+    used to measure 2.16:1 light / 2.07:1 dark, already under the 3:1
+    non-text minimum of WCAG 1.4.11; now that the accent IS the deepest ink
+    the palette has, the same pair is 1.10:1 / 1.21:1 — a thumb that would
+    simply disappear into the played rail. Through the ring the pairs are
+    19.80:1 / 17.18:1 (thumb to ring) and 17.93:1 / 14.23:1 (ring to fill),
+    both far over the bar. The webkit and moz rules cannot be comma-joined:
+    an unknown pseudo-element invalidates the whole selector list in the
+    other engine.
   */
   .blocks-narration__scrubber::-webkit-slider-thumb {
     appearance: none;
@@ -703,8 +770,9 @@
     exception (conventions §5): a 24px circle centred on a 26px-tall target
     extends (24−26)/2 < 0 beyond it — it is contained by the target's own
     box — so it cannot reach a neighbour at any spacing. Ink-dim text
-    6.53:1 / 6.95:1 on raised; the stepped snap easing is the catalog's
-    mark-not-ease house move, collapsed centrally under reduced motion.
+    8.45:1 / 9.65:1 on raised, lifting to ink at 19.80:1 / 17.18:1 on
+    hover; the stepped snap easing is the catalog's mark-not-ease house
+    move, collapsed centrally under reduced motion.
   */
   .blocks-narration__speed {
     min-inline-size: 44px;
@@ -756,7 +824,11 @@
   }
 
   /* Underlined because colour alone may not identify a link (WCAG 1.4.1);
-     ink-dim on raised 6.53:1 / 6.95:1. */
+     ink-dim on raised 8.45:1 / 9.65:1. The hover step moves the underline
+     from ink-faint to the accent — on the neutral palette that is a rise in
+     weight rather than a change of hue (4.95:1 → 17.93:1 light, 6.94:1 →
+     14.23:1 dark), which reads at least as clearly and needs no colour
+     vision at all. It is an affordance, never a state. */
   .blocks-narration__attribution a {
     color: var(--blocks-ink-dim, LinkText);
     text-decoration: underline;
@@ -770,7 +842,7 @@
 
   /* ========================================================================
      FAILURE — outside the card, about all of it. Ink-2 on the ground plane:
-     light 10.73:1 · dark 11.75:1 — AAA. Retry is styled as the link beside
+     light 14.55:1 · dark 14.30:1 — AAA. Retry is styled as the link beside
      it rather than as a filled control: the sentence is one offer with two
      routes, and a filled button next to a text link would claim one of them
      is the real answer. It stays a <button> because it acts on this page
@@ -828,7 +900,18 @@
     /* The UA popover sheet supplies inset: 0, margin: auto, a border,
        padding, and a canvas background. All of it has to go. */
     position: fixed;
-    inset: auto var(--blocks-space-6, 1.5rem) var(--blocks-space-6, 1.5rem) auto;
+    /*
+      THE ONE PHYSICAL INSET LEFT IN THE KIT, now logical, and the values are
+      untouched: `inset: auto <a> <b> auto` is top/right/bottom/left, so it
+      pinned the control to the physical bottom-RIGHT in every writing
+      direction. The pair below says the same thing about the BLOCK end and
+      the INLINE end — identical rendering in a left-to-right page, mirrored
+      to the bottom-left in a right-to-left one, which is where a floating
+      control belongs: the inline end is the side a reader's eye leaves from,
+      and the physical version sat over the start of every line in RTL.
+    */
+    inset-block: auto var(--blocks-space-6, 1.5rem);
+    inset-inline: auto var(--blocks-space-6, 1.5rem);
     z-index: var(--blocks-narration-mini-z, 60);
     margin: 0;
     padding: 0;
@@ -892,8 +975,9 @@
     centred on a 28px target is contained by the target's own box (radius
     12 < 14), so it cannot intersect a neighbour at any spacing; it also
     exceeds SC 2.5.8's 24px outright. Border ink-faint on the ground the
-    control floats over: 5.10:1 light / 5.19:1 dark — the visible boundary,
-    since the fill matches the card plane.
+    control floats over: 4.95:1 light / 7.66:1 dark — the visible boundary,
+    and on the light theme now the ONLY one, since --card and --background
+    are the same white and the fill no longer tints away from the page.
   */
   .blocks-narration__mini-close {
     align-self: flex-end;
@@ -920,8 +1004,8 @@
 
   /* Speed and skip-back pills share the card pill's anatomy but sit on the
      ground plane the control floats over, so the border steps up to
-     ink-faint (5.10:1 / 5.19:1 on ground) — a rule-tone border at 1.24:1 /
-     1.31:1 would dissolve against arbitrary page content. 44×26px: same
+     ink-faint (4.95:1 / 7.66:1 on ground) — a rule-tone border at 1.26:1 /
+     1.26:1 would dissolve against arbitrary page content. 44×26px: same
      computed-exception note as the card's speed pill. */
   .blocks-narration__mini-speed,
   .blocks-narration__mini-skip {
@@ -967,8 +1051,8 @@
 
   /*
     The ring track is the control's visible boundary against arbitrary page
-    content, so it takes ink-faint at 5.10:1 / 5.19:1 against the ground
-    rather than a rule token at 1.24:1 / 1.31:1. (The source once leaned on
+    content, so it takes ink-faint at 4.95:1 / 7.66:1 against the ground
+    rather than a rule token at 1.26:1 / 1.26:1. (The source once leaned on
     a drop shadow at 55% opacity, which took the boundary below 3:1 exactly
     when it was floating over something.)
   */
@@ -979,8 +1063,12 @@
   }
 
   /* pathLength=100 normalises the circumference, so the dashoffset is the
-     same percentage the scrub fill consumes. Accent on the raised core /
-     ground page: 7.39–8.19:1 across planes and themes. */
+     same percentage the scrub fill consumes. The arc's adjacent colours are
+     the page it floats over on both sides — the core is 1.25px inboard of
+     the stroke, not touching it — so the pair that matters is accent on
+     ground: 17.93:1 light · 15.72:1 dark. Against the track it replaces
+     (ink-faint) it is 3.62:1 / 2.05:1, so the played arc reads as a
+     different weight of line and not only as a different tone. */
   .blocks-narration__mini-ring-fill {
     fill: none;
     stroke: var(--blocks-accent, Highlight);
@@ -1000,7 +1088,15 @@
     border-radius: 50%;
     background-color: var(--blocks-bg-raised, Canvas);
     color: var(--blocks-ink, CanvasText);
-    transition: scale var(--blocks-transition-quick);
+    /* The two paint properties are here because the sounding state below
+       swaps both; the timing is a token, so reduced motion collapses the
+       swap to an instant change centrally rather than through a query in
+       this file (conventions §3). A 42px disc inverting hard on every
+       buffer stall is the thing this softens. */
+    transition:
+      background-color var(--blocks-transition-base),
+      color var(--blocks-transition-base),
+      scale var(--blocks-transition-quick);
   }
 
   .blocks-narration__mini-play:hover .blocks-narration__mini-core {
@@ -1014,16 +1110,44 @@
   /*
     Same rule as the meter: the accent is present for exactly as long as
     sound is. The mini has no meter, so its waiting state is the pair it is
-    left holding — pause bars (data-playing: "not paused") over an ink core
-    ("no audio") — and nothing else in this player can produce that pair.
-    The transport morph itself needs no waiting variant and must not get
-    one: its two states are what the BUTTON does, not what the stream is
+    left holding — pause bars (data-playing: "not paused") over an unlit
+    core ("no audio") — and nothing else in this player can produce that
+    pair. The transport morph itself needs no waiting variant and must not
+    get one: its two states are what the BUTTON does, not what the stream is
     doing, and a third shape would make the one control you can hit blind
-    stop saying what pressing it will do. Ink core 15.95:1 / 15.30:1;
-    accent core 7.39:1 / 7.41:1 — both on the raised core.
+    stop saying what pressing it will do.
+
+    THE STATE IS THE FILL, NOT THE GLYPH'S TONE, and that is a repair the
+    neutral palette forced. This rule used to move the glyph alone from
+    --blocks-ink to --blocks-accent. On the source palette those were a
+    near-black and a violet, 2.16:1 light / 2.07:1 dark apart; on shadcn's
+    they are both the palette's deepest ink, 1.10:1 / 1.21:1 apart — the
+    same pixel. A reader watching the one control they can reach mid-scroll
+    would have had no way to tell "sound is coming out" from "still
+    buffering", which is the only thing this pair exists to say.
+
+    So the disc lights up instead: the core takes the accent as a FILL and
+    the glyph takes --blocks-accent-on, exactly as the card's play disc is
+    drawn. That is a figure-ground inversion across a 42px area rather than
+    a hue, so it survives greyscale, monochrome print, and any degree of
+    colour vision deficiency, and it is a shape channel in the sense
+    conventions §5 asks for — the disc is filled or it is not. It also
+    costs no contrast anywhere: the pairs below are the ones the token
+    layer already publishes, and the consumer who gives shadcn a chromatic
+    --primary gets their brand colour lighting up here for free.
+
+      at rest    --blocks-ink on the raised core       19.80:1 / 17.18:1
+      sounding   --blocks-accent-on on the accent core 17.18:1 / 14.23:1
+      the two states against each other (the core's own fill)
+                 raised vs accent                      17.93:1 / 14.23:1
+
+    The progress ring is unaffected: its stroke sits 1.25px outboard of the
+    core with the page showing through the gap, so its adjacent colour is
+    the ground in both states, never the core.
   */
   blocks-narration[data-sounding] .blocks-narration__mini-core {
-    color: var(--blocks-accent, Highlight);
+    background-color: var(--blocks-accent, Highlight);
+    color: var(--blocks-accent-on, HighlightText);
   }
 
   /* ========================================================================
@@ -1052,8 +1176,11 @@
       flex-basis: 100%;
     }
 
+    /* Logical, for the reason given at the base rule; the narrow-screen
+       distance is the same number it always was. */
     .blocks-narration__mini {
-      inset: auto var(--blocks-space-4, 1rem) var(--blocks-space-4, 1rem) auto;
+      inset-block: auto var(--blocks-space-4, 1rem);
+      inset-inline: auto var(--blocks-space-4, 1rem);
     }
   }
 
@@ -1217,8 +1344,12 @@
     }
 
     /* The core's raised fill forces to Canvas anyway; the explicit border
-       keeps a boundary inside the ring, and the two core tones restate the
-       sounding pair in system colours. */
+       keeps a boundary inside the ring. The sounding state restates the
+       INVERSION rather than a tone swap, so WHCM gets the same two-channel
+       cue the default palette does — a filled disc against an outlined one
+       — instead of Highlight-versus-ButtonText doing it alone.
+       Highlight/HighlightText is the system's own guaranteed-legible pair,
+       and both are exempt from further forcing. */
     .blocks-narration__mini-core {
       border: var(--blocks-hairline, 1px) solid ButtonText;
       background-color: Canvas;
@@ -1226,7 +1357,8 @@
     }
 
     blocks-narration[data-sounding] .blocks-narration__mini-core {
-      color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
     }
   }
 }

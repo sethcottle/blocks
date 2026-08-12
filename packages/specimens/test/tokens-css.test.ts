@@ -10,7 +10,7 @@
   So the claims are not retyped here. They are PARSED OUT OF THE COMMENTS and
   each one is recomputed:
 
-      light #16161a — ground 17.43:1 · raised 15.95:1 · row 16.09:1   AAA
+      light #0a0a0a — ground 19.80:1 · raised 19.80:1 · row 18.16:1   AAA
 
   becomes three assertions — plus a fourth, that the hex the comment names for
   a theme is the hex the parser resolves that declaration to for that theme,
@@ -113,19 +113,85 @@ describe("the parser on the kit's own tokens.css", () => {
   });
 
   it("follows an alias to the pair it points at", () => {
-    /* --blocks-accent-on is var(--blocks-bg-ground), which is a light-dark(). */
+    /* --blocks-selection-fg is var(--blocks-ink), which is a light-dark().
+       This used to specimen --blocks-accent-on, which was an alias for
+       --blocks-bg-ground; DECISIONS 20 gave that token its own bridge to
+       --primary-foreground, so it is no longer an alias and cannot carry
+       this test. Any alias will do — what is under test is that a value
+       reaches a pair through a var(), not which token does it. */
     assert.equal(
-      source.require("light", "accent-on", "test").value,
-      source.require("light", "bg-ground", "test").value,
+      source.require("light", "selection-fg", "test").value,
+      source.require("light", "ink", "test").value,
     );
     assert.equal(
-      source.require("dark", "accent-on", "test").value,
-      source.require("dark", "bg-ground", "test").value,
+      source.require("dark", "selection-fg", "test").value,
+      source.require("dark", "ink", "test").value,
     );
     assert.notEqual(
-      source.require("light", "accent-on", "test").value,
-      source.require("dark", "accent-on", "test").value,
+      source.require("light", "selection-fg", "test").value,
+      source.require("dark", "selection-fg", "test").value,
     );
+  });
+
+  it("resolves a bridged token to its measured fallback when the consumer sets nothing", () => {
+    /* DECISIONS 20: every bridged colour is
+       `var(<their variable>, light-dark(<light>, <dark>))`. The ratios in
+       tokens.css describe the fallbacks, so a specimen that could not see
+       through the var() would be measuring nothing at all. */
+    for (const name of ["bg-ground", "bg-raised", "bg-row", "ink", "ink-faint", "accent", "rule"]) {
+      assert.match(
+        source.require("light", name, "the bridge").declared,
+        /^var\(--[a-z-]+, light-dark\(/,
+        `${name} is documented as bridged but is not declared as a var() with a light-dark() fallback`,
+      );
+      for (const theme of THEMES) {
+        assert.match(
+          source.require(theme, name, "the bridge").value,
+          /^#[0-9a-f]{6}$/i,
+          `${name} in ${theme} did not resolve through the bridge to a hex`,
+        );
+      }
+    }
+  });
+
+  it("keeps --blocks-focus off the shadcn bridge, which is the one deliberate deviation", () => {
+    /* shadcn's --ring is 2.58:1 on their own white background, below the 3:1
+       WCAG 1.4.11 asks of a focus indicator. tokens.css records the numbers;
+       this asserts the mechanism — no var() at all, so no consumer --ring can
+       reach it without the documented one-line opt-in (DECISIONS 20). */
+    assert.doesNotMatch(source.require("light", "focus", "the deviation").declared, /var\(/);
+    for (const theme of THEMES) {
+      const focus = source.require(theme, "focus", "the deviation").value;
+      const ground = source.require(theme, "bg-ground", "the deviation").value;
+      const row = source.require(theme, "bg-row", "the deviation").value;
+      assert.ok(
+        contrastHex(focus, ground) >= 3,
+        `${theme} focus ring is ${formatRatio(contrastHex(focus, ground))} on the ground plane`,
+      );
+      assert.ok(
+        contrastHex(focus, row) >= 3,
+        `${theme} focus ring is ${formatRatio(contrastHex(focus, row))} on the hover plane`,
+      );
+    }
+  });
+
+  it("keeps every meaningful ink at or above 4.5:1 on all three planes, both themes", () => {
+    /* The floor conventions §2 will not ship below, asserted rather than
+       described — the re-theme moved every plane and every ink at once. */
+    for (const theme of THEMES) {
+      for (const ink of ["ink", "ink-2", "ink-dim", "ink-faint"]) {
+        for (const plane of ["bg-ground", "bg-raised", "bg-row"]) {
+          const ratio = contrastHex(
+            source.require(theme, ink, "the floor").value,
+            source.require(theme, plane, "the floor").value,
+          );
+          assert.ok(
+            ratio >= 4.5,
+            `${theme} ${ink} on ${plane} is ${formatRatio(ratio)}, under the 4.5:1 floor`,
+          );
+        }
+      }
+    }
   });
 
   it("does not state the reduced-motion values as the durations", () => {
@@ -202,10 +268,10 @@ describe("the ratios tokens.css records", () => {
      comment states them. */
   it("agrees with the accent-on and selection pairs", () => {
     const pairs: [Theme, string, string, string][] = [
-      ["light", "accent-on", "accent", "8.08:1"],
-      ["dark", "accent-on", "accent", "8.19:1"],
-      ["light", "ink", "selection-bg", "14.39:1"],
-      ["dark", "ink", "selection-bg", "11.51:1"],
+      ["light", "accent-on", "accent", "17.18:1"],
+      ["dark", "accent-on", "accent", "14.23:1"],
+      ["light", "ink", "selection-bg", "15.72:1"],
+      ["dark", "ink", "selection-bg", "12.10:1"],
     ];
 
     for (const [theme, fg, bg, expected] of pairs) {
@@ -226,12 +292,13 @@ describe("the ratios tokens.css records", () => {
       formatRatio(contrastHex("#5A47D2", source.require("dark", "bg-ground", "t").value)),
       "3.08:1",
     );
-    /* "3.88:1 on the raised plane" — the DARK raised plane; the light one is
-       4.08:1. The comment does not name the theme, which is the one thing
-       about it worth a note rather than a correction. */
+    /* "3.89:1 on the raised plane" — the DARK raised plane, which the
+       re-theme moved from #17171a to #171717. The comment does not name the
+       theme, which is the one thing about it worth a note rather than a
+       correction. */
     assert.equal(
       formatRatio(contrastHex("#D83933", source.require("dark", "bg-raised", "t").value)),
-      "3.88:1",
+      "3.89:1",
     );
   });
 });
@@ -244,10 +311,10 @@ describe("the specimens the kit's own docs will render", () => {
       { kind: "colour", group: "ink", on: "bg-raised", use: "text" },
       context,
     );
-    assert.ok(html.includes("15.95:1"));
-    assert.ok(html.includes("15.30:1"));
-    assert.ok(html.includes("4.66:1"));
-    assert.ok(html.includes("4.69:1"));
+    assert.ok(html.includes("19.80:1"));
+    assert.ok(html.includes("17.18:1"));
+    assert.ok(html.includes("4.95:1"));
+    assert.ok(html.includes("6.94:1"));
     /* Every kit colour is a literal hex, so nothing is gamut-ambiguous and the
        note does not mention two answers. */
     assert.doesNotMatch(html, /two legal results/);
@@ -258,7 +325,7 @@ describe("the specimens the kit's own docs will render", () => {
       { kind: "colour", group: "rule", on: "bg-ground", use: "non-text" },
       context,
     );
-    assert.ok(html.includes("1.24:1"));
+    assert.ok(html.includes("1.26:1"));
     assert.ok(html.includes("below 3:1"));
     assert.ok(!html.includes("AAA"));
   });

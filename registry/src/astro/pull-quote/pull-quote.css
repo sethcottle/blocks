@@ -31,8 +31,13 @@
   Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
   blocks.components;` once, first; this file only fills its slot. Every ratio
   quoted below was measured with the WCAG 2.x relative-luminance formula
-  against the token hexes in @blocks-md/core tokens.css — carried forward
-  from the measurements recorded there, never estimated (conventions §2).
+  against the token hexes in @blocks-md/core tokens.css, using
+  packages/specimens/src/colour.ts — never estimated (conventions §2), and
+  re-measured in full when the palette moved to shadcn's neutrals. Two
+  consequences of that move are recorded where they occur: the edge rule is
+  now a near-black/near-white bar rather than a violet one, and in LIGHT the
+  raised plane equals the ground plane, so every light pair below carries one
+  number for both.
 */
 
 @layer blocks.components {
@@ -87,8 +92,21 @@
        to be understood: the <blockquote> underneath carries the meaning on
        its own, so this line is decoration and owes no contrast ratio.
        Measured anyway — --blocks-accent against the content planes:
-         light #6123c0 — ground #fbfbfa 8.08:1 · raised #f1f1ee 7.39:1
-         dark  #af97ff — ground #0a0a0b 8.19:1 · raised #17171a 7.41:1
+         light #171717 — ground #ffffff 17.93:1 · raised #ffffff 17.93:1
+         dark  #e5e5e5 — ground #0a0a0a 15.72:1 · raised #171717 14.23:1
+
+       THE RE-THEME MADE THIS BAR LOUDER, not quieter, and nothing about the
+       component depends on which it is. Under the violet default it measured
+       ~8:1; shadcn's --primary is the deepest ink the palette has, so the bar
+       is now all but indistinguishable from the quotation's own text —
+       measured between the two colours themselves, --blocks-accent against
+       --blocks-ink is 1.10:1 in light and 1.21:1 in dark. An edge in the same
+       value as the words rather than a coloured accent beside them. That
+       costs nothing here, because the bar is decoration and the
+       <blockquote> is what carries the quotation; it is exactly one
+       decorative mark no reader has to see, and a consumer's own --primary
+       puts a hue back in this one place for free.
+
        The currentColor fallback keeps a visible edge under partial token
        adoption. */
     border-inline-start: var(--blocks-pull-quote-edge-width, 2px) solid
@@ -105,8 +123,8 @@
     neither can the `ch` measure that depends on them.
 
     --blocks-ink on the content planes:
-      light #16161a — ground 17.43:1 · raised 15.95:1   AAA
-      dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA
+      light #0a0a0a — ground 19.80:1 · raised 19.80:1   AAA
+      dark  #fafafa — ground 18.97:1 · raised 17.18:1   AAA
   */
   .blocks-pull-quote__quote,
   blockquote.blocks-pull-quote {
@@ -142,8 +160,24 @@
     step up rather than the caption stepping down.
 
     --blocks-ink-faint on the content planes:
-      light #6b6b74 — ground 5.10:1 · raised 4.66:1   AA
-      dark  #82828a — ground 5.19:1 · raised 4.69:1   AA
+      light #707070 — ground 4.95:1 AA  · raised 4.95:1 AA
+      dark  #a1a1a1 — ground 7.66:1 AAA · raised 6.94:1 AA
+
+    THE GRADES ARE PER PLANE, NOT PER THEME, and this token is the one place
+    in the file where that distinction bites. Dark clears AAA on the ground
+    plane and comes back under it on a card — 6.94:1, six hundredths short of
+    7:1 — so the file claims AA for the pair and AAA only where it is
+    actually earned. AA is the floor this text is held to either way: 13px is
+    not large text, so 4.5:1 is the bar and both themes clear it on both
+    planes.
+
+    THE LIGHT SIDE IS THE TIGHTEST PAIR IN THIS FILE and it is worth knowing
+    which way it moved: this is the one ramp step that bridges a shadcn
+    variable whose own value misses the kit's floor, so tokens.css ships one
+    step darker than --muted-foreground (#707070 rather than their #737373)
+    and lands at 4.95:1 instead of 4.74:1. A consumer who defines
+    --muted-foreground gets their value and their own ratio — 4.35:1 on a
+    hovered row for shadcn's default, which is theirs to own.
   */
   .blocks-pull-quote__attribution {
     margin-block-start: var(--blocks-space-4, 1rem);
@@ -157,8 +191,8 @@
   /* The person, one step up from the rest of the caption — the only part of
      an attribution a reader is likely to be looking for.
      --blocks-ink-dim on the content planes:
-       light #55555d — ground 7.13:1 AAA · raised 6.53:1 AA
-       dark  #a1a1a6 — ground 7.69:1 AAA · raised 6.95:1 AA */
+       light #4d4d4d — ground 8.45:1 AAA · raised 8.45:1 AAA
+       dark  #bebebe — ground 10.65:1 AAA · raised 9.65:1 AAA */
   .blocks-pull-quote__who {
     color: var(--blocks-ink-dim, CanvasText);
   }
@@ -184,8 +218,16 @@
 
   /* Hover and keyboard focus both thicken the underline and lift the ink —
      a change of shape first, with colour riding along as the second channel.
-     --blocks-ink-2: light #3b3b42 — ground 10.73:1 · raised 9.82:1 AAA;
-     dark #c7c7cc — ground 11.75:1 · raised 10.62:1 AAA. */
+     --blocks-ink-2: light #292929 — ground 14.55:1 · raised 14.55:1 AAA;
+     dark #dbdbdb — ground 14.30:1 · raised 12.95:1 AAA.
+
+     THE SHAPE CHANNEL IS DOING MORE WORK THAN IT WAS, and it was already
+     first. Both states are neutrals now, so the state change is measured
+     between two greys: rest --blocks-ink-faint to hover --blocks-ink-2 is
+     2.94:1 in light and 1.87:1 in dark. That is a visible lift in light and
+     a slight one in dark — which is precisely why the thickness step below
+     is not decoration. from-font to 2px is the cue; the ink is the second
+     channel, in that order, and the re-theme did not change the order. */
   .blocks-pull-quote__link:hover,
   .blocks-pull-quote__link:focus-visible {
     color: var(--blocks-ink-2, LinkText);
@@ -206,9 +248,12 @@
        restore. One print-specific rule: a quotation whose attribution lands
        on the next sheet is an anonymous quotation for as long as it takes to
        turn the page, and the whole shape of this component is about the
-       words and the person arriving together. The inks only improve on
-       paper: light --blocks-ink-faint #6b6b74 on white is 5.28:1, up from
-       5.10:1 on the ground plane it left. */
+       words and the person arriving together. The inks are unchanged on
+       paper, which is new: light --blocks-ink-faint #707070 on white is
+       4.95:1, the same 4.95:1 it has on the ground plane, because shadcn's
+       light --background IS white. (Under the old off-white ground this was
+       a small improvement; now it is an identity, and the tightest pair in
+       the file gets no help from paper.) */
     .blocks-pull-quote {
       break-inside: avoid;
     }

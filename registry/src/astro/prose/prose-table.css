@@ -65,6 +65,17 @@
      anything. A border that appears only in high contrast would shift the
      table by 1px exactly for the readers least able to absorb a surprise
      reflow.
+
+     IT STAYS TRANSPARENT, AND prose-pre's DOES NOT, which is a difference
+     worth writing down because the two files otherwise read as a pair and
+     a later pass will be tempted to make them agree. prose-pre paints a
+     FILL, and on the kit's shadcn-derived defaults that fill collapsed
+     into the page in light mode (1.00:1), so its box lost its only
+     boundary and the reserved hairline had to be coloured to give it one
+     back. This box has never painted a fill: the table inside it carries
+     the consuming document's own cell rules and the caption above it is
+     its name, so there is no boundary here that the palette could have
+     taken away. Nothing collapsed, so nothing is restored.
      ======================================================================== */
 
   .blocks-prose-table__scroll {
@@ -111,8 +122,8 @@
      scan.
 
      --blocks-ink-2 on --blocks-bg-ground, measured (WCAG 2.x relative
-     luminance): light #3b3b42 on #fbfbfa — 10.73:1 · dark #c7c7cc on
-     #0a0a0b — 11.75:1. AAA in both themes. Deliberately the secondary ink
+     luminance): light #292929 on #ffffff — 14.55:1 · dark #dbdbdb on
+     #0a0a0a — 14.30:1. AAA in both themes. Deliberately the secondary ink
      and not the dim ink the figure caption uses: this text is a NAME, the
      first thing a reader needs in order to know whether the table is worth
      their time, not a footnote under something they have already seen.

@@ -110,8 +110,8 @@ from any prose system — no `.prose` selector anywhere.
 A colour outside sRGB has two true answers, and both ship in browsers today.
 CSS Color 4 §13 gamut-maps by reducing chroma at constant lightness; engines
 have shipped a plain per-channel clamp, which moves lightness and hue as well.
-`oklch(0.72 0.3 293)` clamps to `#B466FF` — 5.35:1 on the kit's dark raised
-plane — and maps to `#AB89FF` — 6.61:1. Same declaration, 1.3 contrast points
+`oklch(0.72 0.3 293)` clamps to `#B466FF` — 5.37:1 on the kit's dark raised
+plane — and maps to `#AB89FF` — 6.62:1. Same declaration, 1.3 contrast points
 apart, decided by the engine your reader happens to be using.
 
 So this package computes **both** and publishes the **lower**, flagged in the

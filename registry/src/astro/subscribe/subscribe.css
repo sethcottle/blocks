@@ -12,25 +12,53 @@
   blocks.components;` once, first; this file only fills its slot.
 
   CONTRAST. Every ratio quoted below is WCAG 2.x relative luminance computed
-  on the token hexes in @blocks-md/core tokens.css — measured, never
-  estimated (conventions §2) — and stated for BOTH themes. The card's own
-  plane is --blocks-bg-raised by default, so that is the plane the text
-  ratios are against; the ground plane is quoted alongside because a consumer
-  who sets --blocks-subscribe-bg to the ground plane must be able to see that
-  it still holds.
+  with packages/specimens/src/colour.ts on the token values in @blocks-md/core
+  tokens.css — measured, never estimated (conventions §2) — and stated for
+  BOTH themes. The card's own plane is --blocks-bg-raised by default, so that
+  is the plane the text ratios are against; the ground plane is quoted
+  alongside because a consumer who sets --blocks-subscribe-bg to the ground
+  plane must be able to see that it still holds.
 
-  THE ONE MEASUREMENT THAT DECIDED A TOKEN. The field's border is
+  WHAT A RATIO HERE DESCRIBES. The kit's colour tokens bridge the consumer's
+  shadcn variables with the kit's measured defaults as var() fallbacks
+  (DECISIONS 20). Every number below is that FALLBACK — the value the kit
+  ships and the only one it can measure. A page that defines --foreground,
+  --card, --primary and the rest paints its own palette through the same
+  declarations and owns the ratios that result.
+
+  THE ONE MEASUREMENT THAT DECIDED A TOKEN, and the neutral palette made it
+  load bearing rather than merely correct. The field's border is
   --blocks-ink-faint and NOT --blocks-rule-strong, which is what a "hairline
   around a box" would normally reach for. Measured: rule-strong against the
-  card plane is 1.34:1 light / 1.43:1 dark, and the field's own plane against
-  the card's is 1.09:1 / 1.11:1 — so with rule-strong the boundary of a text
-  input, which is visual information required to identify a user interface
-  component, would sit at well under the 3:1 of WCAG 1.4.11 with nothing else
-  drawing it. ink-faint is 4.66:1 / 4.69:1 against the card and 5.10:1 /
-  5.19:1 against the field's own plane. Both ends clear.
+  card plane is 1.48:1 light / 1.34:1 dark, and the field's own plane against
+  the card's is 1.00:1 light / 1.10:1 dark — so with rule-strong the boundary
+  of a text input, which is visual information required to identify a user
+  interface component, would sit at well under the 3:1 of WCAG 1.4.11 with
+  nothing else drawing it. ink-faint is 4.95:1 light / 6.94:1 dark against the
+  card and 4.95:1 / 7.66:1 against the field's own plane. Both ends clear.
 
-  FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1). Note the
-  consequence that shaped two rules below: the ring is drawn with a
+  THAT 1.00:1 IS THE RE-THEME'S ONE REAL LOSS HERE, and it is why the
+  paragraph above is no longer academic. shadcn's light theme separates a card
+  from the page with --border rather than with a tint, so --blocks-bg-raised
+  and --blocks-bg-ground are the same white: in light mode the field's recess
+  is GONE and its 1px ink-faint border is the entire boundary of the control.
+  It clears 1.4.11 by 1.95 points there, so the field is still identifiable —
+  and by 3.94 in the dark theme, where the recess survives as well. But a
+  consumer who sets --blocks-subscribe-field-rule owes their own measurement
+  against 3:1, and one who sets it to `transparent` has no field left to see.
+
+  FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1), and it is
+  measured on both planes a control in this card can sit on: --blocks-focus is
+  19.80:1 light · 17.18:1 dark on the card, and 19.80:1 · 18.97:1 on the
+  field's own plane. Both clear the 3:1 of WCAG 1.4.11 many times over. The
+  ring is drawn at a 2px offset, so on the submit button it lands on the CARD
+  rather than on the accent fill — which is now the difference between a ring
+  and no ring at all: --blocks-focus against --blocks-accent is 1.10:1 light /
+  1.21:1 dark, because the accent is the palette's deepest ink and the focus
+  ring is the same value. A ring drawn at zero offset on this button would be
+  invisible. Nothing here changes the offset, and nothing may.
+
+  Note the consequence that shaped two rules below: the ring is drawn with a
   box-shadow moat in `@layer blocks.base`, and this file's layer is declared
   AFTER it, so a box-shadow here does not lose to the ring — it replaces it,
   moat and all. The rule that follows from that is not "never box-shadow" but
@@ -55,10 +83,13 @@
     margin-block: var(--blocks-subscribe-margin-block, var(--blocks-space-8, 2rem));
     padding: var(--blocks-subscribe-padding, var(--blocks-space-6, 1.5rem));
     /* Non-informational furniture: the card's edge separates, it never
-       signifies, so it owes no text-contrast minimum (tokens.css). Measured
-       anyway against the page ground — light #d2d2cc 1.47:1 · dark #33333a
-       1.58:1 — and pinned to CanvasText under forced colours below, where it
-       becomes the only thing separating the card from the article. */
+       signifies, so it is a decorative hairline with NO contrast floor at all
+       (conventions §2). Measured anyway against the page ground — light
+       #d4d4d4 1.48:1 · dark #2f2f2f 1.48:1 — and pinned to CanvasText under
+       forced colours below, where it becomes the only thing separating the
+       card from the article. In light mode it is also the only thing doing
+       that on screen, since the card's plane and the page's are the same
+       white (1.00:1); the hairline has to be there, but it owes no ratio. */
     border: var(--blocks-hairline, 1px) solid
       var(--blocks-subscribe-rule, var(--blocks-rule-strong, CanvasText));
     border-radius: var(--blocks-subscribe-radius, var(--blocks-radius-3, 8px));
@@ -67,8 +98,8 @@
   }
 
   /* --blocks-ink on the content planes:
-     light #16161a — raised #f1f1ee 15.95:1 · ground #fbfbfa 17.43:1   AAA
-     dark  #ededef — raised #17171a 15.30:1 · ground #0a0a0b 16.93:1   AAA */
+     light #0a0a0a — raised #ffffff 19.80:1 · ground #ffffff 19.80:1   AAA
+     dark  #fafafa — raised #171717 17.18:1 · ground #0a0a0a 18.97:1   AAA */
   .blocks-subscribe__title {
     margin: 0;
     color: var(--blocks-ink, CanvasText);
@@ -80,8 +111,8 @@
   }
 
   /* --blocks-ink-2 on the content planes:
-     light #3b3b42 — raised 9.82:1 · ground 10.73:1   AAA
-     dark  #c7c7cc — raised 10.62:1 · ground 11.75:1   AAA */
+     light #292929 — raised 14.55:1 · ground 14.55:1   AAA
+     dark  #dbdbdb — raised 12.95:1 · ground 14.30:1   AAA */
   .blocks-subscribe__description {
     margin-block: var(--blocks-space-2, 0.5rem) 0;
     max-inline-size: var(--blocks-measure, 65ch);
@@ -98,8 +129,8 @@
     faint furniture would undo the guard visually.
 
     --blocks-ink-dim on the content planes:
-    light #55555d — raised 6.53:1 · ground 7.13:1   AAA
-    dark  #a1a1a6 — raised 6.95:1 · ground 7.69:1   AAA
+    light #4d4d4d — raised 8.45:1 · ground 8.45:1    AAA
+    dark  #bebebe — raised 9.65:1 · ground 10.65:1   AAA
   */
   .blocks-subscribe__meta {
     margin-block: var(--blocks-space-2, 0.5rem) 0;
@@ -151,7 +182,7 @@
       var(--blocks-subscribe-field-rule, var(--blocks-ink-faint, CanvasText));
     border-radius: var(--blocks-radius-2, 4px);
     background-color: var(--blocks-subscribe-field-bg, var(--blocks-bg-ground, Canvas));
-    /* --blocks-ink on the field's own plane: light 17.43:1 · dark 16.93:1. */
+    /* --blocks-ink on the field's own plane: light 19.80:1 · dark 18.97:1. */
     color: var(--blocks-ink, CanvasText);
     font-size: var(--blocks-fs-body, 0.9375rem);
     line-height: var(--blocks-lh-normal, 1.5);
@@ -175,13 +206,23 @@
     focus to it). A border width survives that; a shadow would be replaced
     by it.
 
-    --blocks-ink as the default error rule, because the kit's palette has one
-    chromatic value and it is not a danger colour — inventing a red here
-    would be inventing a token (conventions §2). Full ink is the strongest
-    non-chromatic mark available and it is measured: 15.95:1 / 15.30:1
-    against the card, 17.43:1 / 16.93:1 against the field. Consumers with a
-    danger colour set --blocks-subscribe-error-rule; the doc states the 3:1
-    floor it has to clear.
+    --blocks-ink as the default error rule, because the kit's default palette
+    is achromatic end to end (DECISIONS 20) — there is no danger colour in it
+    to reach for, and inventing a red here would be inventing a token
+    (conventions §2). Full ink is the strongest non-chromatic mark available
+    and it is measured: 19.80:1 light / 17.18:1 dark against the card,
+    19.80:1 / 18.97:1 against the field. Consumers with a danger colour set
+    --blocks-subscribe-error-rule; the doc states the 3:1 floor it has to
+    clear.
+
+    AND THIS IS WHY THE WIDTH CHANGE IS THE CHANNEL RATHER THAN A GARNISH.
+    Resting and invalid are --blocks-ink-faint and --blocks-ink, which are
+    4.00:1 light and only 2.48:1 dark apart FROM EACH OTHER — a 1px line
+    getting somewhat darker, which is a change a reader has to already be
+    looking for, and in the dark theme barely that. The step from 1px to 3px
+    is what actually announces the state, it is the one that survives forced
+    colours and greyscale, and it is the one a consumer's error-rule token
+    cannot switch off.
   */
   .blocks-subscribe__input[aria-invalid="true"] {
     border-color: var(--blocks-subscribe-error-rule, var(--blocks-ink, CanvasText));
@@ -192,7 +233,7 @@
     );
   }
 
-  /* --blocks-ink-dim: raised 6.53:1 light · 6.95:1 dark, AAA. */
+  /* --blocks-ink-dim: raised 8.45:1 light · 9.65:1 dark, AAA. */
   .blocks-subscribe__hint {
     margin: 0;
     color: var(--blocks-ink-dim, CanvasText);
@@ -205,7 +246,7 @@
     unhides it. Three channels, in the order they matter: the words, the
     glyph, then the ink. Full ink rather than a quiet tier — a message about
     something the reader has to fix is not secondary text.
-    --blocks-ink: raised 15.95:1 / 15.30:1.
+    --blocks-ink: raised 19.80:1 light / 17.18:1 dark.
   */
   .blocks-subscribe__error {
     display: flex;
@@ -276,7 +317,7 @@
     display: flex;
     align-items: center;
     min-block-size: var(--blocks-subscribe-control-size, 2.75rem);
-    /* --blocks-ink-2 on the card: light 9.82:1 · dark 10.62:1   AAA */
+    /* --blocks-ink-2 on the card: light 14.55:1 · dark 12.95:1   AAA */
     color: var(--blocks-ink-2, CanvasText);
     font-size: var(--blocks-fs-body, 0.9375rem);
     line-height: var(--blocks-lh-normal, 1.5);
@@ -288,8 +329,8 @@
   /* --blocks-ink-faint on the content planes. The smallest tier, held to the
      4.5:1 body-text bar rather than the large-text one because 12px is not
      large text:
-     light #6b6b74 — raised 4.66:1 · ground 5.10:1   AA
-     dark  #82828a — raised 4.69:1 · ground 5.19:1   AA */
+     light #707070 — raised 4.95:1 · ground 4.95:1   AA
+     dark  #a1a1a1 — raised 6.94:1 · ground 7.66:1   AA */
   .blocks-subscribe__fineprint {
     margin: 0;
     max-inline-size: var(--blocks-measure, 65ch);
@@ -325,11 +366,14 @@
     border: var(--blocks-hairline, 1px) solid transparent;
     border-radius: var(--blocks-radius-2, 4px);
     background-color: var(--blocks-subscribe-accent, var(--blocks-accent, ButtonFace));
-    /* --blocks-accent-on (the ground plane) on --blocks-accent:
-       light #fbfbfa on #6123c0 8.08:1 · dark #0a0a0b on #af97ff 8.19:1   AAA
-       The fill against the card plane is 7.39:1 / 7.41:1, far over the 3:1
-       a control's boundary owes (WCAG 1.4.11), so the button needs no
-       outline to be found. */
+    /* --blocks-accent-on on --blocks-accent — the pair shadcn designs to sit
+       together, and the only pair allowed on an accent fill:
+       light #fafafa on #171717 17.18:1 · dark #171717 on #e5e5e5 14.23:1  AAA
+       The fill against the card plane is 17.93:1 light / 14.23:1 dark, far
+       over the 3:1 a control's boundary owes (WCAG 1.4.11), so the button
+       needs no outline to be found — and with the accent now the palette's
+       deepest ink rather than a mid-lightness violet, it is the loudest
+       object on the card in either theme. */
     color: var(--blocks-subscribe-accent-ink, var(--blocks-accent-on, ButtonText));
     font-size: var(--blocks-fs-body, 0.9375rem);
     font-weight: var(--blocks-weight-medium, 500);
@@ -338,11 +382,20 @@
 
   /*
     Hover is an inset plate in the button's own text colour rather than a
-    second fill, and that is a measurement decision: the kit's palette has
-    exactly one chromatic value, so any "darker accent" would be a colour
-    nothing in tokens.css has measured. The ring is --blocks-accent-on on
-    --blocks-accent — the same 8.08:1 / 8.19:1 pair the label already
-    clears — so the affordance costs no contrast anywhere.
+    second fill, and that is a measurement decision: the kit's default palette
+    is achromatic end to end and holds no second accent step, so any "darker
+    accent" would be a colour nothing in tokens.css has measured. The plate is
+    --blocks-accent-on on --blocks-accent — the same 17.18:1 light / 14.23:1
+    dark pair the label already clears — so the affordance costs no contrast
+    anywhere, and being a 2px inset SHAPE rather than a hue it survives
+    greyscale and forced colours too.
+
+    One measured note on the moat below, since it looks like it does more than
+    it does: --blocks-bg-ground on the card plane is 1.00:1 light / 1.10:1
+    dark, so the moat is invisible here in both themes. It costs nothing and
+    it is still restated, because the ring it protects is 19.80:1 / 17.18:1
+    against the card on its own and the moat's absence is only ever felt on a
+    plane a consumer supplied.
 
     Not applied on :focus-visible — focus has its own indicator and does not
     need a second one — and the SECOND rule below is what keeps that from
@@ -466,9 +519,25 @@
     a themer can reach for too (conventions §5), and these were the only two
     that had a class and no hook.
 
-    --blocks-ink (success/error default) on the card: 15.95:1 / 15.30:1.
-    --blocks-accent as the success rail: 7.39:1 / 7.41:1 on the card, far
-    over the 3:1 a non-text indicator owes (WCAG 1.4.11).
+    --blocks-ink (success/error default) on the card: 19.80:1 light / 17.18:1
+    dark. --blocks-accent as the success rail: 17.93:1 / 14.23:1 on the card,
+    far over the 3:1 a non-text indicator owes (WCAG 1.4.11). The busy rail is
+    --blocks-rule-strong at 1.48:1 / 1.34:1 — a decorative hairline-weight
+    line with no floor to clear, deliberately quieter than the sentence it
+    sits beside, and not the channel that says "waiting".
+
+    THE THIRD CHANNEL IS NOW GONE, AND IT IS RECORDED RATHER THAN PATCHED.
+    The success rail was violet and the error rail near-black, so the two
+    states differed in HUE at a glance. With the neutral palette the success
+    rail (--blocks-accent) and the error rail (--blocks-ink) measure 1.10:1
+    light / 1.21:1 dark AGAINST EACH OTHER: the same pixel, to a reader. That
+    is a loss only if colour was ever allowed to carry this, and it was not —
+    the tick and the warning triangle are two different drawings, the runtime
+    writes a different sentence for each, and both are refused a state that
+    has neither. This is DECISIONS 20.4's callout-edge case exactly: the
+    weakest of three channels collapsed, the two load-bearing ones did not,
+    and the distinction comes back for free the moment a consumer sets
+    --primary. No colour is invented here to fake it back.
   */
   .blocks-subscribe[data-blocks-ready] .blocks-subscribe__status[data-blocks-state="busy"] {
     color: var(--blocks-ink-dim, CanvasText);

@@ -204,7 +204,7 @@ Component-local tokens (the per-instance API):
 | `--blocks-link-list-row-padding`         | `--blocks-space-3`             | Block padding inside each row.                                   |
 | `--blocks-link-list-row-size`            | `2.75rem`                      | Minimum row height — the 44px target floor. Lower it only with the arithmetic in front of you (see Accessibility). |
 | `--blocks-link-list-size`                | `--blocks-fs-small`            | Label type size.                                                 |
-| `--blocks-link-list-label-decoration`    | `none`                         | Set to `underline` when the list sits inside running prose, where structure alone no longer distinguishes a link. It applies to the **label span**, not to the row: the host is never underlined, and hover/focus then only recolours the one decoration the label already draws. |
+| `--blocks-link-list-label-decoration`    | `none`                         | Set to `underline` when the list sits inside running prose, where structure alone no longer distinguishes a link. It applies to the **label span**, not to the row: the host is never underlined, and hover/focus then thicken and recolour the one decoration the label already draws (the thickness step is what keeps that state visible — see Accessibility). |
 | `--blocks-link-list-underline-color`     | `--blocks-project-accent-safe` | Colour of the hover/focus underline. Falls through the kit's per-instance brand contract, so setting `--blocks-project-accent` on a `.blocks-accent-scope` ancestor tints it with the lightness pinned into a legible band. |
 
 Every element carries a `data-blocks-part` hook (`link-list`,
@@ -267,7 +267,22 @@ came from out from under the reader.
 that position is in the DOM, so a screen reader meets them first for the same
 reason a sighted reader does. The visual emphasis is two channels, ink *and*
 weight (WCAG 1.4.1), and the weight is the one that survives forced colours,
-where every ink in the component collapses into the system's link colour.
+where every ink in the component collapses into the system's link colour. On
+the kit's default neutral palette the ink step measures 2.34:1 in light and
+1.78:1 in dark between the two rows' colours — a visible tier in light, subtle
+in dark, which is why position and weight are the channels the row is built on
+rather than the ink.
+
+**Colour is never the only channel on hover or focus.** Both states add an
+underline under the label and set it 2px thick. In the default configuration
+the underline's *existence* is the cue (rest carries none). With
+`--blocks-link-list-label-decoration: underline` — the prose configuration —
+an underline is already there at rest, so the thickness is the cue: measured
+on the default palette, the rest and hover underline colours are 2.12:1 apart
+in light and 1.48:1 in dark, and on a `primary` row 1.10:1 and 1.21:1, which
+is the same colour twice. The thickness step is the channel that does not
+depend on the palette a consumer brings, and it is the only one left under
+forced colours, where both states repaint into one `LinkText`.
 
 **Keyboard.**
 
@@ -311,7 +326,9 @@ the label nor the host has to give up room for it.
 consumer's `--blocks-rule: transparent` cannot delete the separation between
 destinations), the inks collapse into the system's link colour, and the
 hover/focus underline is restated in `LinkText` so the affordance survives
-the accent being neutralised. No `forced-color-adjust: none` anywhere.
+the accent being neutralised. Its 2px thickness needs no restatement —
+`text-decoration-thickness` is a length, not a colour, so forcing leaves it
+alone. No `forced-color-adjust: none` anywhere.
 
 **What the build guards enforce.** `assertLinkList(links, options)` runs in
 the component's frontmatter and throws at build time — naming the offending

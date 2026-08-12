@@ -315,14 +315,75 @@ export function containsScript(source: PlaygroundSource): boolean {
   fetch one either. So the eight values a demo actually needs are copied from
   packages/core/src/styles/tokens.css, which stays the source of truth — if
   the palette changes there, it changes here, and neither copy is edited by
-  eye. Ratios (WCAG 2.x relative luminance, measured in tokens.css and
-  re-verified for this copy):
+  eye.
 
-    ink      light #16161a on ground #fbfbfa 17.43:1 · dark #ededef on #0a0a0b 16.93:1
-    ink-2    light #3b3b42 10.73:1              · dark #c7c7cc 11.75:1
-    ink-dim  light #55555d  7.13:1              · dark #a1a1a6  7.69:1
-    accent   light #6123c0  8.08:1              · dark #af97ff  8.19:1
-    accent-on = the ground hex against the accent hex (8.08:1 / 8.19:1)
+  WHAT IS COPIED IS THE KIT'S DEFAULTS — the `light-dark()` sitting in each
+  bridged token's var() FALLBACK (--blocks-bg-ground → --ground,
+  --blocks-bg-raised → --surface, and so on down the list). Those are the
+  values the kit declares, so they are the only ones it can state a ratio for
+  (conventions §2, DECISIONS 20.2: the bridge hands over the colour AND its
+  measurement). A consumer who has bound the shadcn variables paints their own
+  palette on the parent page and this frame does not follow it — see the
+  residue at the end of the next section.
+
+  WHY THE PARENT DOES NOT JUST HAND THE RESOLVED VALUES IN, which is the
+  obvious way to delete this exemption outright. It is mechanically possible:
+  getPropertyValue() on an unregistered custom property returns its token
+  stream, so it would answer the literal string "light-dark(#0a0a0a, #fafafa)"
+  rather than a colour, but a probe element carrying `color: var(--blocks-ink)`
+  reads back a resolved rgb() — and the parent already rebuilds this entire
+  document string on every render, so inlining eight resolved values is a few
+  lines. It is still the wrong answer, for two reasons that are not
+  preferences:
+
+  1. THE SERVED FRAME HAS NO PARENT TO ASK. buildPlaygroundDocument runs at
+     BUILD TIME in the Astro skin, for the `srcdoc` the page ships with —
+     there is no DOM, no computed style, and no consumer page in existence
+     yet. That srcdoc is the entire preview for a reader with JavaScript off
+     (conventions §1) and the first one every other reader sees. Literals are
+     required there whatever the runtime does, so the exemption survives
+     either way; runtime resolution would ADD a second palette path rather
+     than replace this one.
+
+  2. IT WOULD MAKE THE TWO PATHS DISAGREE, which is the one thing this section
+     exists to prevent (see its header). A reader would land on a frame
+     painted in the kit's neutrals and watch it repaint into the host's
+     palette on their first keystroke — an unexplained change inside the one
+     box whose entire subject is what their edit just did.
+
+  The residue is real and small: a consumer who has bridged their own shadcn
+  variables gets a preview in the kit's neutrals rather than in their brand.
+  A demo is the author's own document rather than a rendering of the host's
+  theme, and a frame painted in a palette the kit cannot see would carry the
+  ratios below while painting something else.
+
+  Ratios: WCAG 2.x relative luminance, computed with
+  packages/specimens/src/colour.ts against these exact hexes — the same
+  arithmetic tokens.css and the specimen pages use, so the three cannot
+  disagree. Text floor 4.5:1; focus and meaningful non-text 3:1.
+
+    ink       light #0a0a0a — ground #ffffff 19.80:1 · surface #ffffff 19.80:1   AAA
+              dark  #fafafa — ground #0a0a0a 18.97:1 · surface #171717 17.18:1   AAA
+    ink-2     light #292929 — 14.55:1 · 14.55:1   dark #dbdbdb — 14.30:1 · 12.95:1   AAA
+    ink-dim   light #4d4d4d —  8.45:1 ·  8.45:1   dark #bebebe — 10.65:1 ·  9.65:1   AAA
+    accent    light #171717 — 17.93:1 · 17.93:1   dark #e5e5e5 — 15.72:1 · 14.23:1   AAA
+              Also the frame's focus ring, whose floor is 3:1 (WCAG 1.4.11);
+              both themes clear it by more than four times on either plane.
+    accent-on light #fafafa on accent #171717 17.18:1 · dark #171717 on #e5e5e5 14.23:1   AAA
+              The only thing that may sit on an accent fill: the accent is now
+              the palette's deepest ink, so --ink on it is 1.10:1 / 1.21:1
+              (DECISIONS 20.4).
+    rule      light #e5e5e5 on ground 1.26:1 · dark #232323 on ground 1.26:1
+              DECORATIVE HAIRLINE — no contrast floor is owed and none is
+              claimed (conventions §2). A demo that carries meaning in a line
+              alone is the demo's own bug.
+    surface   light #ffffff on ground #ffffff 1.00:1 · dark #171717 on #0a0a0a 1.10:1
+              IN LIGHT, SURFACE EQUALS GROUND, and that is shadcn's structure
+              rather than a copying mistake: their light theme separates a card
+              from the page with --border, not with a tint (DECISIONS 20.1). A
+              demo that needs a visible card must draw its edge with --rule
+              instead of relying on the fill. Decorative either way; the number
+              is recorded so the equality is stated rather than discovered.
 
   Typefaces are the fallback stacks, not webfonts: fonts are same-origin
   files this document is not allowed to fetch. A demo renders in system-ui
@@ -333,32 +394,55 @@ export function containsScript(source: PlaygroundSource): boolean {
   stylesheets as page-level policy (conventions §4) — and this IS the page
   level of the frame's page, which the parent's token system cannot reach. A
   demo whose subject is animation can override it, deliberately, in its own
-  CSS. The theme mechanism (data-theme on the frame's root, written by
-  buildPlaygroundDocument) is internal to this generated document and
-  invisible to consumers; it does not re-introduce the selector-level theme
-  plumbing DECISIONS.md entry 3 bans from the kit's own layers.
+  CSS.
+
+  THE THEME MECHANISM, re-checked against these values rather than assumed,
+  because the parent pins a theme by writing data-theme onto this document's
+  root (buildPlaygroundDocument, below). Three blocks cover the three states
+  the option can carry (`"light" | "dark" | null`), and the asymmetry is
+  deliberate rather than a missing case:
+
+    · the unconditional :root carries DARK, so a pinned `data-theme="dark"`
+      is already correct and needs no block of its own;
+    · the light media query is gated on :root:not([data-theme]), so a pin of
+      EITHER value silences the reader's OS rather than fighting it;
+    · :root[data-theme='light'] restates the light half, because with the
+      media query gated out there is nothing else to displace the
+      unconditional dark — and it wins on specificity (0,2,0 over 0,1,0)
+      regardless of source order.
+
+  Measured in a browser on the built srcdoc, all six combinations: under a
+  dark OS and under a light one, unpinned follows the OS while pinned-light
+  and pinned-dark hold their value. The body computes to ink rgb(10, 10, 10)
+  on ground rgb(255, 255, 255) in light, and ink rgb(250, 250, 250) on ground
+  rgb(10, 10, 10) in dark — the two pairs the 19.80:1 and 18.97:1 above are
+  computed from, so those numbers describe pixels an engine actually paints.
+
+  The mechanism is internal to this generated document and invisible to
+  consumers; it does not re-introduce the selector-level theme plumbing
+  DECISIONS.md entry 3 bans from the kit's own layers.
 */
 const BASE = `
 *,*::before,*::after{box-sizing:border-box}
 :root{
 color-scheme:dark;
---ground:#0a0a0b;--surface:#17171a;
---ink:#ededef;--ink-2:#c7c7cc;--ink-dim:#a1a1a6;
---rule:#26262a;--accent:#af97ff;--accent-on:#0a0a0b;
+--ground:#0a0a0a;--surface:#171717;
+--ink:#fafafa;--ink-2:#dbdbdb;--ink-dim:#bebebe;
+--rule:#232323;--accent:#e5e5e5;--accent-on:#171717;
 --font-text:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 --font-mono:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:light){:root:not([data-theme]){
 color-scheme:light;
---ground:#fbfbfa;--surface:#f1f1ee;
---ink:#16161a;--ink-2:#3b3b42;--ink-dim:#55555d;
---rule:#e3e3de;--accent:#6123c0;--accent-on:#fbfbfa;
+--ground:#ffffff;--surface:#ffffff;
+--ink:#0a0a0a;--ink-2:#292929;--ink-dim:#4d4d4d;
+--rule:#e5e5e5;--accent:#171717;--accent-on:#fafafa;
 }}
 :root[data-theme='light']{
 color-scheme:light;
---ground:#fbfbfa;--surface:#f1f1ee;
---ink:#16161a;--ink-2:#3b3b42;--ink-dim:#55555d;
---rule:#e3e3de;--accent:#6123c0;--accent-on:#fbfbfa;
+--ground:#ffffff;--surface:#ffffff;
+--ink:#0a0a0a;--ink-2:#292929;--ink-dim:#4d4d4d;
+--rule:#e5e5e5;--accent:#171717;--accent-on:#fafafa;
 }
 html{background-color:var(--ground)}
 body{
@@ -968,6 +1052,19 @@ export class BlocksPlayground extends BaseElement {
       watching root/body attributes (the overwhelmingly common place a theme
       class or attribute lands); a pin set elsewhere is still picked up at the
       next render, and the doc states that limit honestly.
+
+      ONE CONSEQUENCE OF THE PALETTE BRIDGE, stated here because this is where
+      it would be met. A consumer who switches themes with Tailwind's `.dark`
+      CLASS and nothing else has moved their shadcn variables without moving
+      `color-scheme` — a class cannot (DECISIONS.md entry 20.2) — so
+      effectiveTheme() reads the unpinned `light dark`, answers null, and the
+      frame keeps following the reader's OS while the page around it is dark.
+      Nothing here can detect that: what the frame paints is the kit's own
+      default palette, which follows `color-scheme` exactly as this check
+      does, so the two agree in every state and disagree with the consumer's
+      class together. The fix is the same one line that page needs anyway
+      (`:root { color-scheme: light } .dark { color-scheme: dark }`), and with
+      it present this reads the pin and pushes it like any other.
     */
     const themeWatcher = new MutationObserver(() => {
       if (this.effectiveTheme() !== this.lastTheme) this.render();
@@ -1387,13 +1484,26 @@ export class BlocksPlayground extends BaseElement {
       const index = tabs.indexOf(event.target as HTMLButtonElement);
       if (index < 0) return;
 
+      /*
+        The arrows name a place on the SCREEN, so in a right-to-left row the
+        tab to the right of tab n is tab n minus one and the mapping swaps —
+        APG's rule for a horizontal tablist, and the same swap <blocks-tabs>
+        makes. Read from the row's own computed style at the moment of the
+        press, never cached and never from the document: `dir` is settable on
+        any subtree (conventions §11.2). Home and End do NOT swap; they mean
+        first and last in the sequence, which is reading order either way.
+      */
+      const rtl = getComputedStyle(host).direction === "rtl";
+      const after = (index + 1) % tabs.length;
+      const before = (index - 1 + tabs.length) % tabs.length;
+
       let next: number;
       switch (event.key) {
         case "ArrowRight":
-          next = (index + 1) % tabs.length;
+          next = rtl ? before : after;
           break;
         case "ArrowLeft":
-          next = (index - 1 + tabs.length) % tabs.length;
+          next = rtl ? after : before;
           break;
         case "Home":
           next = 0;

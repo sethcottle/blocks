@@ -337,11 +337,25 @@ the spoken value changes.
 | --- | --- | --- |
 | `Enter` / `Space` | Play buttons | Native button activation — play/pause. |
 | `Space` | Anywhere on the page | Play/pause, **only after the narration has been started once**, and never when something on the keystroke's composed path already answers Space (see the veto below). Documented to AT users via `aria-describedby`. Space is not a character key, so WCAG 2.2 SC 2.1.4 does not require a remapping UI — which is also why J/K/L are deliberately absent. |
-| `←` / `→` (and `↓` / `↑`) | Scrubber | Seek 5 seconds. |
-| `PageDown` / `PageUp` | Scrubber | Seek 30 seconds. |
+| `←` / `→` (and `↓` / `↑`) | Scrubber | Seek 5 seconds. The horizontal pair swaps in a right-to-left player (see **Right-to-left** below); the vertical pair never does. |
+| `PageDown` / `PageUp` | Scrubber | Seek 30 seconds (block-axis keys — never swapped). |
 | `Home` / `End` | Scrubber | Start / end (native range behavior). |
 | `Escape` | Inside the floating control | Dismiss it (until the next explicit play); focus returns to the inline play button without scrolling. |
 | `Tab` | Floating control | Close → speed → skip-back → play (DOM, visual, and focus order agree; the escape hatch is the first stop). While any of them holds focus the control stays on screen regardless of scrolling. |
+
+**Right-to-left.** The scrubber is a real `<input type="range">`, so the
+platform already mirrors it: the track's start is its right-hand end, the value
+grows leftward, and the browser's own arrow mapping follows — measured in
+Chrome, an untouched RTL range at 77 answered `ArrowRight` with 76 and three
+`ArrowLeft`s with 79. This player intercepts the arrows to upgrade the step
+from one percent to five seconds, and because that intercept *replaces* the
+range's key handling it makes the same swap: in an RTL player `ArrowLeft` seeks
+forward and `ArrowRight` seeks back, matching the fill, which grows leftward
+from the right edge. `ArrowUp`/`ArrowDown` and the Page keys are block-axis
+keys and are never swapped. The direction is read from the scrubber itself at
+the moment of the press, never cached. The floating control's corner is
+logical too — it sits at the bottom **inline end**, so it moves to the
+bottom-left in an RTL page instead of covering the start of every line.
 
 **The floating control** appears only when playback has started AND the
 card has left through the top of the viewport — reader intent, twice over;

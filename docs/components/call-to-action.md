@@ -271,9 +271,18 @@ Component-local tokens (the per-instance API):
 | `--blocks-call-to-action-action-edge`    | `--blocks-accent`    | The control's border.                                               |
 
 The default control pair — `--blocks-accent-on` on `--blocks-accent` — is
-8.08:1 in the light theme and 8.19:1 in the dark one. **If you retint that
-pair, measure it.** The token names are a per-instance API, not an invitation
-to skip the arithmetic; the kit cannot check a value it never sees.
+17.18:1 in the light theme and 14.23:1 in the dark one, computed with the WCAG
+2.x relative-luminance formula against the kit's default palette. Both tokens
+bridge shadcn variables (`--primary-foreground` on `--primary`), so a page that
+sets a brand primary paints its own control and owns the ratio that results.
+**If you retint that pair, measure it.** The token names are a per-instance
+API, not an invitation to skip the arithmetic; the kit cannot check a value it
+never sees.
+
+The kit's default accent is neutral — near-black on light, near-white on dark —
+so the control reads as a solid ink block rather than as a coloured button, and
+`--blocks-accent-on` is the only thing that may sit on it: `--blocks-ink` on
+`--blocks-accent` measures 1.10:1 light / 1.21:1 dark.
 
 Every element carries a `data-blocks-part` hook (`call-to-action`,
 `call-to-action-badge`, `call-to-action-heading`, `call-to-action-description`,
@@ -411,7 +420,7 @@ its own at any point.
 **Print.** Nothing is hidden and nothing rearranges, so there is nothing to
 restore. Three print rules exist for paper's own failure modes: a card never
 breaks across a page; the control loses its fill and prints as an outlined box
-in full ink (`--blocks-ink` on white: 18.04:1) — without that rule the light
+in full ink (light `--blocks-ink` on white: 19.80:1) — without that rule the light
 theme's near-white control ink would print on white paper as nothing at all;
 and the full URL of an **absolute** action prints with the control, because
 paper cannot be clicked. The two variants place it differently, and that
@@ -423,7 +432,7 @@ button, leaving the button its size. Root-relative actions print no address:
 `(/changelog/)`
 looks like an address and is not one. Known limit, stated rather than papered
 over: a page pinned to the dark theme prints dark-theme token values, where
-`--blocks-ink` is near-white and lands at 1.17:1 on white paper. That is a
+`--blocks-ink` is near-white and lands at 1.04:1 on white paper. That is a
 page-level concern — pin `color-scheme: light` in your own print stylesheet —
 and it is true of every component in the kit.
 

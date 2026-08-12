@@ -1219,3 +1219,252 @@ non-zero inline fallback; dropping an inline fallback from a shorthand or a
 geometry property; abbreviating a component's name in an element, part or token;
 un-namespacing a window-registry key; and making `pnpm check:distribution`
 non-blocking in CI, or narrowing it to the checks that currently pass.
+
+## 20. shadcn-native neutral palette, the variable bridge, and RTL (2026-08-12)
+
+The kit installs through a shadcn-compatible registry (entry 2), so the palette
+it arrives with has to be the palette already on the page. A kit that lands
+purple in a monochrome shadcn project reads as a foreign object no matter how
+good its components are. `packages/core/src/styles/tokens.css` now ships
+shadcn/ui's current default theme as its default colours, converted from the
+`oklch()` they publish to the sRGB hex a browser paints. Every value in that
+theme except `--destructive` has zero chroma, and every value the kit derives
+from theirs keeps that, so the default palette is achromatic end to end —
+R = G = B in every hex, both themes. **The violet is gone as a DEFAULT, not as
+a capability:** `--blocks-accent` is still one token, still the only
+declaration a themer needs, and the per-instance brand-colour contract at the
+bottom of tokens.css is untouched.
+
+### 20.1 The mapping
+
+| kit token | shadcn variable | why |
+| --- | --- | --- |
+| `--blocks-bg-ground` | `--background` | the page |
+| `--blocks-bg-raised` | `--card` | named after the thing the raised plane *is* |
+| `--blocks-bg-row` | `--muted` | see below |
+| `--blocks-ink` | `--foreground` | anchors the top of the ramp |
+| `--blocks-ink-faint` | `--muted-foreground` | anchors the bottom |
+| `--blocks-ink-2`, `--blocks-ink-dim` | *(not bridged)* | shadcn has no ramp steps to bridge to |
+| `--blocks-accent` | `--primary` | the variable a shadcn project sets to get a brand colour |
+| `--blocks-accent-on` | `--primary-foreground` | the ink shadcn designs to sit on `--primary` |
+| `--blocks-rule` | `--border` | |
+| `--blocks-rule-strong`, the two leaders | *(not bridged)* | see below |
+| `--blocks-focus` | **deliberately not `--ring`** | §20.3 |
+| `--blocks-radius-3` | `calc(var(--radius) - 2px)` | shadcn's published `md` step; 8px at their default, unchanged |
+
+**The row plane bridges `--muted`, not `--accent`, on purpose.** By role it
+should be `--accent`: that is the surface shadcn hovers with
+(`hover:bg-accent`). But `--accent` is the single likeliest custom-property
+name on an arbitrary site to already hold a BRAND colour — shadcn's meaning of
+the word is the opposite of the common one — and a chromatic hover plane would
+void every ink ratio measured against it. `--muted` carries the identical value
+in every shadcn theme with none of that risk.
+
+**The two middle ink steps do not bridge, because there is nothing to bridge
+to.** shadcn's other `*-foreground` tokens are plane inks, not ramp steps:
+`--card-foreground` and `--secondary-foreground` both equal `--foreground`, so
+bridging there would collapse four steps into three. Each middle step is
+instead the even third in oklch LIGHTNESS between the two anchored ends (light
+0.145 → 0.282 → 0.419 → 0.556; dark 0.985 → 0.893 → 0.800 → 0.708), resolved to
+hex and measured. Anchoring both ends is what keeps the ramp monotone under any
+consumer theme.
+
+**`--blocks-rule-strong` does not bridge `--input`.** `--input`'s role is
+form-control borders, and it is IDENTICAL to `--border` in light — bridging
+would collapse the kit's rule pair in one theme and hand every kit divider a
+consumer's input-border colour in the other. The default takes `--input`'s dark
+VALUE (white at 15%, composited over the ground) and, in light, the next step
+down the same neutral ramp.
+
+**Translucency: the kit stores the composite, the consumer keeps the alpha.**
+shadcn's dark `--border` is white at 10%, which composites differently on every
+plane (over the page `#232323`, over a card `#2e2e2e`, over a hovered row
+`#3c3c3c`). A token cannot state a ratio for a colour whose result depends on
+what is behind it — `packages/specimens/src/colour.ts` refuses one outright —
+so the kit's DEFAULT is the ground-plane composite, opaque and measurable,
+while a shadcn consumer's translucent `--border` flows through the bridge
+unchanged and re-composites per plane exactly as they intend.
+
+**`--blocks-radius-1` (2px) and `--blocks-radius-2` (4px) are deliberately not
+bridged.** The nearest published shadcn step to 4px is `sm` at 6px — half again
+as big, a material change to a rendered radius. Inventing an unpublished
+`r − 6px` / `r − 8px` would tie a 2px focus-ring rounding to a token whose
+default is 10px and square it off silently for anyone who sets `--radius`
+small. A hairline rounding is not a scale step.
+
+**In light, raised equals ground.** shadcn's light theme separates a card from
+the page with `--border`, not with a tint (`--background` and `--card` are both
+pure white), so `--blocks-bg-raised` on `--blocks-bg-ground` is 1.00:1 there;
+dark keeps the tint (`#171717` on `#0a0a0a`, 1.10:1). Anything that relied on
+the raised tint ALONE to be visible needs its hairline in light mode, and the
+components that did now say so.
+
+### 20.2 The bridge, and its `.dark`-mechanism caveat
+
+Every colour with a shadcn counterpart is declared
+
+```css
+--blocks-<name>: var(<their variable>, light-dark(<light>, <dark>));
+```
+
+so a page that defines the shadcn variables paints the CONSUMER's palette, and
+a page that does not paints the measured default in the fallback. A `var()`
+whose fallback is a `light-dark()` is legal — a fallback is an arbitrary token
+sequence, substituted before the value is parsed — and it was verified by
+reading computed values in the built playground rather than assumed: with
+`--background: #101820; --foreground: #f0e6d2; --primary: #0040ff` set, the kit
+painted `rgb(16, 24, 32)` / `rgb(240, 230, 210)` / `rgb(0, 64, 255)`, and
+removing the three returned `rgb(255, 255, 255)` / `rgb(10, 10, 10)` /
+`rgb(23, 23, 23)`.
+
+**The bridge hands over the colour AND its measurement.** The ratios recorded
+in tokens.css describe the fallbacks; they are the values the kit ships and the
+only ones it can measure. A consumer who redefines `--foreground` owns the
+ratio that results. Opting out of any single bridge is one declaration —
+redeclare the `--blocks-*` token with a plain `light-dark()` — because a
+`--blocks-*` token the consumer sets is not a `var()` lookup at all.
+
+**THE CAVEAT, and it is the one thing to get right.** The kit does NOT adopt
+shadcn's `.dark` class; `color-scheme` is still its only theming mechanism
+(entry 3). When the bridge is live, THEIR mechanism switches the bridged
+values: Tailwind v4 toggles a `.dark` CLASS, and **a class cannot move
+`color-scheme`.** So on a page whose reader has a light OS and who has switched
+the site to dark, the bridged tokens go dark while everything that follows
+`color-scheme` stays light — the UA's own form controls, scrollbars, spellcheck
+underlines, the caret, and the `light-dark()` half of every unbridged
+`--blocks-*` token, including the focus ring. Measured in the built playground
+in exactly that state: `--blocks-bg-ground` computes `rgb(10, 10, 10)` and
+`--blocks-focus` computes `rgb(10, 10, 10)` — a focus ring at 1:1 on its own
+background, invisible. The fix is one line, and it is the line that page needs
+anyway for the platform's own sake:
+
+```css
+:root { color-scheme: light }
+.dark  { color-scheme: dark }
+```
+
+With it, both mechanisms flip together and nothing in the kit has to know which
+one is driving. This is documented at the point of failure — in the COLOUR
+header of tokens.css, in conventions §2, and in the README — because a consumer
+hits it before they read a doc.
+
+### 20.3 The focus ring: the one deliberate deviation, with its numbers
+
+`--blocks-focus` keeps a measured neutral default, `light-dark(#0a0a0a,
+#fafafa)`, and does **not** bridge `--ring`. Measured with colour.ts:
+
+| pair | ratio | verdict |
+| --- | --- | --- |
+| `--blocks-focus` on ground | light 19.80:1 · dark 18.97:1 | PASS vs 3 |
+| `--blocks-focus` on raised | light 19.80:1 · dark 17.18:1 | PASS vs 3 |
+| `--blocks-focus` on the hover plane | light 18.16:1 · dark 14.50:1 | PASS vs 3 |
+| shadcn `--ring` `#a1a1a1` on their `--background` | 2.58:1 | **FAIL vs 3** |
+| shadcn `--ring` `#a1a1a1` on their hover plane | 2.37:1 | **FAIL vs 3** |
+| shadcn dark `--ring` `#737373` on their `--background` | 4.18:1 | pass |
+| shadcn dark `--ring` `#737373` on their hover plane | 3.19:1 | pass, barely |
+
+A focus indicator owes 3:1 under WCAG 1.4.11, and a focus ring is the one thing
+in this kit that may not be inherited into a failure. Opting in is one line, for
+a consumer who has checked their own ring:
+
+```css
+:where(:root, .blocks) { --blocks-focus: var(--ring); }
+```
+
+Verified live: setting `--ring` alone leaves `--blocks-focus` at
+`rgb(10, 10, 10)` / `rgb(250, 250, 250)`; adding the opt-in moves it.
+
+### 20.4 What the components had to do: the second channel
+
+A monochrome accent collapses distinctions that hue used to carry, and four of
+them were real. The fix in every case was to strengthen the OTHER channel, never
+to reintroduce a colour the palette does not have (conventions §5: meaning
+always has a second channel).
+
+- **`--blocks-ink` on `--blocks-accent` went from 2.16:1 / 2.07:1 to 1.10:1 /
+  1.21:1** — the accent is now the palette's deepest ink, so ink on an accent
+  fill is the same pixel. Nothing may sit on an accent fill except
+  `--blocks-accent-on` (17.18:1 / 14.23:1), which was already the rule and is
+  now load-bearing. narration's scrubber thumb keeps its ring for exactly this
+  reason: through the ring the pairs are 19.80:1 / 17.18:1 and 17.93:1 /
+  14.23:1.
+- **callout's `insight` edge and `warning` edge became the same colour**
+  (`--blocks-accent` vs `--blocks-ink-2` is 1.23:1 light / 1.10:1 dark). Not
+  patched: the edge is the third and weakest channel, and the two that carry
+  the variant — the drawing and the printed word — are what guards.ts refuses
+  to build without. The distinction returns for free the moment a consumer sets
+  `--primary`.
+- **narration's meter and the table-of-contents' active row got BETTER**, which
+  is worth recording because it is the direction nobody expects: playing vs
+  stopped went 1.59:1 / 1.58:1 → 3.62:1 / 2.05:1, and ink-dim → ink is a
+  2.34:1 / 1.78:1 luminance step where the old violet gave less.
+- **In light mode the raised plane stopped separating** (1.00:1), so
+  prose-pre, callout, narration and product-card lean on the hairline there
+  instead of the fill. Recorded at each site.
+
+### 20.5 RTL
+
+Physical insets are gone from the kit's own CSS with exactly one exception,
+re-examined rather than swept: `annotated-image`'s pin uses `left:
+var(--blocks-annotated-x)`, because a coordinate on a photograph does not
+mirror — verified in Chrome on the RTL fixture, where a pin authored at 30% sat
+30% from the LEFT edge in both directions, the only answer that keeps it on the
+pixel it names. `translate: -50%` centres on the inline axis and is symmetric,
+so it needs no direction of its own. Everything else is logical properties, and
+the five components whose meaning is directional (`before-after`, `disclosure`,
+`carousel`, `lightbox`, `product-shelf`) carry explicit `:dir(rtl)` rules so a
+caret points along the axis it moves rather than along the page.
+
+### 20.6 The measurement, and how it was checked
+
+Every ratio in tokens.css was recomputed from the declared values with
+`packages/specimens/src/colour.ts` — the kit's own implementation, so a comment
+and a specimen cannot disagree by construction. 725 two-decimal ratio claims
+across `tokens.css`, `base.css` and all 29 registry stylesheets were parsed and
+re-derived; the accent-scope pins were re-derived through BOTH gamut-mapping
+behaviours and the lower recorded, per conventions §2 (dark floor `max(l,
+0.72)`, worst case `#4B00FA` → clamp `#837DFF`, 4.57:1 on the hover plane, §13
+map 5.75:1; light ceiling `min(l, 0.50)`, worst case `#00B4D8` → clamp
+`#007294`, 5.02:1, §13 map 5.13:1). `packages/specimens/test/tokens-css.test.ts`
+parses the ratio comments out of tokens.css and recomputes each one, so the
+file cannot drift silently; four assertions in it hard-coded the old palette
+and were re-derived, and four new ones were added — the bridge shape, the focus
+deviation, and the 4.5:1 floor across all four inks × three planes × both
+themes.
+
+The floors hold. Every ink on every plane in both themes clears 4.5:1; the
+tightest pair in the kit is `--blocks-ink-faint` on the light hover plane at
+4.54:1. `--blocks-ink-faint` is also the one place the default is NOT shadcn's
+value: their light `--muted-foreground` `#737373` measures 4.74:1 on the page
+and **4.35:1 on the hover plane**, under the floor, so the kit ships `#707070`,
+the least change that clears it on all three planes (`#717171` reaches only
+4.48:1). A consumer who defines `--muted-foreground` inherits their own value
+and their own 4.35:1 on a hovered row: that pairing is shadcn's, not something
+the kit introduces.
+
+### 20.7 Must not quietly undo
+
+- **Re-chroma the defaults.** Every default hex in tokens.css is R = G = B. A
+  non-zero-chroma default is a brand decision the kit does not get to make for
+  a consumer, and it voids every ratio measured against the plane it lands on.
+- **Bridge `--blocks-bg-row` to `--accent`** because the role matches. It is
+  the one shadcn variable most likely to already hold somebody's brand colour.
+- **Bridge `--blocks-focus` to `--ring`** by default. 2.58:1. The one-line
+  opt-in exists for consumers who have measured their own.
+- **Bridge `--blocks-ink-2` / `--blocks-ink-dim` to a `*-foreground` token.**
+  They all equal `--foreground`; the ramp would collapse from four steps to
+  three.
+- **Bridge `--blocks-rule-strong` to `--input`**, which is identical to
+  `--border` in light and is a form-control colour by role.
+- **Tie `--blocks-radius-1` / `--blocks-radius-2` to `--radius`.** A negative
+  `calc()` clamps to 0 and squares off a focus ring silently.
+- **Adopt shadcn's `.dark` class as a kit mechanism.** `color-scheme` stays the
+  only one (entry 3). The two-line reconciliation belongs on the consumer's
+  page, where it also fixes their form controls.
+- **Store a translucent colour as a kit default**, or record a ratio for one.
+  colour.ts refuses; store the composite.
+- **Reintroduce hue to recover a distinction the neutral palette collapsed.**
+  Strengthen the second channel instead, and say what was measured.
+- **Copy a ratio you did not compute.** The comments in tokens.css, the numbers
+  in this entry and the numbers a specimen prints are three statements about
+  one file; conventions §2 is what keeps them one statement.

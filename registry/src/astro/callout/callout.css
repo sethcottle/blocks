@@ -15,9 +15,16 @@
   Remove the colour entirely and the three variants are still three variants.
   That is the test, and it is worth stating because the usual callout fails
   it: an amber box and a red box with the same layout are one cue, not three.
-  This kit's default palette makes the discipline easy to keep — it holds
-  exactly one chromatic value (tokens.css), so there is no red and no amber
-  to reach for even if reaching were the right instinct.
+
+  THE DEFAULT PALETTE NOW RUNS THAT TEST FOR REAL. Since the kit adopted
+  shadcn's neutrals, every colour it consumes has zero chroma (tokens.css) —
+  there is no red and no amber to reach for even if reaching were the right
+  instinct, and the accent is a near-black rather than a hue. Two consequences
+  are recorded where they occur: the warning and insight edges now resolve to
+  the same colour to the eye (see .blocks-callout--insight), and in LIGHT the
+  raised plane equals the ground plane, so the enclosing hairline is the only
+  thing drawing the box rather than a line around a tint (see the border
+  below).
 
   The box is identical across the three variants; the drawing and the word
   are what differ, and they are both content rather than styling — which is
@@ -43,8 +50,20 @@
   .blocks-callout {
     padding: var(--blocks-space-4, 1rem) var(--blocks-space-5, 1.25rem);
     /* The enclosing hairline is a non-informational line (tokens.css:
-       --blocks-rule measures 1.24:1 light · 1.31:1 dark against the ground
-       plane). It separates; it never signifies — the icon and the word do.
+       --blocks-rule measures 1.26:1 light · 1.26:1 dark against the ground
+       plane, and 1.14:1 dark against the raised plane it actually encloses).
+       It separates; it never signifies — the icon and the word do.
+
+       IT IS NOW THE ONLY THING DRAWING THE BOX IN LIGHT MODE, which is new
+       and worth stating rather than discovering. shadcn's light theme
+       separates a card from the page with --border and not with a tint:
+       --background and --card are both pure white, so --blocks-bg-raised
+       below paints #ffffff on #ffffff and contributes nothing visible (light
+       raised on light ground: 1.00:1, exactly). Dark keeps its tint (#171717
+       on #0a0a0a, 1.10:1). The 2px leading edge is the other thing holding
+       the shape, and it is the loud one — so the aside still reads as an
+       aside in light, as an edge-marked block rather than as a plate.
+
        Both halves carry an inline fallback because a failed var() invalidates
        the WHOLE shorthand and border-style resets to `none` — the box would
        silently not be there. CanvasText is deliberately harsh for the same
@@ -57,11 +76,12 @@
        fallback keeps a visible edge under partial token adoption; edge
        colours are non-text and owe no 4.5:1, but each variant's pair is
        measured below anyway. */
-    border-inline-start: 2px solid var(--blocks-callout-edge, var(--blocks-rule-strong, currentColor));
+    border-inline-start: 2px solid
+      var(--blocks-callout-edge, var(--blocks-rule-strong, currentColor));
     border-radius: var(--blocks-radius-3, 8px);
     /* Body text — --blocks-ink-2 on --blocks-bg-raised:
-       light #3b3b42 on #f1f1ee — 9.82:1   AAA
-       dark  #c7c7cc on #17171a — 10.62:1  AAA
+       light #292929 on #ffffff — 14.55:1  AAA
+       dark  #dbdbdb on #171717 — 12.95:1  AAA
        System-colour fallbacks keep the pair correct if the token layer is
        absent (conventions §2). */
     background-color: var(--blocks-bg-raised, Canvas);
@@ -72,7 +92,8 @@
 
   .blocks-callout--note {
     /* The resting weight of the ramp. --blocks-rule-strong is another
-       non-informational line (1.47:1 light · 1.58:1 dark against ground). */
+       non-informational line (1.48:1 light · 1.48:1 dark against ground;
+       1.48:1 light · 1.34:1 dark against the raised plane it is drawn on). */
     --blocks-callout-edge: var(--blocks-rule-strong);
   }
 
@@ -80,16 +101,40 @@
      the default palette does not contain. Paired with the triangle and the
      word, it reads as the heavier of the three without anything
      hue-dependent carrying it. --blocks-ink-2 on the raised plane:
-     light 9.82:1 · dark 10.62:1. */
+     light #292929 on #ffffff 14.55:1 · dark #dbdbdb on #171717 12.95:1. */
   .blocks-callout--warning {
     --blocks-callout-edge: var(--blocks-ink-2);
   }
 
-  /* The one variant that touches the accent, because an insight is the
-     author speaking rather than the document warning. --blocks-accent on the
-     raised plane: light #6123c0 — 7.39:1 · dark #af97ff — 7.41:1. Over
-     double the 3:1 non-text minimum (WCAG 1.4.11), though nothing leans on
-     it: the drawing and the word arrive first. */
+  /*
+    The one variant that touches the accent, because an insight is the author
+    speaking rather than the document warning. --blocks-accent on the raised
+    plane: light #171717 — 17.93:1 · dark #e5e5e5 — 14.23:1. Far over the 3:1
+    non-text minimum (WCAG 1.4.11), though nothing leans on it: the drawing
+    and the word arrive first.
+
+    AND AT THE DEFAULT PALETTE THIS EDGE IS THE WARNING'S EDGE. Measured
+    between the two edge colours themselves: #292929 vs #171717 is 1.23:1 in
+    light, #dbdbdb vs #e5e5e5 is 1.10:1 in dark. They are the same colour to
+    the eye. That is what a monochrome accent means — shadcn's --primary is a
+    near-black on light and a near-white on dark (tokens.css), so the ramp's
+    top two rungs sit on top of each other — and it is recorded here rather
+    than patched, for the reason the header states: the edge is the THIRD
+    channel and the weakest by design, and the two that carry the variant are
+    the drawing and the printed word, both of which guards.ts refuses to build
+    without. Delete this rule entirely and warning is still a triangle over
+    the word "Warning" while insight is a lightbulb over the word "Insight".
+
+    Nothing here is reintroduced as colour to fix it (conventions §5 asks for
+    two channels, and there are two). The distinction returns for free the
+    moment a consumer sets --primary, which is exactly the variable a shadcn
+    project sets to give itself a brand colour: the insight edge takes the
+    brand and the warning edge stays neutral ink. The kit ships without one.
+    The note edge, which is the rung that still separates, measures 9.81:1
+    light · 9.67:1 dark against warning's and 12.09:1 · 10.63:1 against this
+    one — so the ladder has two visible rungs at the default rather than
+    three.
+  */
   .blocks-callout--insight {
     --blocks-callout-edge: var(--blocks-accent);
   }
@@ -104,8 +149,8 @@
        the label floats off the top of the box. */
     margin-block: 0 var(--blocks-space-3, 0.75rem);
     /* Label — --blocks-ink on --blocks-bg-raised:
-       light #16161a on #f1f1ee — 15.95:1  AAA
-       dark  #ededef on #17171a — 15.30:1  AAA */
+       light #0a0a0a on #ffffff — 19.80:1  AAA
+       dark  #fafafa on #171717 — 17.18:1  AAA */
     color: var(--blocks-ink, CanvasText);
     /* The source inherited its single site-wide face. The kit renders inside
        prose it does not own, and an uppercase tracked micro label set in a
@@ -164,22 +209,35 @@
        no enhancement and never hides content, so conventions §1.4 is
        satisfied with nothing to restore. One print-specific fact is handled
        instead: most engines strip backgrounds on paper, so the raised plane
-       is declared away rather than left to the printer's mood — the body
-       pair only improves for it (light --blocks-ink-2 #3b3b42 on white:
-       11.11:1, up from 9.82:1 on the plane it left). The variant still
-       prints three times over: drawing, word, border weight. */
+       is declared away rather than left to the printer's mood.
+
+       AT THE DEFAULT PALETTE THIS COSTS THE BODY PAIR NOTHING, because there
+       is nothing to leave: shadcn's light --card is pure white, so
+       --blocks-ink-2 measures 14.55:1 on the plane and 14.55:1 on the paper
+       it falls back to — the same number, not an improvement. The rule stays
+       because it is not written for the default: a consumer whose --card is
+       a tinted or dark surface is exactly who needs the plane declared away
+       before the printer guesses. The variant still prints three times over:
+       drawing, word, and — for note against the other two — border weight. */
     .blocks-callout {
       background-color: transparent;
     }
   }
 
   @media (forced-colors: active) {
-    /* Verified rather than patched: backgrounds flatten to Canvas, both
-       borders repaint in CanvasText, the drawing follows currentColor into
-       CanvasText, and the word is document text — so every variant keeps
-       its icon, its word, and its 2px-versus-hairline weight difference
-       (border-width survives forced colours untouched). No
-       forced-color-adjust: none anywhere; overriding the reader's palette
+    /* Re-verified against the neutral palette rather than patched:
+       backgrounds flatten to Canvas, both borders repaint in CanvasText, the
+       drawing follows currentColor into CanvasText, and the word is document
+       text — so every variant keeps its icon, its word, and its
+       2px-versus-hairline weight difference (border-width survives forced
+       colours untouched). Forced colours have always collapsed the three
+       edges into one CanvasText, so this mode has never had the edge as a
+       variant channel and loses nothing to the re-theme; what changed is
+       that the default palette now collapses two of the three the same way
+       (see .blocks-callout--insight), which makes this block's arrangement
+       the ordinary case rather than the High Contrast one. The light plane
+       flattening to Canvas also costs nothing now: it was already #ffffff.
+       No forced-color-adjust: none anywhere; overriding the reader's palette
        would break Windows High Contrast themes for zero gain. The one
        restatement pins the edge so a consumer's
        `--blocks-callout-edge: transparent` — which forced colours honours —

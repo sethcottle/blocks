@@ -65,8 +65,8 @@
      ======================================================================== */
 
   .blocks-disclosure {
-    /* --blocks-rule is non-informational furniture — light 1.24:1, dark
-       1.31:1 against the ground plane, exempt from contrast because it
+    /* --blocks-rule is non-informational furniture — light 1.26:1, dark
+       1.26:1 against the ground plane, exempt from contrast because it
        carries no meaning: the summary text and the caret do (conventions §5,
        WCAG 1.4.1 — never a line alone). The CanvasText fallback is
        deliberately harsh: under partial token adoption a hard border beats a
@@ -222,7 +222,7 @@
       source measured 48.75px with its prose line-height; both clear.
     */
     line-height: var(--blocks-lh-normal);
-    /* --blocks-ink on the ground plane: light 17.43:1 · dark 16.93:1, AAA.
+    /* --blocks-ink on the ground plane: light 19.80:1 · dark 18.97:1, AAA.
        Inherited property, so a missing token falls back to the consumer's
        own text colour — no inline fallback needed. */
     color: var(--blocks-ink);
@@ -295,7 +295,7 @@
 
     inline-size: var(--blocks-disclosure-caret-box);
     block-size: var(--blocks-disclosure-caret-box);
-    /* --blocks-ink-dim on the ground plane: light 7.13:1 · dark 7.69:1 —
+    /* --blocks-ink-dim on the ground plane: light 8.45:1 · dark 10.65:1 —
        far past the 3:1 a non-text indicator owes (WCAG 1.4.11). CanvasText
        fallback because a failed border shorthand resets border-style to
        `none` and the affordance vanishes. */
@@ -377,10 +377,23 @@
     which is a colour (WCAG 1.4.1).
 
     --blocks-bg-row is the palette's designated hover plane. The summary's
-    --blocks-ink sits on it at 15.86:1 dark and 16.09:1 light, AAA. The
-    hovered caret at --blocks-accent is 8.08:1 light and 8.19:1 dark on the
-    ground, and 7.46:1 light and 7.68:1 dark on the row plane it is actually
+    --blocks-ink sits on it at 14.50:1 dark and 18.16:1 light, AAA. The
+    hovered caret at --blocks-accent is 17.93:1 light and 15.72:1 dark on the
+    ground, and 16.44:1 light and 12.01:1 dark on the row plane it is actually
     over — far past the 3:1 a non-text indicator owes (WCAG 1.4.11).
+
+    WHAT THE HOVER IS WORTH ON A NEUTRAL PALETTE, measured, because the
+    re-theme moved this cue from hue to luminance and the honest answer is
+    that it moved the right way. The caret's lift is ink-dim → accent, which
+    is 2.12:1 (light) / 1.48:1 (dark) between the two tones; the old violet
+    accent gave 1.13:1 / 1.06:1 across the same pair — a hue change with
+    almost no luminance in it, invisible to a reader who separates no hues.
+    So the caret says more now than it did, not less. The fill is the other
+    channel, and it is the quieter one: --blocks-bg-row against the ground is
+    1.09:1 light / 1.31:1 dark, which is shadcn's own hover step. Neither owes
+    a floor — hover is an affordance, not a state (the open state is the
+    caret's ANGLE and the content being there) — and between them each theme
+    has one channel doing visible work: the caret in light, the fill in dark.
   */
   .blocks-disclosure__summary:hover,
   .blocks-disclosure > summary:hover {

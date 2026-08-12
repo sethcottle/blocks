@@ -13,6 +13,12 @@
   fence in a pipeline with highlighting off — and the geometry (padding,
   radius, overflow, focus) that a highlighter never writes at all.
 
+  The hairline is on the second list, not the first: highlighter themes
+  write a foreground and a background and no border, so the edge below
+  survives a theme rather than fighting one, and against a themed fill it
+  simply stops being the thing separating the block from the page — the
+  fill is, which is the whole reason a themed block never needed it.
+
   NOTHING IN THIS FILE HIDES OR REARRANGES ANYTHING, so there is no
   [data-blocks-ready] gate to write (conventions §1.2): the served block is
   a complete, reachable, named scroll region, and the behaviour's only
@@ -53,15 +59,32 @@
      layer's 2px offset a full-measure block's ring is drawn outside the
      reading column and clipped by whatever contains it.
 
-     The transparent 1px border is geometry reserved for the forced-colors
-     block below, so high contrast can give the block an edge without
-     shifting the layout by a pixel for the readers least served by a
-     surprise reflow.
+     THE HAIRLINE IS PAINTED NOW, AND THE PALETTE IS THE REASON. It used
+     to be reserved geometry — 1px of `transparent` that only the
+     forced-colors block below ever coloured — because the raised plane was
+     what said "this is a block". On the kit's shadcn-derived defaults
+     --card and --background are the same pure white, so in light mode the
+     plane says nothing at all: measured, the fill separation went from
+     1.09:1 under the old palette to exactly 1.00:1. A code block on a
+     white page then has no box — only a monospace face and a padding
+     inset that is itself invisible without a fill to be inset from.
+     Colouring the hairline that was already reserved gives the box its
+     edge back and costs zero pixels, because the border width has been in
+     the layout all along; this is the shape channel taking over from a
+     tone channel that went to nothing, not a new colour (conventions §5).
 
-     --blocks-ink on --blocks-bg-raised, measured (WCAG 2.x relative
-     luminance): light #16161a on #f1f1ee — 15.95:1 · dark #ededef on
-     #17171a — 15.30:1. AAA in both themes. (This pair only paints when no
-     highlighter theme is present — see the header.)
+     --blocks-rule on --blocks-bg-ground, measured (WCAG 2.x relative
+     luminance): light #e5e5e5 on #ffffff — 1.26:1 · dark #232323 on
+     #0a0a0a — 1.26:1; against the raised plane it paints over in dark,
+     1.14:1. Non-informational furniture, and no floor is owed — what
+     identifies a code block is its monospace face and its content, never a
+     line alone — but it is a STRONGER separator in light than the fill it
+     stands in for was, 1.26:1 against that 1.09:1.
+
+     --blocks-ink on --blocks-bg-raised, measured: light #0a0a0a on #ffffff
+     — 19.80:1 · dark #fafafa on #171717 — 17.18:1. AAA in both themes.
+     (This pair only paints when no highlighter theme is present — see the
+     header.)
 
      The explicit font-size matters beyond taste: naming a monospace family
      makes browsers apply their separate, smaller default fixed-width size,
@@ -74,7 +97,7 @@
     padding: var(--blocks-prose-pre-padding, var(--blocks-space-4, 1rem));
     overflow-x: auto;
     overscroll-behavior-inline: contain;
-    border: var(--blocks-hairline, 1px) solid transparent;
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
     border-radius: var(--blocks-prose-pre-radius, var(--blocks-radius-3, 8px));
     background-color: var(--blocks-bg-raised, Canvas);
     color: var(--blocks-ink, CanvasText);
@@ -116,11 +139,15 @@
      syntax colours, which forced colours overrides like any other author
      colour), the focus ring, and the tab stop and group semantics, which
      are never painted at all. What does not: the raised plane, which
-     flattens to Canvas and takes the block's only boundary with it. The
-     reserved hairline is coloured here so the block still reads as a block
-     — which matters more in this mode than in any other, because the
-     syntax colouring that usually distinguishes code from prose is gone
-     too.
+     flattens to Canvas and takes the fill with it, and --blocks-rule,
+     which forcing replaces along with every other author colour. So the
+     hairline is restated as CanvasText — the boundary is then the user's
+     own text colour rather than whatever a near-Canvas grey is mapped to,
+     which matters more in this mode than in any other, because the syntax
+     colouring that usually distinguishes code from prose is gone too.
+     (The rule is no longer the only thing standing between this block and
+     no boundary at all, since the hairline is painted at rest now; it is
+     still the thing that makes the boundary the palette's, not ours.)
      ======================================================================== */
 
   @media (forced-colors: active) {
@@ -141,6 +168,15 @@
      page (a minified line, a base64 blob) that would otherwise run off the
      sheet.
 
+     THE BORDER PRINTS. It used to be reset to `transparent` here, which
+     was correct while the rest state was transparent too: the only thing
+     that declaration undid was a forced-colors edge landing on paper. Now
+     that the hairline is the block's boundary on screen, resetting it
+     would print a code block with no box — and paper is a light surface,
+     so the raised plane cannot stand in for it there either. Print
+     restores the served arrangement (conventions §1.4), and the served
+     arrangement has an edge.
+
      Same (0,1,0) specificity as the screen rules, later in source, so they
      win — never !important.
      ======================================================================== */
@@ -148,7 +184,6 @@
   @media print {
     .blocks-prose-pre__code {
       overflow: visible;
-      border-color: transparent;
       white-space: pre-wrap;
       overflow-wrap: break-word;
     }

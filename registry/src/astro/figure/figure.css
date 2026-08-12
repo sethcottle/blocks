@@ -85,6 +85,17 @@
     like a loading image rather than a hole. (Plane fill, no text: no
     contrast claim owed. Frame variants below swap it out.)
 
+    ONE HONEST NOTE SINCE THE PALETTE MOVED: on shadcn's light theme
+    --background and --card are both pure white, so raised-on-ground now
+    measures #ffffff on #ffffff — 1.00:1, where the kit's previous palette
+    gave it 1.09:1. Neither number was ever a contrast claim, but in light
+    mode the plane is now literally invisible, so a transparent PNG reads
+    as floating fragments there and the pre-decode box is gone. Dark is
+    unaffected (#171717 on #0a0a0a — 1.10:1). The fix is a line rather
+    than a tint, and this component already ships it as `frame="hairline"`;
+    making it the default is a visual change (a border alters the box) and
+    belongs to the pass that owns the look.
+
     aspect-ratio reads the per-instance crop custom property, which the
     skin only ever writes through parseAspect — parse-and-re-emit, never
     pass-through. At its `auto` default the object-fit has nothing to do,
@@ -114,9 +125,11 @@
   }
 
   /* The hairline is furniture, not information (the figure's meaning is
-     its alt text and caption): rule-on-ground measures 1.24:1 light ·
-     1.31:1 dark and owes nothing (conventions §5 — meaning always has a
-     text channel). */
+     its alt text and caption): rule-on-ground measures #e5e5e5 on #ffffff
+     — 1.26:1 light · #232323 on #0a0a0a — 1.26:1 dark, and owes nothing
+     (conventions §5 — meaning always has a text channel). The two themes
+     now measure identically, which is the shadcn line family's own
+     symmetry rather than a coincidence. */
   .blocks-figure.is-frame-hairline .blocks-figure__media {
     background-color: transparent;
     border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
@@ -134,8 +147,9 @@
      tokens.css.
 
      --blocks-ink-dim on --blocks-bg-ground, measured (WCAG 2.x relative
-     luminance): light #55555d on #fbfbfa — 7.13:1 · dark #a1a1a6 on
-     #0a0a0b — 7.69:1. AAA for this small size in both themes.
+     luminance): light #4d4d4d on #ffffff — 8.45:1 · dark #bebebe on
+     #0a0a0a — 10.65:1. AAA for this small size in both themes, with more
+     room than the previous palette gave it.
      ======================================================================== */
 
   .blocks-figure__caption {
@@ -157,13 +171,13 @@
      sighted reader's route to the same words. Native, so keyboard,
      aria-expanded, and find-in-page auto-expand are all the browser's.
 
-     Summary: --blocks-ink-2 on ground — light 10.73:1 · dark 11.75:1,
-     AAA. Target arithmetic (conventions §5): 13px text × 1.5 line-height
-     = 19.5px + 2 × 0.5rem padding = 35.5px, topped up to the 36px floor
-     by min-block-size 2.25rem; the row is full-width, so the inline axis
-     is far past 44px.
+     Summary: --blocks-ink-2 on ground — light #292929 on #ffffff 14.55:1
+     · dark #dbdbdb on #0a0a0a 14.30:1, AAA. Target arithmetic
+     (conventions §5): 13px text × 1.5 line-height = 19.5px + 2 × 0.5rem
+     padding = 35.5px, topped up to the 36px floor by min-block-size
+     2.25rem; the row is full-width, so the inline axis is far past 44px.
 
-     Body: same measured pair as the caption (ink-dim, 7.13:1 / 7.69:1).
+     Body: same measured pair as the caption (ink-dim, 8.45:1 / 10.65:1).
      ======================================================================== */
 
   .blocks-figure__details {

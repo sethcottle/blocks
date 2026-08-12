@@ -1546,11 +1546,39 @@ export class BlocksNarration extends BaseElement {
     this.update();
   }
 
+  /**
+   * The arrow and Page keys, upgraded from the range's one-percent step to
+   * five and thirty seconds.
+   *
+   * THE HORIZONTAL ARROWS SWAP IN A RIGHT-TO-LEFT PLAYER, and that is a
+   * restoration rather than an addition: this handler calls preventDefault,
+   * so it REPLACES the range's own key handling, and the range's own key
+   * handling already swaps. Measured in Chrome on the RTL fixture, an
+   * untouched `<input type="range">` in `dir="rtl"` answered ArrowRight at
+   * value 77 with 76 and three ArrowLefts with 79 — value increases toward
+   * the LEFT, because the track's start is its right-hand end. The scrub
+   * fill agrees: it is `inset-inline-start: 0` plus an `inline-size`, so it
+   * grows leftward from the right edge in RTL. Intercepting with a fixed
+   * "ArrowRight is forward" would make this the one control on an RTL page
+   * whose thumb travels away from the key that moved it.
+   *
+   * The vertical arrows and the Page keys do NOT swap: the block axis is not
+   * mirrored by `direction`, and up/forward, down/back is what the range
+   * itself does in both directions.
+   *
+   * The direction is read from the scrubber at the moment of the press,
+   * never cached (conventions §11.2) — a player can sit inside a quoted
+   * passage in the other direction, and `dir` is settable on any subtree.
+   */
   private onScrubberKeydown(event: KeyboardEvent): void {
+    const rtl = this.ui !== null && getComputedStyle(this.ui.scrubber).direction === "rtl";
+    const forwardKey = rtl ? "ArrowLeft" : "ArrowRight";
+    const backKey = rtl ? "ArrowRight" : "ArrowLeft";
+
     const jump =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
+      event.key === forwardKey || event.key === "ArrowUp"
         ? SEEK_STEP
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
+        : event.key === backKey || event.key === "ArrowDown"
           ? -SEEK_STEP
           : event.key === "PageUp"
             ? SEEK_STEP_LARGE

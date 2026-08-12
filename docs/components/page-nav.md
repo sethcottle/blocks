@@ -198,6 +198,14 @@ underline under the destination title — a change of shape — with the accent
 supplying its colour rather than being the cue itself. The rest state carries
 no underline, the narrow navigation exemption WCAG 1.4.1 allows.
 
+On the kit's default neutral palette the underline paints in the title's own
+ink: `--blocks-accent` against `--blocks-ink` measures 1.10:1 in light and
+1.21:1 in dark. Nothing is lost, and this is the case that shows why the
+component was built the way it was — the state change is `none → underline`,
+a full change of shape, so it survives at any ratio including 1.00:1, and it
+survives forced colours for the same reason. Setting `--primary` (or
+`--blocks-page-nav-underline`) puts a hue back without touching the rule.
+
 **Target size** (computed in `page-nav.css`, not assumed): direction line
 16.5px + 4px row gap + title line 22.5px = 43px, plus 4px of block padding on
 each side = 51px tall, by at least `--blocks-page-nav-min` (12rem = 192px)

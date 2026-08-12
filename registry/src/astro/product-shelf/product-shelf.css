@@ -22,23 +22,43 @@
   only. Load-bearing colour tokens carry system-colour fallbacks so partial
   token adoption degrades to legible rather than to invisible (conventions §2).
 
-  CONTRAST, computed with the WCAG 2.x relative-luminance formula against the
-  kit palette, for both themes, on --blocks-bg-ground:
+  CONTRAST, computed with packages/specimens/src/colour.ts — the WCAG 2.x
+  relative-luminance formula, never an estimate (conventions §2) — against the
+  kit palette, for both themes, light first, on --blocks-bg-ground:
 
-    heading            --blocks-ink on ground        17.43:1 · 16.93:1   AAA
-    step glyph         --blocks-ink-dim on ground     7.13:1 ·  7.69:1   AAA
-    step glyph, hover  --blocks-ink on raised        15.95:1 · 15.30:1   AAA
-    step border        --blocks-rule on ground        1.24:1 ·  1.31:1   furniture
-    step, disabled     composited at 0.35 opacity     1.74:1 ·  1.88:1   exempt
+    heading            --blocks-ink on ground        19.80:1 · 18.97:1   AAA
+    step glyph         --blocks-ink-dim on ground     8.45:1 · 10.65:1   AAA
+    step glyph, hover  --blocks-ink on row           18.16:1 · 14.50:1   AAA
+    step plate, hover  --blocks-bg-row on ground      1.09:1 ·  1.31:1   furniture
+    step border        --blocks-rule on ground        1.26:1 ·  1.26:1   furniture
+    step border, hover --blocks-rule-strong on ground 1.48:1 ·  1.48:1   furniture
+    step, disabled     composited at 0.35 opacity     1.80:1 ·  2.20:1   exempt
 
-  The disabled pair is recorded rather than estimated: 0.35 of #55555d over
-  #fbfbfa is #c1c1c3 (1.74:1), and 0.35 of #a1a1a6 over #0a0a0b is #3f3f41
-  (1.88:1). Inactive controls are exempt from the contrast minima (the WCAG
-  1.4.3 / 1.4.11 exceptions); forced colours carries the state as GrayText
-  instead, where opacity would not survive.
+  WHAT A RATIO HERE DESCRIBES. The kit's colour tokens bridge the consumer's
+  shadcn variables with the kit's measured defaults as var() fallbacks
+  (DECISIONS 20). Every number above is that FALLBACK — the value the kit
+  ships and the only one it can measure. A page that defines --background,
+  --foreground, --muted and the rest paints its own palette through these same
+  declarations and owns the ratios that result.
 
-  The step border carries no meaning — the caret is what identifies the
-  control, and it clears the 3:1 of WCAG 1.4.11 on its own.
+  THE DISABLED PAIR IS A COMPOSITE, computed rather than estimated, because
+  `opacity` blends the whole control into whatever is behind it and a flat
+  token-against-token reading would describe a colour nobody is looking at.
+  The glyph: 0.35 of #4d4d4d over #ffffff is #c1c1c1 (1.80:1), and 0.35 of
+  #bebebe over #0a0a0a is #494949 (2.20:1). The border goes with it — 0.35 of
+  #e5e5e5 over #ffffff is #f6f6f6 (1.08:1), 0.35 of #232323 over #0a0a0a is
+  #131313 (1.07:1) — so a disabled step is close to a ghost, which is exactly
+  what "you cannot go further this way" should look like. Inactive controls
+  are exempt from the contrast minima (the WCAG 1.4.3 / 1.4.11 exceptions);
+  these two are additionally aria-hidden and out of the tab order, so the
+  state is pointer-only feedback rather than information any reader depends
+  on — every card they reach is reachable through the shelf's own tab stop.
+  Forced colours carries the state as GrayText instead, where opacity would
+  not survive.
+
+  The step border carries no meaning — it is a decorative hairline with no
+  floor to clear; the caret is what identifies the control, and at 8.45:1 /
+  10.65:1 it clears the 3:1 of WCAG 1.4.11 several times over on its own.
 */
 
 @layer blocks.components {
@@ -201,12 +221,45 @@
       opacity var(--blocks-transition-quick);
   }
 
+  /*
+    HOVER TAKES THE HOVER PLANE, and that is a re-theme correction rather than
+    a preference. This rule used to plate the button with --blocks-bg-raised,
+    which was a tint above the ground; under shadcn's light theme --card and
+    --background are the same white, so --blocks-bg-raised on
+    --blocks-bg-ground now measures 1.00:1 — the plate simply did not paint,
+    and half the hover affordance was gone in one theme. --blocks-bg-row is
+    the token whose documented role IS the hover surface (conventions §2;
+    shadcn's own `hover:bg-accent`), and it measures 1.09:1 light · 1.31:1
+    dark against the ground, so the plate exists in both themes again.
+
+    Three channels either way, and the plate was never the strongest of them:
+    the glyph goes --blocks-ink-dim → --blocks-ink, which on the plate it
+    lands on is 18.16:1 light · 14.50:1 dark, and the border goes
+    --blocks-rule → --blocks-rule-strong (1.26:1 → 1.48:1 against the ground).
+    A pointer-only affordance owes nothing under 1.4.11, since the shelf's own
+    tab stop reaches every card these can; this is about the plate telling the
+    truth in both themes.
+  */
   .blocks-product-shelf__step:hover:not(:disabled) {
     border-color: var(--blocks-rule-strong, ButtonBorder);
-    background-color: var(--blocks-bg-raised, ButtonFace);
+    background-color: var(--blocks-bg-row, ButtonFace);
     color: var(--blocks-ink, ButtonText);
   }
 
+  /*
+    UNAVAILABLE, IN TWO CHANNELS THAT ARE BOTH STILL THERE AFTER THE RE-THEME.
+    `opacity` is the visible one — composited, it is 1.80:1 light / 2.20:1 dark
+    (header) — and the platform's own `disabled` is the other: the button stops
+    taking pointer events and the cursor stops promising one. Neither is a hue,
+    so neither moved when the palette did, and the state cannot be defeated by
+    a consumer's --primary.
+
+    The pair is also NOT the only thing saying "this is the end". The shelf
+    still shows a scrollbar at its extent, and a shelf at its last card has no
+    further card peeking — which is the affordance that is true in a
+    screenshot. These buttons are aria-hidden and untabbable by design, so
+    nothing here is a reader's only route to the information.
+  */
   .blocks-product-shelf__step:disabled {
     opacity: 0.35;
     cursor: default;

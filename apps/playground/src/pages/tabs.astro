@@ -12,7 +12,12 @@
   - the hand-written `.md` authoring form — raw <blocks-tabs> markup plus
     <TabsRuntime /> — rendered from the same page, upgraded by the same
     runtime, because both authoring paths emit the same element
-  - the served state: with JavaScript disabled this page is three runs of
+  - a `dir="rtl"` set, on a wrapper rather than on the document, because the
+    case worth eyeballing is a page in one direction with a passage in the
+    other: the arrows must swap for THAT row and not for the ones above it,
+    which is why the runtime reads each row's own computed direction at the
+    moment of the keypress rather than the document's
+  - the served state: with JavaScript disabled this page is four runs of
     headed sections, every panel visible, in source order — nothing hidden,
     nothing to recover
 
@@ -122,6 +127,58 @@ import TabsRuntime from "../../../../registry/src/astro/tabs/TabsRuntime.astro";
       </section>
     </blocks-tabs>
     <TabsRuntime />
+  </section>
+
+  <section class="demo-section" aria-labelledby="rtl-heading">
+    <h2 id="rtl-heading">A right-to-left set</h2>
+    <p class="demo-note">
+      The same component under <code>dir="rtl"</code> — set on this section's wrapper, not on
+      the document, because that is the awkward case: a page in one direction with a passage in
+      the other. The row paints right-to-left (first tab at the right edge), and
+      <strong>the arrows swap with it</strong>: <kbd>→</kbd> moves to the tab on the right,
+      which is the <em>previous</em> one, and <kbd>←</kbd> to the next. That is APG's rule for
+      a horizontal tablist and the mapping the platform already uses for every inline control
+      it owns — a native range in <code>dir="rtl"</code> answers <kbd>→</kbd> by going
+      <em>down</em>. <kbd>Home</kbd> and <kbd>End</kbd> do <em>not</em> swap: they mean first
+      and last in the sequence, so <kbd>Home</kbd> is the rightmost tab here. Arrow through
+      this row and the left-to-right one above without reloading — the runtime reads each row's
+      own computed direction at the moment of the keypress, so neither answers for the other.
+    </p>
+    <p class="demo-note">
+      The English sentences inside the panels below are bidi-reordered by the browser —
+      trailing full stops jump to the left of the line, and a run of Latin words keeps its own
+      left-to-right order inside a right-to-left paragraph. That is the platform doing exactly
+      what the Unicode bidirectional algorithm asks of it, not the component misbehaving; a
+      real Arabic page has Arabic sentences here. It is left visible on purpose, because it is
+      what mixed-direction editorial content actually looks like.
+    </p>
+
+    <div dir="rtl">
+      <Tabs label="اتجاه الكتابة">
+        <Tab label="الأول">
+          <p>
+            The first panel. Its heading, its tab, and this text are all inside the
+            <code>dir="rtl"</code> subtree, so the tab row, the selected-tab underline and the
+            panel padding all mirror through logical properties — there is no RTL branch in
+            <code>tabs.css</code> at all.
+          </p>
+        </Tab>
+        <Tab label="الثاني">
+          <p>
+            The second panel. English text inside an RTL passage is bidi-ordered by the
+            browser, which is why a mixed-direction demo looks the way it does: that is the
+            platform doing its job, not the component doing something wrong.
+          </p>
+        </Tab>
+        <Tab label="الثالث">
+          <p>
+            The third panel holds <a href="/">a link</a>, so it gets no panel
+            <code>tabindex</code> — exactly as in the left-to-right set. The panel-stop rule is
+            about what is reachable by Tab, and no writing direction changes that.
+          </p>
+        </Tab>
+      </Tabs>
+    </div>
   </section>
 
   <section class="demo-section" aria-labelledby="served-heading">

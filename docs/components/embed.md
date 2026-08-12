@@ -241,14 +241,26 @@ matches only the form adapters' `<form>` wrapper (see the Anatomy note):
 Global tokens consumed: `--blocks-ink` + `--blocks-bg-ground` (the
 two-tone glyph disc — a ground fill inside an ink ring, so whichever tone
 an unmeasured poster matches, the other separates the control from it;
-mutual contrast light 17.43:1 · dark 16.93:1), `--blocks-accent` /
-`--blocks-accent-on` (hover/focus fill 8.08:1 light · 8.19:1 dark; escape
-link on ground 8.08:1/8.19:1), `--blocks-ink-dim` (disclosure 7.13:1 light
-· 7.69:1 dark, AAA), `--blocks-bg-raised` + `--blocks-ink` (close control
-15.95:1/15.30:1), `--blocks-rule-strong` (close border — furniture, no
+mutual contrast light 19.80:1 · dark 18.97:1), `--blocks-accent` /
+`--blocks-accent-on` (hover/focus fill 17.18:1 light · 14.23:1 dark; escape
+link on ground 17.93:1/15.72:1), `--blocks-ink-dim` (disclosure 8.45:1 light
+· 10.65:1 dark, AAA), `--blocks-bg-raised` + `--blocks-ink` (close control
+19.80:1/17.18:1), `--blocks-rule-strong` (close border — furniture, no
 contrast claim), plus spacing/type/radius/motion-composite tokens. All
-ratios measured (WCAG 2.x relative luminance) and restated at the
-consumption sites in `embed.css`.
+ratios are WCAG 2.x relative luminance against the kit's default palette,
+computed rather than estimated, and restated at the consumption sites in
+`embed.css`. Most of these colours bridge a shadcn variable
+(`--foreground`, `--primary`, `--primary-foreground`, `--background`,
+`--card`), so a page that defines those paints its own palette and owns the
+ratios that result.
+
+Two consequences of the kit's neutral default palette, both recorded rather
+than patched. The escape link's `--blocks-accent` is close to body ink on the
+ground plane, so its **underline is the channel that distinguishes it** and may
+not be removed (WCAG 1.4.1). And the hover/focus fill is a value inversion
+rather than a hue change — the disc goes from ground-in-an-ink-ring to a solid
+accent fill — which is legible in greyscale and is what forced-colors mode
+already reduces it to.
 
 ## Privacy
 

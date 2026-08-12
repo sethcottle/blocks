@@ -169,8 +169,8 @@
   }
 
   /* Caption: --blocks-ink-dim on --blocks-bg-ground, measured (WCAG 2.x
-     relative luminance): light #55555d on #fbfbfa — 7.13:1 · dark #a1a1a6
-     on #0a0a0b — 7.69:1. AAA at this small size in both themes. */
+     relative luminance): light #4d4d4d on #ffffff — 8.45:1 · dark #bebebe
+     on #0a0a0a — 10.65:1. AAA at this small size in both themes. */
   .blocks-carousel__caption {
     margin-block-start: var(--blocks-space-2, 0.5rem);
     max-inline-size: var(--blocks-measure-caption, 46rem);
@@ -235,10 +235,12 @@
     margin-block-end: 0;
   }
 
-  /* Count readout: --blocks-ink-faint on ground, measured: light #6b6b74 on
-     #fbfbfa — 5.10:1 · dark #82828a on #0a0a0b — 5.19:1. AA at this meta
-     size; it is an aria-hidden duplicate — the tab announces the same
-     position in a better form. */
+  /* Count readout: --blocks-ink-faint on ground, measured: light #707070 on
+     #ffffff — 4.95:1 · dark #a1a1a1 on #0a0a0a — 7.66:1. AA in both themes
+     at this meta size (the light end is the kit's tightest text pair and is
+     shadcn's --muted-foreground, one step darkened to clear 4.5:1 — see
+     tokens.css); it is an aria-hidden duplicate anyway — the tab announces
+     the same position in a better form. */
   .blocks-carousel__count {
     margin: 0;
     color: var(--blocks-ink-faint, CanvasText);
@@ -275,11 +277,34 @@
     image these buttons can reach is also reachable through the tablist, and
     on the filmstrip they are redundant pointer conveniences.
 
-    Glyph: --blocks-ink-dim on ground — light 7.13:1 · dark 7.69:1. Hover
-    lifts to --blocks-ink on --blocks-bg-raised — light 15.95:1 · dark
-    15.30:1. The hairline border is non-informational furniture (rule on
-    ground: light 1.24:1 · dark 1.31:1) — the caret is what identifies the
-    control, and it clears the 3:1 of WCAG 1.4.11 on its own.
+    Glyph: --blocks-ink-dim on ground — light #4d4d4d on #ffffff 8.45:1 ·
+    dark #bebebe on #0a0a0a 10.65:1. Hover lifts to --blocks-ink on
+    --blocks-bg-row — light #0a0a0a on #f5f5f5 18.16:1 · dark #fafafa on
+    #262626 14.50:1. The hairline border is non-informational furniture
+    (rule on ground: 1.26:1 in both themes) — the caret is what identifies
+    the control, and it clears the 3:1 of WCAG 1.4.11 on its own.
+
+    THE HOVER PLANE IS --blocks-bg-row NOW, AND IT HAD TO CHANGE. This
+    rule used to raise the button onto --blocks-bg-raised, which on the
+    old palette was 1.09:1 against the ground — slight, but a real plane
+    the eye could catch. shadcn's light theme makes --card and
+    --background the same pure white, so raised-on-ground measures
+    #ffffff on #ffffff — 1.00:1, and the plane channel of this hover was
+    not weakened, it was deleted: in light mode the background-color
+    transition became a transition between one colour and itself.
+
+    What was left in light mode was the caret darkening from ink-dim to
+    ink (a 2.34:1 step, 1.78:1 in dark) and the border moving rule →
+    rule-strong (1.18:1 light · 1.17:1 dark — furniture moving against
+    furniture, not a channel anybody sees). That is thinner than this
+    control shipped with.
+
+    --blocks-bg-row is the token whose documented role is exactly this —
+    "the hover plane", bridged to shadcn's --muted, which is the value
+    their own `hover:bg-accent` carries — so using it here is a
+    correction rather than a new colour. It restores the plane at 1.09:1
+    light · 1.31:1 dark: the light figure is, to the hundredth, the
+    separation this button had before the re-theme.
   */
   .blocks-carousel__step {
     display: flex;
@@ -302,7 +327,7 @@
 
   .blocks-carousel__step:hover:not([aria-disabled="true"]):not(:disabled) {
     border-color: var(--blocks-rule-strong, ButtonBorder);
-    background-color: var(--blocks-bg-raised, ButtonFace);
+    background-color: var(--blocks-bg-row, ButtonFace);
     color: var(--blocks-ink, ButtonText);
   }
 
@@ -312,10 +337,16 @@
     cannot hold focus, and pressing next to the end of a set would destroy
     the focus of the reader who was pressing it. (`:disabled` is the
     filmstrip's pointer-only pair, where there is no focus to lose.)
-    Composited over the ground the dimmed glyph measures ≈1.74:1 light ·
-    ≈1.88:1 dark — inactive controls are exempt from contrast minima (WCAG
-    1.4.3/1.4.11 exceptions), recorded rather than estimated; forced colors
-    below carries the state as GrayText instead.
+    Composited over the ground — `opacity` composites in gamma-encoded
+    sRGB, so the painted colour is the byte-wise mix — the dimmed glyph is
+    #c1c1c1 on #ffffff, 1.80:1 light · #494949 on #0a0a0a, 2.20:1 dark,
+    and the dimmed border #f6f6f6 / #131313, 1.08:1 · 1.07:1. Inactive
+    controls are exempt from contrast minima (WCAG 1.4.3/1.4.11
+    exceptions), so these are recorded rather than owed; forced colors
+    below carries the state as GrayText instead. The distance from the
+    ENABLED glyph is what makes the state visible, and it is large in both
+    themes: ink-dim at full opacity is 8.45:1 / 10.65:1 on the same
+    ground, so the dim is roughly a fivefold drop in separation.
   */
   .blocks-carousel__step[aria-disabled="true"],
   .blocks-carousel__step:disabled {
@@ -470,10 +501,21 @@
      difference is legible in greyscale, which is the test that matters.
      The border is a constant 2px in every state and only its colour
      changes, so selecting a thumbnail cannot move the one beside it.
-     Selected border: --blocks-accent against ground — light #6123c0 on
-     #fbfbfa — 8.08:1 · dark #af97ff on #0a0a0b — 8.19:1; both clear WCAG
+     Selected border: --blocks-accent against ground — light #171717 on
+     #ffffff — 17.93:1 · dark #e5e5e5 on #0a0a0a — 15.72:1; both clear WCAG
      1.4.11's 3:1 non-text minimum with room to spare. The resting hairline
      border is furniture — the miniature itself is the visible object.
+
+     THE NEUTRAL ACCENT MADE THIS STATE STRONGER, NOT WEAKER, which is
+     worth recording because it is not the direction the re-theme moved
+     everything. The selected border is measured against the border it
+     replaces, not only against the plane: accent against --blocks-rule
+     (resting) is 14.23:1 light · 12.48:1 dark, and against
+     --blocks-rule-strong (hovered) 12.09:1 light · 10.63:1 dark. On the
+     old violet those same comparisons were a hue change at similar
+     lightness; now they are a near-total luminance inversion, which is
+     the thing that survives greyscale. The opacity channel is unchanged
+     and still carries the state on its own.
      ======================================================================== */
 
   /*
@@ -560,9 +602,22 @@
      TWO CHANNELS for the selected state (WCAG 1.4.1): colour (the accent
      fill) AND shape (the selected dot stretches to a 1.375rem pill —
      legible in greyscale, and it survives forced colors below). Ring:
-     --blocks-ink-faint on ground — light 5.10:1 · dark 5.19:1; fill:
-     --blocks-accent on ground — light 8.08:1 · dark 8.19:1. Both clear
-     WCAG 1.4.11's 3:1 non-text minimum.
+     --blocks-ink-faint on ground — light #707070 on #ffffff 4.95:1 · dark
+     #a1a1a1 on #0a0a0a 7.66:1; fill: --blocks-accent on ground — light
+     #171717 on #ffffff 17.93:1 · dark #e5e5e5 on #0a0a0a 15.72:1. Both
+     clear WCAG 1.4.11's 3:1 non-text minimum.
+
+     THE SHAPE CHANNEL IS DOING MORE OF THE WORK IN DARK NOW, and the
+     arithmetic says by how much. Selected-fill against resting-ring —
+     accent against ink-faint — is 3.62:1 light but only 2.05:1 dark: on a
+     dark theme the chosen dot and an unchosen one are close in tone, so
+     colour alone would be a thin cue there. It is not alone. The resting
+     mark is a 0.625rem RING with the ground showing through its middle
+     and the selected mark is a SOLID 1.375rem pill: 2.2× the width, and
+     filled versus hollow. Both of those survive greyscale, and both
+     survive forced colors (below). Widening the tonal gap would mean
+     moving a token, which is the palette's business and not this file's —
+     recorded here so the visual pass can see the number it is judging.
      ======================================================================== */
 
   .blocks-carousel__strip--dots .blocks-carousel__track {

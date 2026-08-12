@@ -60,6 +60,14 @@
      whatever the aspect prop said) regardless of what the poster happens
      to be, so the ratio is declared and the poster laid over the top
      rather than being the thing that sizes it.
+
+     NO TEXT SITS ON THE STAGE'S FILL, so it owes no ratio — but it stopped
+     being a visible plane in one theme and that is worth recording. shadcn's
+     light theme separates a card from the page with --border rather than a
+     tint, so raised on ground is #ffffff on #ffffff — 1.00:1 (dark keeps the
+     tint: #171717 on #0a0a0a — 1.10:1). In light mode the box a reader sees
+     before the poster decodes is therefore the page itself. Drawing an edge
+     is a geometry change and belongs to the visual pass.
      ======================================================================== */
 
   .blocks-embed__stage {
@@ -131,7 +139,13 @@
     the theme's own scale — whichever one the poster happens to match, the
     other separates the control from it. Mutual contrast of the pair
     (--blocks-ink against --blocks-bg-ground), measured:
-    light #16161a on #fbfbfa — 17.43:1 · dark #ededef on #0a0a0b — 16.93:1.
+    light #0a0a0a on #ffffff — 19.80:1 · dark #fafafa on #0a0a0a — 18.97:1.
+    Stated as the worst corner, which is what the pairing is for: over a
+    pure black poster region the light-theme disc is fill 21.00:1 (ring
+    1.06:1), over pure white it is ring 19.80:1 (fill 1.00:1); dark theme
+    over black, ring 20.12:1, over white, fill 19.80:1. One of the two is
+    always over 19:1. The neutral palette pushed both ends further apart
+    than the violet one managed.
   */
   .blocks-embed__glyph {
     display: grid;
@@ -154,11 +168,31 @@
      layer (conventions §3). Inline fallback 0, not 1: with tokens.css absent
      no reduced-motion signal reaches this file at all, so identity is the
      only safe resolution — the kit's one motion-scale fallback, everywhere.
-     Hover/focus fill: --blocks-accent-on on --blocks-accent — light
-     8.08:1 · dark 8.19:1, AAA. */
+
+     Hover/focus fill: --blocks-accent-on on --blocks-accent — light #fafafa
+     on #171717 17.18:1 · dark #171717 on #e5e5e5 14.23:1, AAA. The fill
+     travels ground → accent, 17.93:1 light · 15.72:1 dark from where it
+     started, so the response reads as an inversion in greyscale and does not
+     depend on hue perception.
+
+     THE RING INVERTS WITH THE FILL RATHER THAN JOINING IT, and that is the
+     one line the neutral palette forced. This rule used to set the border to
+     --blocks-accent as well, making the hovered disc a single solid colour:
+     harmless while the accent was a mid-luminance violet, fatal now that the
+     accent is the deepest ink the palette has. Measured over the worst
+     poster a facade can carry, the solid version was fill 1.17:1 and ring
+     1.17:1 in light over black (dark over white: 1.26:1) — the disc simply
+     stopped existing, leaving the glyph floating. With the ring on
+     --blocks-accent-on the two-tone pairing survives the hover instead of
+     being spent by it: ring-to-fill 17.18:1 / 14.23:1, and the worst corner
+     is 20.12:1 light-over-black / 17.93:1 dark-over-white, over 1.4.11's 3:1
+     for the first time in either palette (the violet reached 2.51:1 /
+     2.42:1). No hue was reintroduced — both values are achromatic, and
+     --blocks-accent-on is the one token allowed on an accent fill
+     (DECISIONS 20.4). */
   .blocks-embed__control:hover .blocks-embed__glyph,
   .blocks-embed__control:focus-visible .blocks-embed__glyph {
-    border-color: var(--blocks-accent, Highlight);
+    border-color: var(--blocks-accent-on, HighlightText);
     background-color: var(--blocks-accent, Highlight);
     color: var(--blocks-accent-on, HighlightText);
     transform: scale(calc(1 + 0.06 * var(--blocks-motion-scale, 0)));
@@ -242,7 +276,7 @@
 
      The disclosure is load-bearing text (it is the keyboard-model
      warning), so it takes --blocks-ink-dim, not the faint tier:
-     light #55555d on #fbfbfa — 7.13:1 · dark #a1a1a6 on #0a0a0b — 7.69:1,
+     light #4d4d4d on #ffffff — 8.45:1 · dark #bebebe on #0a0a0a — 10.65:1,
      AAA at any size.
      ======================================================================== */
 
@@ -269,7 +303,20 @@
     1.4.1 asks of one: colour AND an underline. The kit's base layer ships
     no link policy (conventions §4 — the consuming document owns its
     prose), so the underline is declared HERE and must not be removed.
-    --blocks-accent on ground: light 8.08:1 · dark 8.19:1, AAA.
+    --blocks-accent on ground: light #171717 on #ffffff — 17.93:1 · dark
+    #e5e5e5 on #0a0a0a — 15.72:1, AAA.
+
+    THE UNDERLINE IS NOW THE WHOLE OF THE SECOND CHANNEL, and the first one
+    changed character rather than collapsing. Against the aside's own
+    --blocks-ink-dim text the link used to differ by hue and almost nothing
+    else: the violet measured 1.13:1 light / 1.06:1 dark against the
+    surrounding note, a distinction a greyscale reader never had at all.
+    Neutral accent against neutral note text is 2.12:1 light / 1.48:1 dark —
+    a real luminance step, in the direction a reader expects (darker than its
+    neighbours in light, brighter in dark), and larger than what the hue was
+    covering for. It is nowhere near enough to identify a link on its own,
+    and it never was; deleting the underline is what breaks this, in either
+    palette.
   */
   .blocks-embed__escape {
     color: var(--blocks-accent, LinkText);
@@ -289,12 +336,22 @@
      = 44px at a 16px root — WCAG 2.5.5's enhanced size, not the 24px floor
      of 2.5.8 — and the inline size is the label's width plus 2 ×
      --blocks-space-3 (12px) of padding, which exceeds 44px for any real
-     label. Text: --blocks-ink on --blocks-bg-raised — light 15.95:1 ·
-     dark 15.30:1, AAA. The hairline border is non-informational furniture
-     (--blocks-rule-strong on raised, computed for THIS plane: light
-     #d2d2cc on #f1f1ee — 1.34:1 · dark #33333a on #17171a — 1.43:1; the
-     1.47/1.58 figures in tokens.css are against the ground plane) and owes
-     no contrast — the button's meaning is its text.
+     label. Text: --blocks-ink on --blocks-bg-raised — light #0a0a0a on
+     #ffffff 19.80:1 · dark #fafafa on #171717 17.18:1, AAA. The hairline
+     border is a decorative rule with no floor (conventions §2), not a state
+     or an identifier: --blocks-rule-strong on raised, computed for THIS
+     plane, light #d4d4d4 on #ffffff — 1.48:1 · dark #2f2f2f on #171717 —
+     1.34:1; the 1.48:1 / 1.48:1 figures in tokens.css are against the
+     ground plane, and the light one coincides here because shadcn's light
+     --card IS --background.
+
+     WHICH IS WHY THE LIGHT-THEME BUTTON HAS NO FILL OF ITS OWN ANY MORE:
+     raised on ground is 1.00:1 there (dark keeps 1.10:1), so the hairline
+     is the entire drawn edge of the control in light mode. That is allowed
+     and it is recorded rather than patched — the button's meaning is its
+     text, which carries a real name and 19.80:1, so nothing about
+     identifying it depends on the edge. Giving it one back is a geometry
+     change and belongs to the visual pass.
      ======================================================================== */
 
   .blocks-embed__close {
@@ -316,7 +373,12 @@
       color var(--blocks-transition-quick);
   }
 
-  /* --blocks-accent-on on --blocks-accent: light 8.08:1 · dark 8.19:1. */
+  /* --blocks-accent-on on --blocks-accent: light #fafafa on #171717 17.18:1 ·
+     dark #171717 on #e5e5e5 14.23:1, AAA. The border joins the fill here on
+     purpose, unlike the glyph's: this control sits on the page, not on an
+     unmeasured poster, so its edge is the fill against the plane — accent on
+     raised, 17.93:1 light / 14.23:1 dark — and there is nothing for a ring
+     to defend it from. */
   .blocks-embed__close:hover,
   .blocks-embed__close:focus-visible {
     border-color: var(--blocks-accent, Highlight);
@@ -374,10 +436,23 @@
      explicit. No forced-color-adjust escape hatch is needed — everything
      here is background-COLOR, not background-image (see narration.css for
      the case that is not).
+
+     THE HOVER/FOCUS SELECTORS ARE NAMED HERE TOO, at their own (0,2,0),
+     because they now carry three author colours (accent fill, accent-on
+     ring, accent-on glyph) and they outrank the (0,1,0) rest rule below.
+     Forcing would replace all three anyway, but relying on that leaves the
+     component's forced-colors block stating a pairing the cascade has
+     already handed to a rule it does not mention — the narration rail's
+     lesson (DECISIONS entry 11). Restated, the disc is the same explicit
+     Canvas/CanvasText pair in every state; the affordance a pointing
+     reader loses is a hover tint, and the one a keyboard reader needs is
+     base.css's outline, which forcing keeps.
      ======================================================================== */
 
   @media (forced-colors: active) {
-    .blocks-embed__glyph {
+    .blocks-embed__glyph,
+    .blocks-embed__control:hover .blocks-embed__glyph,
+    .blocks-embed__control:focus-visible .blocks-embed__glyph {
       border-color: CanvasText;
       background-color: Canvas;
       color: CanvasText;

@@ -338,7 +338,7 @@ const current = normalize(Astro.url.pathname);
   }
 
   /* The sentence explaining what a section proves, quieter than the prose
-     around the specimen itself. --blocks-ink-dim: 7.13:1 light / 7.69:1 dark
+     around the specimen itself. --blocks-ink-dim: 8.45:1 light / 10.65:1 dark
      on ground (measured in tokens.css) — AAA. */
   .demo-note {
     color: var(--blocks-ink-dim);
@@ -359,8 +359,29 @@ const current = normalize(Astro.url.pathname);
     margin-block-start: var(--blocks-space-1);
   }
 
-  /* Content links: underlined, in the ink the prose runs in. */
-  main a {
+  /*
+    Content links: underlined, in the ink the prose runs in.
+
+    SCOPED OFF THE KIT, and this rule is why the exclusion exists rather than
+    being tidiness. Unlayered app CSS beats every kit layer by the cascade
+    contract (DECISIONS 3), so `color: inherit` here reached inside
+    components and overrode their own text colour while their background and
+    border — set in the same component rule — still landed. On an
+    annotated-image marker that painted the digit in the page's ink on the
+    accent fill it is supposed to contrast against: measured 1.10:1 in light
+    and 1.21:1 in dark, against the 17.18:1 / 14.23:1 the component measures
+    and documents. The component was right; this rule was quietly repainting
+    it, which is the one thing the header comment says this layout must never
+    do.
+
+    :not() rather than a narrower selector because the kit's links are not
+    all one shape — some are `.blocks-*` elements, some are inside a custom
+    element that carries the class, and a consumer's page has the same
+    problem. The general lesson belongs in the docs, not just here: an
+    unlayered `a { color }` policy will repaint kit controls, and the fix is
+    to scope it away from them.
+  */
+  main a:not([class*="blocks-"], [class*="blocks-"] *) {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.2em;

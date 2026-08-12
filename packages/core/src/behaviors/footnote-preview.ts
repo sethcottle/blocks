@@ -384,6 +384,20 @@ function release(state: State): void {
  * CSSOM. The viewport is measured from documentElement.clientWidth/Height —
  * window.inner* includes a classic scrollbar, and pinning against it would
  * let the panel slide up to a scrollbar's width under the bar.
+ *
+ * THE PANEL HANGS FROM THE REFERENCE'S INLINE START, which is its left edge
+ * in a left-to-right passage and its RIGHT edge in a right-to-left one. The
+ * physical `left` stays physical, because a `position: fixed` box is placed
+ * in physical coordinates whatever the writing direction is; what direction
+ * changes is which edge of the anchor the panel is lined up with. Aligning
+ * the left edge in both would hang an RTL panel off the far end of the word
+ * it belongs to, and — for a reference near the right of the viewport — push
+ * it into the clamp instead of under its own note.
+ *
+ * The direction is read from the REFERENCE at the moment of placement, never
+ * cached and never from the document (conventions §11.2): footnotes are
+ * exactly the content that gets quoted in another language, and this
+ * behaviour enhances every reference in the document from one place.
  */
 function place(state: State, reference: HTMLAnchorElement): void {
   if (!state.panel) return;
@@ -394,7 +408,9 @@ function place(state: State, reference: HTMLAnchorElement): void {
   const viewWidth = document.documentElement.clientWidth || window.innerWidth;
   const viewHeight = document.documentElement.clientHeight || window.innerHeight;
 
-  const left = Math.max(edge, Math.min(anchor.left, viewWidth - box.width - edge));
+  const rtl = getComputedStyle(reference).direction === "rtl";
+  const wanted = rtl ? anchor.right - box.width : anchor.left;
+  const left = Math.max(edge, Math.min(wanted, viewWidth - box.width - edge));
 
   const below = anchor.bottom + gap;
   const above = anchor.top - gap - box.height;

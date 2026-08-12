@@ -45,10 +45,52 @@ covers your app chrome; blocks covers your words.
   `color-scheme: light` / `dark` on any ancestor — this works identically for
   `data-theme` attributes, Tailwind's `.dark`, or OS preference. No
   `:root[data-theme]` triple-selector patterns anywhere in the kit.
+- **The default palette is shadcn/ui's, and every color with a counterpart
+  there is bridged** (DECISIONS 20). The shape is exactly:
+  `--blocks-<name>: var(<their variable>, light-dark(<light>, <dark>))` — the
+  consumer's variable when the page defines it, the kit's measured default
+  when it does not. Two rules follow and both are normative:
+  - **The bridge hands over the color AND its measurement.** A recorded ratio
+    describes the *fallback*, which is the value the kit ships and the only
+    one it can measure. A consumer who redefines `--foreground` owns the ratio
+    that results. Say so where a ratio is recorded; never state a ratio for a
+    value the kit does not declare.
+  - **Bridge by VALUE, not by role name.** `--blocks-bg-row` is the hover
+    plane, whose role is shadcn's `--accent` — it bridges `--muted`, which
+    carries the identical value in every shadcn theme, because `--accent` is
+    the likeliest name on an arbitrary page to already hold a brand color and
+    a chromatic plane voids every ink ratio measured against it. A token with
+    no true counterpart (`--blocks-ink-2`, `--blocks-ink-dim`,
+    `--blocks-rule-strong`, the leaders, selection, the two small radii) is
+    **not** bridged to the nearest-looking one; it is derived by an arithmetic
+    written down beside it and then measured.
+  - **A `.dark` class cannot move `color-scheme`.** With the bridge live,
+    bridged tokens follow the consumer's class while every unbridged
+    `--blocks-*` token and every UA control follow `color-scheme`. The kit does
+    not adopt `.dark`; the consumer reconciles the two in two lines
+    (`:root { color-scheme: light } .dark { color-scheme: dark }`), and any
+    doc that shows a Tailwind v4 setup must show them.
+- **`--blocks-focus` is the one color that does not inherit its shadcn
+  counterpart.** It does not bridge `--ring`: shadcn's light `--ring` measures
+  2.58:1 on their own `--background` (2.37:1 on the hover plane), under the
+  3:1 WCAG 1.4.11 asks of a focus indicator. The kit's default is measured and
+  compliant in both themes; consumers who have checked their own ring opt in
+  with one declaration, `--blocks-focus: var(--ring)`. A focus ring may never
+  be inherited into a failure.
 - **Every color pair ships a measured WCAG contrast ratio in a comment**,
   computed with the relative-luminance formula for both themes. Never estimate.
   When oklch gamut mapping is involved, compute both the spec chroma-reduction
-  map and the per-channel clamp, and record the lower ratio.
+  map and the per-channel clamp, and record the lower ratio. Compute with
+  `packages/specimens/src/colour.ts` (dependency-free, runs under
+  `node --experimental-strip-types`) so a comment and a specimen cannot
+  disagree by construction. **Changing a palette value invalidates every ratio
+  measured against it, in every file** — recompute them all, or the kit's
+  central honesty claim is false in the files nobody reopened.
+- **Floors, so a recorded ratio can be read against something:** body and
+  meaningful text ≥ 4.5:1 (the kit's ramp mostly clears 7:1 — keep AAA where
+  the value allows and say where it does not); non-text meaningful UI and focus
+  indicators ≥ 3:1 (WCAG 1.4.11); purely decorative hairlines have no floor and
+  must say so where they are recorded.
 - Core vocabulary (defaults live in `packages/core/src/styles/tokens.css`):
   - Text ramp: `--blocks-ink`, `--blocks-ink-2`, `--blocks-ink-dim`, `--blocks-ink-faint`
   - Planes: `--blocks-bg-ground`, `--blocks-bg-raised`, `--blocks-bg-row`

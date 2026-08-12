@@ -16,31 +16,49 @@
   only. Load-bearing colour tokens carry system-colour fallbacks so partial
   token adoption degrades to legible rather than to invisible (conventions §2).
 
-  CONTRAST, computed with the WCAG 2.x relative-luminance formula against the
-  kit palette, for both themes. The card's plane is --blocks-bg-raised; the
-  picture plate and the disclosure strip are recessed to --blocks-bg-ground.
+  CONTRAST, computed with packages/specimens/src/colour.ts — the WCAG 2.x
+  relative-luminance formula, never an estimate (conventions §2) — against the
+  kit palette, for both themes, light first. The card's plane is
+  --blocks-bg-raised; the picture plate and the disclosure strip are recessed
+  to --blocks-bg-ground.
 
-    name / price      --blocks-ink on raised        15.95:1 · 15.30:1   AAA
-    disclosure        --blocks-ink-2 on ground      10.73:1 · 11.75:1   AAA
+    name / price      --blocks-ink on raised        19.80:1 · 17.18:1   AAA
+    disclosure        --blocks-ink-2 on ground      14.55:1 · 14.30:1   AAA
     reason / host /
-    availability      --blocks-ink-dim on raised     6.53:1 ·  6.95:1   AAA†
-    monogram          --blocks-ink-faint on ground   5.10:1 ·  5.19:1   AA
-    hover underline   --blocks-accent on raised      7.39:1 ·  7.41:1   AAA
-    card hairline     --blocks-rule on ground        1.24:1 ·  1.31:1   furniture
-    plate vs card     ground on raised               1.09:1 ·  1.11:1   furniture
+    availability      --blocks-ink-dim on raised     8.45:1 ·  9.65:1   AAA
+    monogram          --blocks-ink-faint on ground   4.95:1 ·  7.66:1   AA†
+    hover underline   --blocks-accent on raised     17.93:1 · 14.23:1   AAA
+    card hairline     --blocks-rule on ground        1.26:1 ·  1.26:1   furniture
+    disclosure rule   --blocks-rule-strong on ground 1.48:1 ·  1.48:1   furniture
+    plate vs card     ground on raised               1.00:1 ·  1.10:1   furniture
 
-  † AAA for large text, AA with margin for small. The HOST is the one value
-    the audit of the source component asked to be re-checked: it sat on
-    --ink-faint at meta size, which measures 4.66:1 light · 4.69:1 dark on
-    this plane — over the 4.5:1 of WCAG 1.4.3 and with nothing left over for a
-    consumer's retheme. It is also no longer decoration: the host is part of
-    the link's accessible name now, so it moved up to --blocks-ink-dim. The
-    monogram keeps --ink-faint because it is aria-hidden decoration behind a
-    name that is already text, and it measures 5.10:1 / 5.19:1 anyway.
+  WHAT A RATIO HERE DESCRIBES. The kit's colour tokens bridge the consumer's
+  shadcn variables with the kit's measured defaults as var() fallbacks
+  (DECISIONS 20). Every number above is that FALLBACK — the value the kit
+  ships and the only one it can measure. A page that defines --card,
+  --foreground, --muted-foreground, --primary and the rest paints its own
+  palette through these same declarations and owns the ratios that result.
 
-  The two "furniture" pairs carry no meaning and owe no text contrast: the
-  card's edge and the plate's recess are both restated by a hairline, and
-  every fact on the card is words (conventions §5 — never a line alone).
+  † The monogram keeps --blocks-ink-faint because it is aria-hidden decoration
+    standing in for a photograph, behind a name that is already text; it owes
+    nothing and clears AA anyway. The HOST is the value the audit of the source
+    component asked to be re-checked: it sat on --ink-faint at meta size, which
+    measures 4.95:1 light · 6.94:1 dark on the card — over the 4.5:1 of WCAG
+    1.4.3, but with little left over for a consumer's retheme. It is also no
+    longer decoration, since the host is part of the link's accessible name, so
+    it moved up to --blocks-ink-dim and stayed there.
+
+  THE PLANES STOPPED SEPARATING IN LIGHT, and that is the one thing the
+  neutral palette changed here. shadcn's light theme makes --background and
+  --card the same white, so the recess under the disclosure and under the
+  picture plate is 1.00:1 there — not a shade, nothing at all. Both bands are
+  therefore carried entirely by their hairlines in light mode, which is why
+  the disclosure's is --blocks-rule-strong rather than --blocks-rule (see its
+  block below) while the plate's, which is decoration, is not. The three
+  "furniture" pairs carry no meaning and owe no contrast minimum of any kind
+  (conventions §2: decorative hairlines have no floor); every fact on the card
+  is words, and the disclosure is a sentence (conventions §5 — never a line
+  alone).
 */
 
 @layer blocks.components {
@@ -105,7 +123,13 @@
     something it cannot do — the source's rule, kept.
 
     Two channels, never colour alone (WCAG 1.4.1): the border strengthens AND
-    the name gains an underline. The 2px lift is decorative and multiplied by
+    the name gains an underline. Measured, and the order of those two is not
+    arbitrary: the border step is --blocks-rule → --blocks-rule-strong, which
+    against the card's plane is 1.26:1 → 1.48:1 light and 1.14:1 → 1.34:1 dark
+    — a real change but a quiet one at hairline weight, and quieter still in
+    the dark theme. The UNDERLINE is the channel a reader actually catches,
+    and it is a shape rather than a hue, so it survives greyscale, forced
+    colours and a consumer's retint. The 2px lift is decorative and multiplied by
     --blocks-motion-scale, so reduced motion removes the travel and leaves
     both signals intact. Inline fallback 0, not 1: with tokens.css absent no
     reduced-motion signal reaches the CSS at all, so identity is the only
@@ -134,22 +158,37 @@
 
      First in the DOM, first on the screen, and given the recessed plane and a
      hairline under it so it reads as a band across the top of the card rather
-     than as the first line of its copy. The hairline is the load-bearing
-     channel: --blocks-bg-ground against --blocks-bg-raised is 1.09:1 light ·
-     1.11:1 dark, which is a shade, not a boundary, and forced colours flatten
-     it away entirely (see below).
+     than as the first line of its copy.
 
-     No icon, no colour coding, no badge. A badge is a token, and a token is
-     the shape the FTC's own guidance names as the one ordinary readers do not
-     understand — so the disclosure is a sentence, at reading size, in a text
-     colour. It is deliberately NOT smaller than the reason it sits above.
+     THE HAIRLINE IS NOW THE WHOLE OF THAT CHANNEL, which is why it is the
+     only line on this card drawn in --blocks-rule-strong. The recess used to
+     be a shade — --blocks-bg-ground against --blocks-bg-raised — and under
+     the neutral palette that pair is 1.00:1 in light (1.10:1 dark): in the
+     light theme the band has no fill of its own at all, and forced colours
+     flatten the dark one away too (see below). Against the ground plane
+     rule-strong measures 1.48:1 light · 1.48:1 dark where --blocks-rule
+     measures 1.26:1 · 1.26:1. Both are decorative hairlines with no floor to
+     clear, so this is not a compliance fix — it is the strongest achromatic
+     line the token layer publishes, spent on the one band in this kit that is
+     a legal-adjacent affordance, at the moment its other visual channel went
+     to zero. It also reads as deliberate: the card's own edge stays
+     --blocks-rule, so the band's boundary is the heavier of the two.
+
+     WHAT ACTUALLY CARRIES THE DISCLOSURE IS THE SENTENCE, and that got
+     louder rather than quieter: --blocks-ink-2 on the ground plane is
+     14.55:1 light · 14.30:1 dark, at --blocks-fs-small, first in the reading
+     order, refused-at-build-time if absent. No icon, no colour coding, no
+     badge. A badge is a token, and a token is the shape the FTC's own
+     guidance names as the one ordinary readers do not understand — so the
+     disclosure is a sentence, at reading size, in a text colour. It is
+     deliberately NOT smaller than the reason it sits above.
      ========================================================================== */
 
   .blocks-product-card__disclosure {
     margin: 0;
     padding: var(--blocks-space-2, 0.5rem)
       var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
-    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule-strong, ButtonBorder);
     background-color: var(--blocks-bg-ground, Canvas);
     color: var(--blocks-ink-2, CanvasText);
     font-size: var(--blocks-fs-small, 0.8125rem);
@@ -163,7 +202,12 @@
      Both states occupy the same square, so a half-photographed shelf stays a
      shelf and an image landing later moves nothing. Recessed to
      --blocks-bg-ground against the card's --blocks-bg-raised, so it reads as
-     a plate the product sits on rather than as part of the card.
+     a plate the product sits on rather than as part of the card — in the dark
+     theme, at 1.10:1. In light that pair is 1.00:1 and the recess does not
+     paint at all, leaving the plate's --blocks-rule hairline (1.26:1) to draw
+     it. Unlike the disclosure's band this one is pure decoration behind a
+     photograph, so it is left on the same rule as the card's own edge and
+     owes no floor.
 
      The square is fixed HERE rather than by the file's intrinsic size, which
      is what makes the image optional in the props and makes layout shift
@@ -269,6 +313,11 @@
     text-decoration: var(--blocks-product-card-link-decoration, none);
   }
 
+  /* --blocks-accent on the card's plane: 17.93:1 light · 14.23:1 dark, far
+     over the 3:1 a non-text state indicator owes (WCAG 1.4.11). With the
+     accent now the palette's deepest ink rather than a mid-lightness violet,
+     this underline is drawn in very nearly the name's own colour — the SHAPE
+     is what says "hovered", which is what it was always supposed to be. */
   .blocks-product-card__link:hover,
   .blocks-product-card__link:focus-visible {
     text-decoration: underline;
@@ -312,6 +361,10 @@
     padding-block-start: var(--blocks-space-2, 0.5rem);
   }
 
+  /* The number sits at the top of the ramp with the name — --blocks-ink on
+     the card, 19.80:1 light · 17.18:1 dark, AAA. It has never carried a
+     colour of its own and does not gain one now: a price the kit did not
+     fetch may not be dressed up as a live one. */
   .blocks-product-card__price {
     margin: 0;
     color: var(--blocks-ink, CanvasText);
@@ -321,7 +374,14 @@
 
   /* The date the price was true. Quieter than the number, and inseparable
      from it: the kit never fetches a price, so the card prints when a human
-     last checked one. */
+     last checked one. --blocks-ink-dim on the card, 8.45:1 light · 9.65:1
+     dark — AAA at a size that owes 4.5:1.
+
+     AVAILABILITY IS A SENTENCE THE AUTHOR WROTE, in this same tier, and there
+     is deliberately no in-stock/out-of-stock colour anywhere in this file to
+     have lost when the palette went neutral. A green pill and a red pill would
+     be a state the kit cannot verify, told in the one channel that fails
+     WCAG 1.4.1 on its own. */
   .blocks-product-card__price-note,
   .blocks-product-card__availability {
     color: var(--blocks-ink-dim, CanvasText);

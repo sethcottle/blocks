@@ -1,5 +1,11 @@
 # Systems review — blocks as a system
 
+> **Palette note (2026-08-12).** This report predates the shadcn re-theme
+> (DECISIONS 20). Every contrast ratio quoted below describes the OLD violet
+> palette and is now wrong — the findings and reasoning stand, the numbers do
+> not. Recompute with `packages/specimens/src/colour.ts` before carrying any
+> figure from this document into code.
+
 > ## Fixed in this pass — 2026-08-11 (added after the review)
 >
 > The findings below were worked in four parallel chains and then re-proved,
@@ -535,8 +541,11 @@ contract. The majority rule (7 components: ink-dim + fs-small + a measured ratio
 comment) is almost certainly the intent — adopting the minority rule would delete
 seven measured contrast pairs. If so, add the pair plus
 `line-height: var(--blocks-lh-normal, 1.5)` to `.blocks-embed__caption` and
-`.blocks-before-after__caption` with the 7.13:1 / 7.69:1 numbers carried into the
-comment.
+`.blocks-before-after__caption` — and **compute the ratio, do not carry a number
+from this document into the comment.** This report predates the shadcn re-theme
+(DECISIONS 20), so every ratio it quotes describes the old violet palette:
+`--blocks-ink-dim` on ground was 7.13:1 / 7.69:1 then and is **8.45:1 / 10.65:1**
+now. Measure with `packages/specimens/src/colour.ts`, as conventions §2 requires.
 
 ---
 

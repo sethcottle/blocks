@@ -18,9 +18,12 @@
 
   Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
   blocks.components;` once, first; this file only fills its slot. Every
-  ratio quoted below was re-derived for this port with the WCAG 2.x
-  relative-luminance formula against the token hexes in @blocks-md/core
-  tokens.css — measured, never estimated (conventions §2).
+  ratio quoted below was re-derived with the WCAG 2.x relative-luminance
+  formula against the token hexes in @blocks-md/core tokens.css — measured
+  with packages/specimens/src/colour.ts, never estimated (conventions §2).
+  Re-measured in full when the palette moved to shadcn's neutrals: every
+  number here describes the current hexes, not the violet ramp this was
+  extracted against.
 */
 
 @layer blocks.components {
@@ -37,13 +40,18 @@
        results is ruled off from the text that introduces it. Non-
        informational furniture (tokens.css) — it separates, it never
        signifies — so it owes no text contrast; measured anyway against the
-       ground plane: light #e3e3de — 1.24:1 · dark #26262a — 1.31:1. */
+       ground plane: light #e5e5e5 — 1.26:1 · dark #232323 — 1.26:1. The
+       neutral palette made the two themes agree exactly, which the old
+       violet-tinted ramp did not; the line is the same weight either way. */
     border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
     /* The quiet tier, inherited by the claim's own punctuation (the comma
        and full stop are text nodes outside the label/basis spans).
-       --blocks-ink-dim on the content planes:
-       light #55555d — ground #fbfbfa 7.13:1 AAA · raised #f1f1ee 6.53:1 AA
-       dark  #a1a1a6 — ground #0a0a0b 7.69:1 AAA · raised #17171a 6.95:1 AA */
+       --blocks-ink-dim on the content planes — AAA on all four now, where
+       the old palette had it at AA on both raised planes:
+       light #4d4d4d — ground #ffffff 8.45:1 AAA · raised #ffffff 8.45:1 AAA
+       dark  #bebebe — ground #0a0a0a 10.65:1 AAA · raised #171717 9.65:1 AAA
+       (In light the two planes are one number because shadcn's --card is
+       pure white like its --background — tokens.css records why.) */
     color: var(--blocks-ink-dim, CanvasText);
   }
 
@@ -52,8 +60,8 @@
        markup keeps the flat text a sentence regardless (see Outcome.astro). */
     display: block;
     /* The loud tier. --blocks-ink on the content planes:
-       light #16161a — ground 17.43:1 · raised 15.95:1   AAA
-       dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+       light #0a0a0a — ground 19.80:1 · raised 19.80:1   AAA
+       dark  #fafafa — ground 18.97:1 · raised 17.18:1   AAA */
     color: var(--blocks-ink, CanvasText);
     font-family: var(--blocks-font-display);
     font-size: var(--blocks-fs-display);
@@ -114,12 +122,14 @@
   @media print {
     /* The served arrangement IS the printed arrangement: nothing is hidden,
        nothing rearranges, so conventions §1.4 is satisfied with nothing to
-       restore. The inks only improve on paper (light --blocks-ink-dim
-       #55555d on white: 7.38:1, up from 7.13:1 on the ground plane it
-       left). One print-specific rule instead: a page break between the
-       figure and its claim would be the very separation this component
-       exists to refuse — the number on one page, its baseline on the next —
-       so the block declines to fragment. */
+       restore. The inks do not change on paper either, which is new: light
+       --blocks-ink-dim #4d4d4d measures 8.45:1 on white and 8.45:1 on the
+       ground plane it left, because shadcn's light --background IS white.
+       (The old palette's off-white ground made this a small improvement;
+       now it is an identity.) One print-specific rule instead: a page break
+       between the figure and its claim would be the very separation this
+       component exists to refuse — the number on one page, its baseline on
+       the next — so the block declines to fragment. */
     .blocks-outcome {
       break-inside: avoid;
     }

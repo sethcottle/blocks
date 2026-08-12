@@ -267,16 +267,28 @@ Anatomy). Style by part, not by class:
 ```
 
 Global tokens consumed, with the ratios measured in `video.css` (WCAG 2.x
-relative luminance, both themes): the demo toggle is `--blocks-ink` on
-`--blocks-bg-ground` (glyph/text/border 17.43:1 light · 16.93:1 dark — the
-two-tone ground-fill-in-ink-ring pair is a contrast decision: on an
-unmeasured video frame, whichever tone the frame matches, the other
-separates), hover/focus `--blocks-accent-on` on `--blocks-accent` (8.08:1 ·
-8.19:1), described link `--blocks-accent` on ground (8.08:1 · 8.19:1,
+relative luminance, light · dark, against the kit's default palette): the demo
+toggle is `--blocks-ink` on `--blocks-bg-ground` (glyph/text/border 19.80:1 ·
+18.97:1 — the two-tone ground-fill-in-ink-ring pair is a contrast decision: on
+an unmeasured video frame, whichever tone the frame matches, the other
+separates), hover/focus `--blocks-accent-on` on `--blocks-accent` (17.18:1 ·
+14.23:1), described link `--blocks-accent` on ground (17.93:1 · 15.72:1,
 underlined — never colour alone), caption `--blocks-ink-dim` on ground
-(7.13:1 · 7.69:1), fallback text `--blocks-ink-dim` on raised (6.53:1 ·
-6.95:1), transcript summary `--blocks-ink-2` on ground (10.73:1 · 11.75:1),
+(8.45:1 · 10.65:1), fallback text `--blocks-ink-dim` on raised (8.45:1 ·
+9.65:1), transcript summary `--blocks-ink-2` on ground (14.55:1 · 14.30:1),
 plus spacing/type/radius/motion-composite tokens.
+
+The underline on the described link is now carrying the whole distinction, and
+that is not a stylistic preference. The kit's default accent is neutral —
+shadcn's `--primary` is near-black on light and near-white on dark — so an
+accent-coloured link on the ground plane is very close to body text. WCAG 1.4.1
+was always the reason the underline is there; with a monochrome default it is
+also the only channel left, so it may not be removed.
+
+Every colour above bridges a shadcn variable except the two middle ink steps,
+so these are the ratios of the **defaults the kit ships**. A page that defines
+`--foreground`, `--primary`, `--card` or `--background` paints its own palette
+and owns the ratios that result.
 
 ## Accessibility
 

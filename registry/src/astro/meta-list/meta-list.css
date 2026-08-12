@@ -11,9 +11,18 @@
   blocks.components;` once, first; this file only fills its slot.
 
   CONTRAST. Every ratio quoted below is WCAG 2.x relative luminance computed
-  on the token hexes in @blocks-md/core tokens.css — measured, never
-  estimated (conventions §2) — and stated for BOTH themes, against both
-  content planes, because a component cannot know which plane it lands on.
+  on the token hexes in @blocks-md/core tokens.css with
+  packages/specimens/src/colour.ts — measured, never estimated (conventions
+  §2) — and stated for BOTH themes, against both content planes, because a
+  component cannot know which plane it lands on. Re-measured in full when
+  the palette moved to shadcn's neutrals; in light the two planes are now one
+  number, because shadcn's --card is pure white like its --background.
+
+  NO STATE IN THIS COMPONENT USES --blocks-accent, checked rather than
+  assumed: the strip has no interactive state at all, and its whole ink
+  vocabulary is two ramp steps (term dim, value full) whose distinction is
+  presentation on top of a <dl> that already carries the pairing. The move to
+  a monochrome accent therefore takes nothing away here.
 */
 
 @layer blocks.components {
@@ -42,9 +51,11 @@
     /* Rules above and below, the way a masthead is ruled off from the story.
        Non-informational furniture (tokens.css): they separate, they never
        signify, so they owe no text-contrast minimum. Measured anyway against
-       the ground plane — light #e3e3de 1.24:1 · dark #26262a 1.31:1 — and
+       the ground plane — light #e5e5e5 1.26:1 · dark #232323 1.26:1 — and
        pinned to CanvasText under forced colours below, where the planes that
-       visually set the strip apart are already flattened. */
+       visually set the strip apart are already flattened. The neutral
+       palette put both themes on the same number; the strip is ruled off
+       exactly as firmly in either. */
     border-block: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
   }
 
@@ -72,11 +83,15 @@
        knob for readers or languages where all-caps costs more than it
        buys. */
     text-transform: var(--blocks-meta-list-term-transform, uppercase);
-    /* --blocks-ink-dim on the content planes:
-       light #55555d — ground #fbfbfa 7.13:1 AAA · raised #f1f1ee 6.53:1 AA
-       dark  #a1a1a6 — ground #0a0a0b 7.69:1 AAA · raised #17171a 6.95:1 AA
+    /* --blocks-ink-dim on the content planes — AAA on all four now, where
+       the old palette had it at AA on both raised planes:
+       light #4d4d4d — ground #ffffff 8.45:1 AAA · raised #ffffff 8.45:1 AAA
+       dark  #bebebe — ground #0a0a0a 10.65:1 AAA · raised #171717 9.65:1 AAA
        Quieter than the value it names, and quiet is all it is: the term is
-       not signalling anything by being dimmer, the <dt> is doing that. */
+       not signalling anything by being dimmer, the <dt> is doing that. The
+       step from this to the value's full ink measures 2.34:1 light · 1.78:1
+       dark between the two inks themselves — a visible tier, and it does not
+       have to be, for the reason in the sentence before this one. */
     color: var(--blocks-ink-dim, CanvasText);
   }
 
@@ -115,8 +130,8 @@
     font-size: var(--blocks-meta-list-value-size, var(--blocks-fs-small, 0.8125rem));
     line-height: var(--blocks-lh-normal, 1.5);
     /* --blocks-ink on the content planes:
-       light #16161a — ground 17.43:1 · raised 15.95:1   AAA
-       dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+       light #0a0a0a — ground 19.80:1 · raised 19.80:1   AAA
+       dark  #fafafa — ground 18.97:1 · raised 17.18:1   AAA */
     color: var(--blocks-ink, CanvasText);
     text-wrap: pretty;
   }

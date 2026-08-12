@@ -83,8 +83,9 @@
     CONTRAST, stated honestly: the glyph is --blocks-ink-2 over a
     72%-ground translucent chip over UNKNOWN image pixels, so no fixed
     ratio can be claimed for the composite (against the pure ground the
-    pair measures light 10.73:1 · dark 11.75:1, and the chip pulls any
-    backdrop most of the way toward that ground). The mark is a
+    pair measures light #292929 on #ffffff 14.55:1 · dark #dbdbdb on
+    #0a0a0a 14.30:1, and the chip pulls any backdrop most of the way
+    toward that ground). The mark is a
     supplemental indicator, not the control and not its name: the target
     is the whole picture, the accessible name is hidden document text plus
     the image's own alt, the cursor is the platform's zoom-in, and the
@@ -110,8 +111,9 @@
       color var(--blocks-transition-quick);
   }
 
-  /* Focused or hovered, the glyph lifts to full ink: light 17.43:1 ·
-     dark 16.93:1 against the chip's ground tint. */
+  /* Focused or hovered, the glyph lifts to full ink: light #0a0a0a on
+     #ffffff 19.80:1 · dark #fafafa on #0a0a0a 18.97:1 against the chip's
+     ground tint. */
   .blocks-lightbox__trigger:hover .blocks-lightbox__trigger-mark,
   .blocks-lightbox__trigger:focus-visible .blocks-lightbox__trigger-mark {
     opacity: 1;
@@ -233,13 +235,15 @@
   }
 
   /* Hairline furniture; carries no meaning, owes no ratio (rule on
-     ground: light 1.24:1 · dark 1.31:1). */
+     ground: light #e5e5e5 on #ffffff 1.26:1 · dark #232323 on #0a0a0a
+     1.26:1 — the two themes measure identically on the neutral ramp). */
   .blocks-lightbox__bar {
     border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
   }
 
-  /* --blocks-ink-dim on ground: light 7.13:1 · dark 7.69:1 — AAA at this
-     small size. Free to wrap to as many lines as it needs: the row grows
+  /* --blocks-ink-dim on ground: light #4d4d4d on #ffffff 8.45:1 · dark
+     #bebebe on #0a0a0a 10.65:1 — AAA at this small size, both themes.
+     Free to wrap to as many lines as it needs: the row grows
      and the picture gets less, which is the correct trade — the caption
      is what says where to look. */
   .blocks-lightbox__caption {
@@ -276,7 +280,7 @@
     report was that four words of faint text at the top of a full-screen
     picture read as a caption, not as controls): a ground fill inside an
     ink ring, the far ends of the theme's own scale, measured light
-    #16161a vs #fbfbfa — 17.43:1 · dark #ededef vs #0a0a0b — 16.93:1
+    #0a0a0a vs #ffffff — 19.80:1 · dark #fafafa vs #0a0a0a — 18.97:1
     apart. Whatever is behind it, one of the two separates from it.
 
     2.75rem = 44px at the default root size: the AAA target size of WCAG
@@ -329,11 +333,33 @@
     scale: -1 1;
   }
 
-  /* Hover/focus fill: --blocks-accent-on on --blocks-accent — light
-     8.08:1 · dark 8.19:1, AAA. The scale is decorative and multiplies
-     --blocks-motion-scale, so reduced motion resolves it to scale(1)
-     through the token layer and leaves the colour change as the whole of
-     the response (conventions §3). */
+  /*
+    Hover/focus fill: --blocks-accent-on on --blocks-accent — light
+    #fafafa on #171717 17.18:1 · dark #171717 on #e5e5e5 14.23:1, AAA.
+
+    THE STATE STILL READS ON A NEUTRAL PALETTE, and it is worth saying how,
+    because the accent stopped being a hue and became a value. The response
+    is now an INVERSION rather than a tint: the fill travels from
+    --blocks-bg-ground to --blocks-accent, which is 17.93:1 light ·
+    15.72:1 dark from where it started, and the glyph travels the same
+    distance the other way. A luminance swing that size is legible in
+    greyscale and under every colour-vision deficiency, so the two-channel
+    rule (conventions §5) is satisfied more robustly than the violet
+    satisfied it.
+
+    The `border-color: var(--blocks-ink)` below restates the resting value
+    — it was already ink — and on the accent fill the ring is now 1.10:1
+    light · 1.21:1 dark, i.e. it disappears into the fill. That costs
+    nothing HERE, unlike the annotated-image disc: this disc sits on the
+    dialog's own --blocks-bg-ground, a plane the kit knows, so the fill
+    alone carries the silhouette at the ratios above. It is kept in the
+    transition list so the property still animates for a consumer whose
+    --primary is not near-ink.
+
+    The scale is decorative and multiplies --blocks-motion-scale, so
+    reduced motion resolves it to scale(1) through the token layer and
+    leaves the fill inversion as the whole of the response (conventions §3).
+  */
   .blocks-lightbox__button:not([aria-disabled="true"]):is(:hover, :focus-visible) {
     border-color: var(--blocks-ink, CanvasText);
     background-color: var(--blocks-accent, Highlight);
@@ -355,10 +381,17 @@
     behaviour's one deliberate fix over its source; the activation guard
     in the runtime is what makes the announced state true). The dimming
     is the sighted half of the same fact: --blocks-ink-faint measures
-    light 5.10:1 · dark 5.19:1 on the ground — recorded, though a
-    disabled rendering owes no minimum (WCAG 1.4.3 exempts inactive
-    controls); it stays ABOVE the 3:1 non-text floor anyway so the
-    control never visually vanishes. The ring dims with the glyph so the
+    light #707070 on #ffffff 4.95:1 · dark #a1a1a1 on #0a0a0a 7.66:1 on
+    the ground — recorded, though a disabled rendering owes no minimum
+    (WCAG 1.4.3 exempts inactive controls); it stays ABOVE the 3:1
+    non-text floor in both themes anyway, so the control never visually
+    vanishes. The distance FROM the enabled disc is what the re-theme
+    moved: ink against ink-faint measures 4.00:1 light · 2.48:1 dark, the
+    dark pair having closed up as both ends of the ramp moved outward.
+    2.48:1 is a plainly visible grey-against-white difference, and the
+    state carries a second channel regardless (the default cursor, and a
+    press that honestly does nothing), so nothing is owed — recorded so a
+    later palette pass does not narrow it further. The ring dims with the glyph so the
     whole disc recedes instead of an outlined button holding a ghost;
     cursor stays default so the pointer tells the same story.
   */
@@ -372,7 +405,8 @@
     The zoom readout. Full ink rather than a dim tier: this is the only
     thing on screen that says how far in the reader has gone and
     therefore how far back is back, which makes it content rather than
-    chrome — light 17.43:1 · dark 16.93:1. Tabular figures (the class)
+    chrome — --blocks-ink on ground, light #0a0a0a on #ffffff 19.80:1 ·
+    dark #fafafa on #0a0a0a 18.97:1. Tabular figures (the class)
     stop the bar twitching between 100% and 150%; the 5ch floor keeps the
     two discs beside it still when the readout gains a digit.
   */
@@ -385,8 +419,8 @@
 
   /* The set position, between its two buttons. Visible, aria-hidden (the
      live region announces the same fact with the image's description
-     attached). --blocks-ink-dim: light 7.13:1 · dark 7.69:1, AAA at this
-     size. */
+     attached). --blocks-ink-dim on ground: light #4d4d4d on #ffffff
+     8.45:1 · dark #bebebe on #0a0a0a 10.65:1, AAA at this size. */
   .blocks-lightbox__count {
     min-inline-size: 5ch;
     color: var(--blocks-ink-dim, CanvasText);
@@ -444,6 +478,13 @@
     max-inline-size: none;
     max-block-size: none;
     border-radius: var(--blocks-radius-2, 4px);
+    /* The plane behind a transparent PNG. No text sits on it, so no ratio
+       is owed — but recorded since the palette moved: on shadcn's light
+       theme --card equals --background, so raised-on-ground is #ffffff on
+       #ffffff, 1.00:1, and in light mode this plane is invisible (dark
+       keeps #171717 on #0a0a0a, 1.10:1). A transparent image therefore
+       reads against the dialog ground in light. Giving it an edge is a
+       geometry change and belongs to the visual pass. */
     background-color: var(--blocks-bg-raised, Canvas);
     /*
       The narrowest value that frees the double tap: `manipulation` is

@@ -193,9 +193,10 @@ Style by part:
 ```
 
 Global tokens consumed: `--blocks-ink-dim` (group caption — measured
-light 7.13:1 · dark 7.69:1 on ground, AAA at the small size), spacing and
-measure tokens. Ratios restated at the consumption sites in
-`gallery.css`.
+light 8.45:1 · dark 10.65:1 on ground against the kit's default palette, AAA
+at the small size), spacing and measure tokens. Ratios are WCAG 2.x relative
+luminance, computed rather than estimated, and restated at the consumption
+sites in `gallery.css`.
 
 ## Accessibility
 

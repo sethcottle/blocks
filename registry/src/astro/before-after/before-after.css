@@ -177,11 +177,13 @@
      carry these words for AT, so the badges are the sighted reader's copy.
 
      Badge text: --blocks-ink-2 on --blocks-bg-raised, measured (WCAG 2.x
-     relative luminance): light #3b3b42 on #f1f1ee — 9.82:1 · dark #c7c7cc
-     on #17171a — 10.62:1. AAA both themes at any size (this is the micro
+     relative luminance): light #292929 on #ffffff — 14.55:1 · dark #dbdbdb
+     on #171717 — 12.95:1. AAA both themes at any size (this is the micro
      tier). The hairline border is non-informational furniture (rule on
-     raised: light 1.14:1 · dark 1.19:1) and owes no contrast — the badge's
-     meaning is its text.
+     raised: light 1.26:1 · dark 1.14:1) and owes no contrast — the badge's
+     meaning is its text, and the badge's separation from the photograph
+     under it is its own opaque fill, which is unaffected by the raised plane
+     having become the page colour in light mode.
      ======================================================================== */
 
   .blocks-before-after__badge {
@@ -251,8 +253,10 @@
     ground colour means the mark is a light line edged in dark on the dark
     theme and a dark line edged in light on the light one, so one of the two
     tones always separates from whatever is underneath. The pair's mutual
-    contrast, measured: light #16161a against #fbfbfa — 17.43:1 · dark
-    #ededef against #0a0a0b — 16.93:1.
+    contrast, measured: light #0a0a0a against #ffffff — 19.80:1 · dark
+    #fafafa against #0a0a0a — 18.97:1. The neutral palette pushed both ends
+    of this pair further apart than the old one had them (17.43:1 / 16.93:1),
+    which is the direction a mark drawn over an arbitrary photograph wants.
 
     No transition on the position: the divider tracks the input in the same
     frame it moves (see the file header — position is state).
@@ -288,13 +292,17 @@
     explicitly) — scaling it would leave the handle hanging off the side of
     its own divider for exactly the readers who asked for less movement.
 
-    Caret glyph: --blocks-ink-2 on --blocks-bg-raised — light 9.82:1 · dark
-    10.62:1 (decorative arrows, but measured anyway; on focus they lift to
-    --blocks-ink: light 15.95:1 · dark 15.30:1). The border firms to
-    --blocks-focus on keyboard focus as a supplement to the real focus ring,
-    which base.css draws on the input itself — the input is inset to the
-    stage, so the ring lands around the whole picture, the correct indicator
-    for a control that occupies the whole picture.
+    Caret glyph: --blocks-ink-2 on --blocks-bg-raised — light 14.55:1 · dark
+    12.95:1 (decorative arrows, but measured anyway; on focus they lift to
+    --blocks-ink: light 19.80:1 · dark 17.18:1 — a 1.36:1 / 1.33:1 step,
+    which is why the BORDER carries the focus supplement and the glyph only
+    seconds it). The border firms to --blocks-focus on keyboard focus, which
+    against its resting --blocks-rule-strong is a 13.36:1 light / 12.83:1
+    dark change — unmissable, and no shape channel is owed here because this
+    is a supplement to the real focus ring, which base.css draws on the input
+    itself — the input is inset to the stage, so the ring lands around the
+    whole picture, the correct indicator for a control that occupies the
+    whole picture.
   */
   .blocks-before-after__knob {
     position: absolute;
@@ -464,9 +472,9 @@
      [data-blocks-ready], so the attribute and the stylesheet cannot
      disagree about whether it is on the page.
 
-     Label: --blocks-ink-dim on --blocks-bg-ground — light 7.13:1 · dark
-     7.69:1, AAA. Readout: --blocks-ink-faint on ground — light 5.10:1 ·
-     dark 5.19:1, AA for its meta size; it is an aria-hidden duplicate for
+     Label: --blocks-ink-dim on --blocks-bg-ground — light 8.45:1 · dark
+     10.65:1, AAA. Readout: --blocks-ink-faint on ground — light 4.95:1 ·
+     dark 7.66:1, AA for its meta size; it is an aria-hidden duplicate for
      people who can see it and want a number — the input's own
      aria-valuetext carries the value in a better form, naming both states.
      ======================================================================== */
@@ -497,7 +505,7 @@
      CAPTIONS
 
      State names inside captions: --blocks-ink-2 on --blocks-bg-ground —
-     light 10.73:1 · dark 11.75:1, AAA. Caption body colour is left to the
+     light 14.55:1 · dark 14.30:1, AAA. Caption body colour is left to the
      consumer's prose styles (a kit cannot name them); the measure cap keeps
      a wide comparison's caption from running to a 175-character line.
      ======================================================================== */

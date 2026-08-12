@@ -262,10 +262,20 @@ convenience is opt-in:
 | `Tab` / `Shift+Tab` | Fields, after opting in | Insert / remove two spaces (line-wise across multi-line selections). |
 | `Escape` | Inside a field, while indenting | Turn indentation off, leave focus where it is, and say so. One meaning, not two. |
 | `Ctrl+Tab` / `Cmd+Tab` / `Alt+Tab` | Anywhere | Passed through — they belong to the browser and the window manager. |
-| `ArrowRight` / `ArrowLeft` | Language tabs | Next/previous pane, wrapping, selection following focus. |
-| `Home` / `End` | Language tabs | First / last tab (page scroll suppressed only for handled keys). |
+| `ArrowRight` / `ArrowLeft` | Language tabs | The pane to the right/left, wrapping, selection following focus. The two swap in a right-to-left row (see **Right-to-left** below). |
+| `Home` / `End` | Language tabs | First / last tab in the sequence — the same tabs in either writing direction (page scroll suppressed only for handled keys). |
 | `ArrowUp` / `ArrowDown` | Language tabs | Deliberately untouched, so the page still scrolls from mid-article. |
 | `Enter` / `Space` | Tabs, toggle, reset | Native activation — the tabs are real buttons under automatic activation, so the press is already selected. |
+
+**Right-to-left.** The language row is a horizontal tablist, so its arrows name
+a place on the screen and swap in an RTL row: `ArrowRight` selects the pane to
+the right, which is the *previous* one. `Home` and `End` do not swap — they are
+the ends of the sequence. The direction is read from the row's own computed
+style at the moment of the press, never cached and never taken from the
+document, so a playground inside a passage in the other direction gets its own
+answer. Everything else in the editor is direction-neutral: the panes, the
+footer and the toggle are laid out with logical properties, and the code inside
+a field is the reader's own text, which the platform bidi-orders on its own.
 
 The opt-in checkbox sits BEFORE the fields in DOM and tab order — a reader
 meets the switch on the way in, not after they are stuck — and the whole

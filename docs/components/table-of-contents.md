@@ -376,12 +376,33 @@ consumption site in `table-of-contents.css`):
 
 | Token | Role | Light | Dark |
 | --- | --- | --- | --- |
-| `--blocks-ink-dim` | label, row at rest | 7.13:1 ground · 6.53:1 raised | 7.69:1 · 6.95:1 |
-| `--blocks-ink` | row hovered, row current | 17.43:1 · 15.95:1 | 16.93:1 · 15.30:1 |
-| `--blocks-ink-faint` | index number | 5.10:1 · 4.66:1 | 5.19:1 · 4.69:1 |
-| `--blocks-accent` | current index + marker bar | 8.08:1 · 7.39:1 | 8.19:1 · 7.41:1 |
-| `--blocks-rule` | the disclosure bar's edge | 1.24:1 (non-informational) | 1.31:1 |
+| `--blocks-ink-dim` | label, row at rest | 8.45:1 ground · 8.45:1 raised | 10.65:1 · 9.65:1 |
+| `--blocks-ink` | row hovered, row current | 19.80:1 · 19.80:1 | 18.97:1 · 17.18:1 |
+| `--blocks-ink-faint` | index number | 4.95:1 · 4.95:1 | 7.66:1 · 6.94:1 |
+| `--blocks-accent` | current index + marker bar | 17.93:1 · 17.93:1 | 15.72:1 · 14.23:1 |
+| `--blocks-rule` | the disclosure bar's edge | 1.26:1 (non-informational) | 1.14:1 on raised |
 | `--blocks-bg-raised` | the disclosure panel's plane | — | — |
+
+The light column repeats itself because it should: on shadcn's default
+palette `--card` equals `--background`, so the raised plane and the page
+are the same white and every ink measures the same against both. The
+disclosure panel still occludes the prose behind it — an opaque white over
+white text hides that text — but its bottom hairline is the whole of its
+visible edge in light mode. If your theme wants that bar to read as a
+lifted surface, give `--card` a tint or the bar a stronger edge; the
+component reads both from your variables.
+
+**The current-section marker is a shape, and that is what the neutral
+default relies on.** The bar in the row's gutter is absent from every
+other row, which is the WCAG 1.4.1 channel. The two colour channels moved
+in opposite directions under the re-theme and both were re-measured: the
+index's lift from `--blocks-ink-faint` to `--blocks-accent` is now a
+3.62:1 (light) / 2.05:1 (dark) luminance step where the old violet gave
+1.59:1 / 1.58:1 — a hue change with almost no luminance in it — so that
+signal got stronger for a reader who separates no hues. What went is the
+index reading as a *different colour* from its row: `--blocks-accent` is
+1.10:1 (light) / 1.21:1 (dark) against `--blocks-ink`, so a current row is
+one tone throughout. Nothing depended on that difference.
 
 **If your site has an unlayered link policy, it wins — by design.** A
 rule like `article a { color: inherit; text-decoration: underline }` beats

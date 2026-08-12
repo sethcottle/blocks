@@ -324,7 +324,7 @@ Component-local tokens (the per-instance API):
 | `--blocks-subscribe-gap`           | `--blocks-space-4`     | Gap between form rows.                                          |
 | `--blocks-subscribe-title-size`    | `--blocks-fs-title`    | Heading size.                                                   |
 | `--blocks-subscribe-field-bg`      | `--blocks-bg-ground`   | The input's plane.                                              |
-| `--blocks-subscribe-field-rule`    | `--blocks-ink-faint`   | The input's border. **Must clear 3:1 against both planes** (WCAG 1.4.11) — the default is 4.66:1 / 4.69:1 against the card. Not `--blocks-rule-strong`, which measures 1.34:1 / 1.43:1 there and fails. |
+| `--blocks-subscribe-field-rule`    | `--blocks-ink-faint`   | The input's border. **Must clear 3:1 against both planes** (WCAG 1.4.11) — the default is 4.95:1 / 6.94:1 against the card. Not `--blocks-rule-strong`, which measures 1.48:1 / 1.34:1 there and fails. |
 | `--blocks-subscribe-field-padding` | `--blocks-space-3`     | Inline padding in the input. The invalid state's border width is compensated against this exact value, so nothing shifts. |
 | `--blocks-subscribe-control-size`  | `2.75rem`              | The 44px target floor for the input, the button, and the consent label. Lower it only with the arithmetic in front of you. |
 | `--blocks-subscribe-accent`        | `--blocks-accent`      | The submit button's fill and the checkbox's `accent-color`.     |
@@ -332,14 +332,30 @@ Component-local tokens (the per-instance API):
 | `--blocks-subscribe-error-ink`     | `--blocks-ink`         | Error message text.                                             |
 | `--blocks-subscribe-error-rule`    | `--blocks-ink`         | The invalid field's edge and the error status rail. Set this to your danger colour if you have one; it must clear 3:1 against the card. |
 | `--blocks-subscribe-success-ink`   | `--blocks-ink`         | Success message text.                                           |
-| `--blocks-subscribe-success-rule`  | `--blocks-accent`      | The success status rail. 7.39:1 / 7.41:1 by default.            |
+| `--blocks-subscribe-success-rule`  | `--blocks-accent`      | The success status rail. 17.93:1 / 14.23:1 against the card by default. |
 
-The palette has one chromatic value and it is not a danger colour, so the
-error state's default ink is full `--blocks-ink` rather than an invented red
-(conventions §2 forbids a component inventing a token). That is not a
-compromise the states pay for: the error is carried by the message text, by
-the alert glyph, by `aria-invalid`, and by the field's thicker inline-start
-edge, in that order. Colour is the last channel, not the first.
+All figures above are WCAG 2.x relative luminance against the kit's default
+palette (light / dark), computed with `packages/specimens/src/colour.ts` rather
+than estimated.
+
+**The kit's default palette is achromatic** — every default colour is
+`R = G = B` in both themes, because it is shadcn's own default theme and every
+value in that theme except `--destructive` has zero chroma. So there is no
+danger colour to reach for, and the error state's default ink is full
+`--blocks-ink` rather than an invented red (conventions §2 forbids a component
+inventing a token). That is not a compromise the states pay for: the error is
+carried by the message text, by the alert glyph, by `aria-invalid`, and by the
+field's thicker inline-start edge, in that order. Colour is the last channel,
+not the first — and here it is not a channel at all, which is why the other
+four are load-bearing.
+
+One structural note that follows from the same palette: the field's own plane
+(`--blocks-subscribe-field-bg`, `--blocks-bg-ground`) measures 1.00:1 against
+the card in light mode and 1.10:1 in dark, since shadcn's light `--background`
+and `--card` are both pure white. The field's **border** is therefore the whole
+boundary of the input in light mode, which is exactly why
+`--blocks-subscribe-field-rule` carries a 3:1 floor and why `--blocks-rule-strong`
+is not an acceptable substitute for it.
 
 Every element carries a `data-blocks-part` hook. Example — a brand-coloured
 button and a danger-coloured error, safely:

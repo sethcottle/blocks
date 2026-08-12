@@ -298,12 +298,25 @@ Data-part styling:
 }
 ```
 
-Contrast, computed with the WCAG 2.x relative-luminance formula for both
-themes and recorded in `product-card.css`: name/price 15.95:1 · 15.30:1;
-disclosure 10.73:1 · 11.75:1; reason, host and availability 6.53:1 · 6.95:1;
-monogram 5.10:1 · 5.19:1; hover underline 7.39:1 · 7.41:1. The card hairline
-(1.24:1 · 1.31:1) and the plate's recess (1.09:1 · 1.11:1) carry no meaning
-and owe no text contrast — every fact on the card is words.
+Contrast, computed with the WCAG 2.x relative-luminance formula (light · dark)
+against the kit's default palette and recorded in `product-card.css`:
+name/price 19.80:1 · 17.18:1; disclosure 14.55:1 · 14.30:1; reason, host and
+availability 8.45:1 · 9.65:1; monogram 4.95:1 · 7.66:1; hover underline
+17.93:1 · 14.23:1. The card hairline (1.26:1 · 1.26:1) and the plate's recess
+(1.00:1 · 1.10:1) carry no meaning and owe no text contrast — every fact on
+the card is words.
+
+**In light mode the plate does not recess at all** (1.00:1): the kit's default
+raised plane and ground plane are both pure white there, because that is how
+shadcn's light theme is built — a card is separated from the page by
+`--border`, not by a tint. The hairline under the disclosure and under the
+plate is the whole boundary in light, which is why it is not optional. Dark
+keeps the tint at 1.10:1 and the hairline as well.
+
+These ratios describe the **defaults the kit ships**. Every colour above
+bridges a shadcn variable (`--foreground`, `--muted-foreground`, `--primary`,
+`--card`, `--background`, `--border`), so a page that defines those paints its
+own palette and owns the ratios that result.
 
 ## Accessibility
 

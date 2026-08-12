@@ -74,7 +74,7 @@
     gap: var(--blocks-tabs-gap, var(--blocks-space-1, 0.25rem));
     margin-block-end: var(--blocks-space-6, 1.5rem);
     /* The row sits on a rule the selected tab's mark then breaks.
-       Non-informational (light 1.24:1 · dark 1.31:1 against the ground
+       Non-informational (light 1.26:1 · dark 1.26:1 against the ground
        plane), so it is exempt from contrast the way a dotted leader is: the
        selection is stated twice already, by the mark and by the text colour,
        and this line carries none of it (conventions §5: meaning always has a
@@ -96,8 +96,8 @@
     border: 0;
     background: none;
     /* Rest state. --blocks-ink-dim, measured (WCAG 2.x relative luminance):
-       light #55555d — ground 7.13:1 · raised 6.53:1   (AAA on ground, AA+ on raised)
-       dark  #a1a1a6 — ground 7.69:1 · raised 6.95:1 */
+       light #4d4d4d — ground 8.45:1 · raised 8.45:1   AAA
+       dark  #bebebe — ground 10.65:1 · raised 9.65:1  AAA */
     color: var(--blocks-ink-dim, CanvasText);
     font: inherit;
     font-size: var(--blocks-fs-body, 0.9375rem);
@@ -121,7 +121,19 @@
     bar is still there or still not there, which is what WCAG 1.4.1 is asking
     for. The accent supplies the bar's colour but carries none of its meaning
     — and still clears the 3:1 non-text minimum of WCAG 1.4.11 with room to
-    spare (light #6123c0 — ground 8.08:1; dark #af97ff — ground 8.19:1).
+    spare (light #171717 — ground 17.93:1; dark #e5e5e5 — ground 15.72:1).
+
+    THE ACCENT IS NOW THE SAME TONE AS THE SELECTED LABEL, and that changes
+    nothing here. On the kit's shadcn-derived default palette --blocks-accent
+    is 1.10:1 (light) / 1.21:1 (dark) against --blocks-ink, so the bar no
+    longer separates itself from the word above it the way a violet did. It
+    was never asked to: a mark's contrast claim is against the PLANE it is
+    drawn on, and the state it carries is its presence rather than its tone.
+    What the neutral palette actually did to the second channel is make it
+    stronger — ink-dim → ink is a 2.34:1 (light) / 1.78:1 (dark) luminance
+    step where the old ramp gave 2.44:1 / 2.20:1 across a hue change as well,
+    so a reader who separates no hues at all now sees more of this state than
+    before, not less.
 
     On a ::after rather than a border-block-end on the tab itself, so that the
     mark can be inset from the tab's padding and so that turning it on and off
@@ -140,8 +152,8 @@
   }
 
   /* Selected text. --blocks-ink, measured:
-     light #16161a — ground 17.43:1 · raised 15.95:1   AAA
-     dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+     light #0a0a0a — ground 19.80:1 · raised 19.80:1   AAA
+     dark  #fafafa — ground 18.97:1 · raised 17.18:1   AAA */
   .blocks-tabs__tab[aria-selected="true"] {
     color: var(--blocks-ink, CanvasText);
   }

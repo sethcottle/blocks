@@ -24,8 +24,8 @@
   the colour fits. Engines have instead shipped a plain per-channel clamp,
   which moves lightness and hue as well and lands somewhere else. The two
   answers are not close: `oklch(0.72 0.3 293)` clamps to #B466FF, which is
-  5.35:1 on the kit's dark raised plane, and maps to #AB89FF, which is
-  6.61:1. One declaration, 1.3 points apart, decided by the engine the reader
+  5.37:1 on the kit's dark raised plane, and maps to #AB89FF, which is
+  6.62:1. One declaration, 1.3 points apart, decided by the engine the reader
   happens to be using.
 
   ONE NUMBER IN THAT PARAGRAPH DISAGREES WITH tokens.css, DELIBERATELY, and
@@ -36,7 +36,7 @@
   bisection earlier, at a more chromatic clipped colour, which is #AB89FF.
   This file implements the clause, so it publishes what the clause produces.
   The PUBLISHED number is unaffected either way — the clamp is the lower of
-  the two in both readings, and 5.35:1 agrees to the hundredth — so the
+  the two in both readings, and 5.37:1 agrees to the hundredth — so the
   disagreement is confined to the informational half. docs/packages/
   specimens.md carries the full arithmetic.
 
@@ -93,7 +93,7 @@ export interface Candidate {
    * of the rounded colour. Measuring the float and printing the round leaves
    * a swatch whose hex and whose number describe two different colours:
    * measured, the clamp of `oklch(0.72 0.3 293)` came out 5.37:1 as a float
-   * and 5.34:1 as the #B466FF printed beside it. Small, and exactly the kind
+   * and 5.37:1 as the #B466FF printed beside it. Small, and exactly the kind
    * of small a specimen exists to make impossible.
    */
   linear: Linear;

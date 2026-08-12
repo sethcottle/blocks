@@ -1,9 +1,18 @@
 /*
   @blocks-md/core — design tokens.
 
-  Ported from the "Index at 110%" token system. Every ratio in this file was
-  computed with the WCAG 2.x relative-luminance formula — not estimated — and
-  re-verified during the port. Components consume tokens and never hard-code
+  Type, space, motion and layout are the "Index at 110%" token system. The
+  COLOUR defaults are shadcn/ui's, mapped onto this vocabulary and bridged so
+  that a consumer's own shadcn variables drive the kit wherever they exist:
+  the kit installs through a shadcn-compatible registry (DECISIONS 2), so the
+  palette it arrives with has to be the palette already on the page. The
+  COLOUR block below carries the mapping, the bridge, and the one deliberate
+  deviation from shadcn (the focus ring).
+
+  Every ratio in this file was computed with the WCAG 2.x relative-luminance
+  formula — not estimated — using packages/specimens/src/colour.ts, which is
+  the same arithmetic the specimen pages publish, so a comment here and a
+  swatch there cannot disagree. Components consume tokens and never hard-code
   a colour, a duration, or a font stack (conventions §2).
 
   Everything is declared on :where(:root, .blocks) at zero specificity inside
@@ -139,10 +148,34 @@
     */
     --blocks-measure-caption: var(--blocks-width-column);
 
+    /*
+      RADII — three steps, exactly one of them bridged.
+
+      shadcn ships a single --radius (0.625rem, 10px at a 16px root) and
+      derives its ladder from it: sm = r − 4px (6px), md = r − 2px (8px),
+      lg = r (10px), xl = r + 4px (14px).
+
+      One of the kit's steps is on that ladder. --blocks-radius-3 is 8px,
+      which is shadcn's md to the pixel, so it is declared as that arithmetic
+      and follows a consumer's --radius — at the default it computes 8px, the
+      value it has always had, and it picks up rem-relativity on the way,
+      which is the direction a reader who raised their root font size wants.
+      The bridge assumes --radius is a length, which is what shadcn declares.
+
+      --blocks-radius-1 (2px) and --blocks-radius-2 (4px) are NOT on that
+      ladder and are deliberately not bridged. The nearest published step to
+      4px is sm at 6px — half again as big, which is a material change to a
+      rendered radius and not this pass's to make. Inventing the unpublished
+      r − 6px / r − 8px to land on them would tie a 2px focus-ring rounding
+      to a token whose default is 10px and square it off silently for any
+      consumer who sets --radius small (a negative calc clamps to 0). A
+      hairline rounding is not a scale step.
+    */
     --blocks-radius-0: 0;
     --blocks-radius-1: 2px; /* Focus ring rounding, pills at small size. */
     --blocks-radius-2: 4px;
-    --blocks-radius-3: 8px; /* Image corners, small stages. */
+    /* Image corners, small stages. shadcn's md step; 8px at their default. */
+    --blocks-radius-3: calc(var(--radius, 0.625rem) - 2px);
     --blocks-radius-pill: 999px;
 
     --blocks-hairline: 1px;
@@ -196,26 +229,87 @@
     --blocks-motion-scale: 1;
 
     /* ======================================================================
-       COLOUR
+       COLOUR — shadcn/ui's default palette, in the kit's vocabulary.
 
        Every colour is declared once with light-dark(): light value first,
-       dark second. The dark palette was the source system's unconditional
-       default and its light palette lived in a prefers-color-scheme block;
-       both are carried verbatim. `color-scheme: light dark` at the top of
-       this scope makes the OS preference the kit default; consumers pin a
-       theme with `color-scheme` on any ancestor (see the note there).
+       dark second. `color-scheme: light dark` at the top of this scope makes
+       the OS preference the kit default; consumers pin a theme with
+       `color-scheme` on any ancestor (see the note there). That mechanism is
+       unchanged and is still the kit's only one — the kit does NOT adopt
+       shadcn's `.dark` class (DECISIONS 3).
 
-       Ratios are text against the plane named. Two content planes exist and
-       no more: --blocks-bg-ground and --blocks-bg-raised. --blocks-bg-row is
-       the hover plane, measured too, because a highlight that quietly drops
-       text under 4.5:1 is a real failure.
+       WHAT THE VALUES ARE NOW. Every default below is shadcn's current
+       default theme, converted from the oklch it publishes to the sRGB hex a
+       browser paints. Two exceptions, both stated where they occur: where
+       shadcn has no equivalent (the two middle ink steps, three of the four
+       line steps, the selection band, the scrollbar thumb) the value is
+       DERIVED from theirs by an arithmetic written down beside it and then
+       measured; and one value is deliberately one step off theirs because
+       theirs misses a floor (--blocks-ink-faint). Every colour in shadcn's
+       theme except --destructive has zero chroma, and every derivation here
+       keeps that, so the kit's default palette is achromatic end to end —
+       R = G = B in every hex below, both themes. The source site's
+       violet is gone as a DEFAULT, not as a capability: --blocks-accent is
+       still one token, still the only declaration a themer needs to give the
+       kit a colour, and the per-instance brand-colour contract below is
+       untouched.
+
+       THE BRIDGE. Each colour with a shadcn counterpart is declared
+
+           --blocks-<name>: var(<their variable>, light-dark(<light>, <dark>));
+
+       so on a page that defines the shadcn variables the kit paints the
+       CONSUMER's palette, and on a page that does not it paints the measured
+       default in the fallback. A var() whose fallback is a light-dark() is
+       legal — a fallback is an arbitrary token sequence, substituted before
+       the value is parsed — and it is verified in the built playground
+       rather than assumed.
+
+       The bridge hands over the colour AND its measurement. The ratios in
+       this file describe the fallbacks; they are the values the kit ships
+       and the only ones it can measure. A consumer who redefines
+       --foreground owns the ratio that results. Opting out of any single
+       bridge is one declaration — redeclare the --blocks-* token with a
+       plain light-dark(), because a --blocks-* token the consumer sets is
+       not a var() lookup at all.
+
+       THEME SWITCHING WHEN THE BRIDGE IS LIVE — the one thing to get right.
+       When the shadcn variables are present, THEIR mechanism is what
+       switches them: Tailwind v4 toggles a `.dark` CLASS, and a class cannot
+       move `color-scheme`. So on a page whose reader has a light OS and who
+       has switched the site to dark, the bridged tokens go dark while
+       everything that follows color-scheme stays light — the UA's own form
+       controls (checkbox, radio, select popup, date picker), scrollbars,
+       spellcheck underlines, the caret, and the light-dark() half of every
+       --blocks-* token that consumer did not define (the two interpolated
+       ink steps, the line family, the focus ring, selection). The fix is one
+       line, and it is the line that page needs anyway for the platform's
+       own sake:
+
+           :root { color-scheme: light }
+           .dark  { color-scheme: dark }
+
+       With that present both mechanisms flip together and nothing here has
+       to know which one is driving. Without it, measured in the built
+       playground with the consumer's variables set dark and color-scheme
+       resolving light: --blocks-bg-ground computes rgb(10, 10, 10) and
+       --blocks-focus computes rgb(10, 10, 10) — a focus ring at 1:1 on its
+       own background, invisible. Adding the line puts the ring back at
+       rgb(250, 250, 250). That is why this paragraph is here and not in a
+       doc.
+
+       Ratios are text against the plane named. --blocks-bg-row is the hover
+       plane and is measured too, because a highlight that quietly drops text
+       under 4.5:1 is a real failure.
 
        HOW TO RE-MEASURE, and the one way this has already been got wrong.
 
        Every ratio here is WCAG 2.x relative luminance computed on the sRGB
        hex as written. Because these are literal hexes, the number and the
-       painted pixel cannot disagree, which is the entire reason the accents
-       are stored as hex rather than as an oklch() expression.
+       painted pixel cannot disagree — which is why shadcn's oklch is
+       resolved to hex here rather than copied as an oklch() expression, and
+       why the one translucent value in their set is stored composited (see
+       the lines below).
 
        The trap is in deriving a new colour from an out-of-gamut oklch()
        expression, and it is worse than it looks, because the two plausible
@@ -223,91 +317,215 @@
        chroma at constant lightness; engines have instead shipped a plain
        per-channel clamp, which changes lightness and hue as well and lands
        on a different colour. Not a rounding difference: oklch(0.72 0.3 293)
-       clamps to #B466FF — 5.35:1 on the dark raised plane — and maps to
-       #AA8DFF — 6.78:1. Same declaration, 1.4 points apart, decided by the
+       clamps to #B466FF — 5.37:1 on the dark raised plane — and maps to
+       #AB89FF — 6.62:1. Same declaration, 1.25 points apart, decided by the
        engine. So compute BOTH and record the lower ratio; that is the only
        number true for every reader. A single measurement, from either
        method, is a claim about one engine dressed up as a fact about the
-       palette.
+       palette. Nothing in the default palette is out of gamut any more (zero
+       chroma cannot be), but the per-instance accent contract below derives
+       colours this way and lives or dies on it.
+
+       (Both halves of that example moved with the re-theme and were
+       recomputed, not adjusted: the dark raised plane went #17171a → #171717,
+       which is why the clamp reads 5.37:1 where it used to read 5.35:1. The
+       map half also changed HEX. It used to quote #AA8DFF, which is a plain
+       chroma reduction; §13's just-noticeable-difference clause stops the
+       bisection earlier, at #AB89FF, and colour.ts implements the clause, so
+       the number a specimen prints and the number here are now the same
+       arithmetic. docs/packages/specimens.md carried this disagreement as an
+       open item; it is closed here. Nothing published moves either way — the
+       clamp is the lower of the two under every reading.)
        ====================================================================== */
 
-    /* The planes. The source system's --ground/--surface aliases collapsed
-       into the bg-* names; nothing consumed them separately. */
-    --blocks-bg-ground: light-dark(#fbfbfa, #0a0a0b);
-    --blocks-bg-raised: light-dark(#f1f1ee, #17171a);
-    /* Hover plane. Sits between ground and raised in dark, a shade off
-       raised in light, so a hover reads as a lift and stays quiet. */
-    --blocks-bg-row: light-dark(#f2f2ef, #131316);
+    /*
+      THE PLANES → --background / --card / --muted.
+
+      Ground is the page, raised is a card, row is a hover. shadcn's --card
+      and --popover carry the same value in both themes; --card is the one
+      named after the thing the kit's raised plane IS.
+
+      THE ROW PLANE BRIDGES --muted, NOT --accent, and the choice is
+      deliberate. By role it should be --accent: that is the surface shadcn
+      hovers with (`hover:bg-accent`), and --muted is the same value in every
+      theme they ship. But `--accent` is the single likeliest custom property
+      name for an arbitrary site to have already bound to a BRAND colour —
+      shadcn's meaning of the word is the opposite of the common one — and a
+      brand-coloured hover plane would void every ink ratio measured against
+      it. --muted carries the value with none of that risk.
+
+      IN LIGHT, RAISED EQUALS GROUND, and that is shadcn's structure rather
+      than an oversight: their light theme separates a card from the page
+      with --border, not with a tint (--background and --card are both pure
+      white). Dark keeps the tint — #0a0a0a under #171717 — so the elevation
+      cue survives there. Anything in the kit that relies on the raised tint
+      ALONE to be visible now needs its hairline in light mode.
+    */
+    --blocks-bg-ground: var(--background, light-dark(#ffffff, #0a0a0a));
+    --blocks-bg-raised: var(--card, light-dark(#ffffff, #171717));
+    --blocks-bg-row: var(--muted, light-dark(#f5f5f5, #262626));
+
+    /*
+      THE INK RAMP → --foreground at the top, --muted-foreground at the
+      bottom, and the two middle steps interpolated.
+
+      shadcn has two text colours; the kit has four. The ends anchor to
+      theirs, which keeps the ramp monotone under any theme a consumer
+      writes: their faintest text stays the kit's faintest.
+
+      The middle two are NOT bridged, because shadcn has nothing they could
+      bridge to. Their other *-foreground tokens are not ramp steps — they
+      are the ink for a named plane, and --card-foreground /
+      --secondary-foreground both equal --foreground, so bridging there would
+      collapse four steps into three. Instead each middle step is the even
+      third in oklch LIGHTNESS between the two ends (light 0.145 → 0.556 via
+      0.282 and 0.419; dark 0.985 → 0.708 via 0.893 and 0.800), resolved to
+      hex. A consumer who re-themes chromatically and wants the middle steps
+      to follow sets those two --blocks-* tokens directly.
+    */
 
     /* Primary text.
-       light #16161a — ground 17.43:1 · raised 15.95:1 · row 16.09:1   AAA
-       dark  #ededef — ground 16.93:1 · raised 15.30:1 · row 15.86:1   AAA */
-    --blocks-ink: light-dark(#16161a, #ededef);
+       light #0a0a0a — ground 19.80:1 · raised 19.80:1 · row 18.16:1   AAA
+       dark  #fafafa — ground 18.97:1 · raised 17.18:1 · row 14.50:1   AAA */
+    --blocks-ink: var(--foreground, light-dark(#0a0a0a, #fafafa));
 
-    /* Secondary text.
-       light #3b3b42 — ground 10.73:1 · raised 9.82:1 · row 9.91:1   AAA
-       dark  #c7c7cc — ground 11.75:1 · raised 10.62:1 · row 11.01:1   AAA */
-    --blocks-ink-2: light-dark(#3b3b42, #c7c7cc);
+    /* Secondary text. Interpolated; no shadcn equivalent.
+       light #292929 — ground 14.55:1 · raised 14.55:1 · row 13.34:1   AAA
+       dark  #dbdbdb — ground 14.30:1 · raised 12.95:1 · row 10.93:1   AAA */
+    --blocks-ink-2: light-dark(#292929, #dbdbdb);
 
-    /* Taglines, secondary prose. AAA on ground in both themes.
-       light #55555d — ground 7.13:1 · raised 6.53:1 · row 6.58:1
-       dark  #a1a1a6 — ground 7.69:1 · raised 6.95:1 · row 7.21:1 */
-    --blocks-ink-dim: light-dark(#55555d, #a1a1a6);
+    /* Taglines, secondary prose. Interpolated; no shadcn equivalent.
+       AAA on every plane in both themes, as before.
+       light #4d4d4d — ground 8.45:1 · raised 8.45:1 · row 7.75:1   AAA
+       dark  #bebebe — ground 10.65:1 · raised 9.65:1 · row 8.14:1   AAA */
+    --blocks-ink-dim: light-dark(#4d4d4d, #bebebe);
 
-    /* Smallest meta only. AA.
-       light #6b6b74 — ground 5.10:1 · raised 4.66:1 · row 4.70:1
-       dark  #82828a — ground 5.19:1 · raised 4.69:1 · row 4.86:1 */
-    --blocks-ink-faint: light-dark(#6b6b74, #82828a);
+    /*
+      Smallest meta only. AA — as it was before, and as shadcn's own
+      --muted-foreground is.
 
-    /* Non-informational lines. Hairline dividers and the dotted leader are
-       printed-index furniture: the row already states its meaning as text.
-       Exempt from text contrast because they carry none, and they must stay
-       that way (conventions §5: meaning always has a second channel — never
-       a line alone). Ratios against the ground plane:
+      THE ONE PLACE THE DEFAULT IS NOT SHADCN'S VALUE. Their light
+      --muted-foreground is oklch(0.556 0 0) = #737373, which measures
+      4.74:1 on the page and 4.35:1 on the hover plane — under the 4.5:1 this
+      kit will not ship meaningful text below. The default is therefore one
+      step darker, #707070, the least change that clears the floor on all
+      three planes (#717171 reaches only 4.48:1 on the hover plane). Dark
+      needs no adjustment. A consumer who defines --muted-foreground inherits
+      their own value and their own 4.35:1 on a hovered row: that pairing is
+      shadcn's, not something the kit introduces, and it is theirs to own.
+       light #707070 — ground 4.95:1 · raised 4.95:1 · row 4.54:1   AA
+       dark  #a1a1a1 — ground 7.66:1 · raised 6.94:1 · row 5.86:1   AA */
+    --blocks-ink-faint: var(--muted-foreground, light-dark(#707070, #a1a1a1));
+
+    /*
+      THE LINES → --border, and three neighbours it has no token for.
+
+      Non-informational. Hairline dividers and the dotted leader are
+      printed-index furniture: the row already states its meaning as text.
+      Exempt from text contrast because they carry none, and they must stay
+      that way (conventions §5: meaning always has a second channel — never a
+      line alone).
+
+      TRANSLUCENCY: THE KIT STORES THE COMPOSITE, THE CONSUMER KEEPS THE
+      ALPHA. shadcn's dark --border is white at 10% (--input at 15%), which
+      composites differently on every plane — over the page #232323, over a
+      card #2e2e2e, over a hovered row #3c3c3c. A token cannot state a ratio
+      for a colour whose result depends on what is behind it (colour.ts
+      refuses one outright), so the kit's DEFAULT is the composite over the
+      ground plane, opaque and measurable. Nothing is lost for a shadcn
+      consumer: their translucent --border flows through the bridge unchanged
+      and re-composites per plane exactly as they intend.
+
+      --blocks-rule-strong does not bridge. shadcn's only stronger line is
+      --input, whose role is form-control borders and which is IDENTICAL to
+      --border in light — bridging there would collapse the pair in one theme
+      and hand every kit divider a consumer's input-border colour in the
+      other. The default takes --input's dark VALUE (white at 15%,
+      composited) and, in light, the next step down the same neutral ramp.
+
+      The leaders have no shadcn counterpart at all; they keep the weights
+      the kit already had, with the hue removed. The family lands at the same
+      measured weight in both themes, which is a property worth keeping: the
+      first two steps come out symmetric from shadcn's own values, and the
+      leaders are set to continue it.
+
+      Ratios against the ground plane of their own theme:
                                         light     dark
-       --blocks-rule                    1.24:1    1.31:1   hairline dividers
-       --blocks-rule-strong             1.47:1    1.58:1   emphasised divider
-       --blocks-leader                  1.73:1    1.75:1   dotted leader at rest
-       --blocks-leader-active           1.93:1    2.25:1   leader on hovered/focused row */
-    --blocks-rule: light-dark(#e3e3de, #26262a);
-    --blocks-rule-strong: light-dark(#d2d2cc, #33333a);
-    --blocks-leader: light-dark(#c2c2bc, #3a3a40);
-    --blocks-leader-active: light-dark(#b8b8b1, #4a4a52);
+       --blocks-rule                    1.26:1    1.26:1   hairline dividers
+       --blocks-rule-strong             1.48:1    1.48:1   emphasised divider
+       --blocks-leader                  1.74:1    1.74:1   dotted leader at rest
+       --blocks-leader-active           1.94:1    1.94:1   leader on hovered/focused row */
+    --blocks-rule: var(--border, light-dark(#e5e5e5, #232323));
+    --blocks-rule-strong: light-dark(#d4d4d4, #2f2f2f);
+    --blocks-leader: light-dark(#c4c4c4, #3a3a3a);
+    --blocks-leader-active: light-dark(#bababa, #414141);
 
-    /* One chromatic value in the entire default palette. Both themes sit at
-       oklch hue 293, so light and dark are one colour at two lightnesses
-       rather than two colours that happen to co-exist. Dark holds the hue at
-       L 0.740 — the lightness where the largest in-gamut chroma at this hue
-       still clears 7:1 on the raised plane: lighter buys contrast the system
-       does not need and bleaches toward lavender; darker drops out of AAA.
-       Light is the same hue at L 0.450 with chroma 0.219 unchanged, so it is
-       the source violet made deeper, not a desaturated stand-in — deep
-       violet is what this hue has to become to clear contrast on a
-       near-white ground, expected rather than a compromise. Reads as printed
-       ink rather than a default web link, and stays quiet at the sizes it is
-       used: a status dot, a hover underline, a key light.
-       light #6123c0 — ground 8.08:1 · raised 7.39:1 · row 7.46:1   AAA, text-safe
-       dark  #af97ff — ground 8.19:1 · raised 7.41:1 · row 7.68:1   AAA, text-safe */
-    --blocks-accent: light-dark(#6123c0, #af97ff);
+    /*
+      THE ACCENT → --primary, and its ink → --primary-foreground.
 
-    /* Text or icon on an accent fill: the ground hex against the accent hex.
-       light 8.08:1 · dark 8.19:1 */
-    --blocks-accent-on: var(--blocks-bg-ground);
+      shadcn's primary is near-black on light and near-white on dark, so the
+      kit's accent is now a value rather than a colour: the deepest ink the
+      palette has, used where the kit wants emphasis. That is the whole point
+      of the re-theme — a kit that arrives purple in a monochrome project
+      looks like a foreign object — and it costs nothing, because --primary
+      is exactly the variable a consumer sets to give shadcn a brand colour,
+      so a themed project brings the kit along with it.
 
-    /* Focus ring colour, consumed by base.css. Near black on light, near
-       white on dark; the non-text minimum is 3:1 (WCAG 1.4.11).
-       light #16161a — ground 17.43:1 · raised 15.95:1
-       dark  #ededef — ground 16.93:1 · raised 15.30:1 */
-    --blocks-focus: light-dark(#16161a, #ededef);
+      THE ONE THING THIS COSTS, for anything painting ON an accent fill: the
+      accent is no longer a mid-lightness colour, so --blocks-ink on
+      --blocks-accent has collapsed from 2.16:1 / 2.07:1 to 1.10:1 / 1.21:1 —
+      ink on its own darkest neighbour. Nothing may sit on an accent fill
+      except --blocks-accent-on (17.18:1 / 14.23:1), which is what that token
+      is for and was already the rule.
 
-    /* --blocks-ink on this plane: light 14.39:1 · dark 11.51:1. */
-    --blocks-selection-bg: light-dark(#e6e6df, #2e2e36);
+      Both defaults clear AAA on every plane, which is more headroom than the
+      violet had; a consumer's own --primary owns its own ratio.
+       light #171717 — ground 17.93:1 · raised 17.93:1 · row 16.44:1   AAA, text-safe
+       dark  #e5e5e5 — ground 15.72:1 · raised 14.23:1 · row 12.01:1   AAA, text-safe */
+    --blocks-accent: var(--primary, light-dark(#171717, #e5e5e5));
+
+    /* Text or icon on an accent fill. Was an alias for the ground plane;
+       it now bridges --primary-foreground, which is the value shadcn
+       designs to sit on --primary — a consumer with a dark brand primary
+       needs their light ink there, not the page's background.
+       light #fafafa on #171717 17.18:1 · dark #171717 on #e5e5e5 14.23:1 */
+    --blocks-accent-on: var(--primary-foreground, light-dark(#fafafa, #171717));
+
+    /*
+      FOCUS RING — the one deliberate deviation from shadcn, consumed by
+      base.css. Near black on light, near white on dark.
+
+      IT DOES NOT BRIDGE --ring, AND THAT IS THE POINT. shadcn's light --ring
+      is oklch(0.708 0 0) = #a1a1a1, which measures 2.58:1 on their white
+      --background (2.37:1 on the hover plane) — below the 3:1 a focus
+      indicator owes under WCAG 1.4.11. Their dark --ring, #737373, does
+      clear it on the page at 4.18:1 but comes down to 3.19:1 on a hovered
+      row. A focus ring is the one thing in this kit that may not be
+      inherited into a failure, so the default here is measured and stays.
+
+      Opting in is one line, for a consumer who has checked their own ring:
+
+          :where(:root, .blocks) { --blocks-focus: var(--ring); }
+
+      A consumer whose --background is neither near-white nor near-black
+      should set --blocks-focus themselves rather than inherit this default;
+      `var(--foreground)` is the safe choice, since their own ink is
+      guaranteed to contrast with their own page.
+       light #0a0a0a — ground 19.80:1 · raised 19.80:1 · row 18.16:1
+       dark  #fafafa — ground 18.97:1 · raised 17.18:1 · row 14.50:1 */
+    --blocks-focus: light-dark(#0a0a0a, #fafafa);
+
+    /* Selection band. No shadcn equivalent: one step past the hover plane on
+       the same neutral ramp, so a selection still reads over a hovered row
+       (light 0.97 → 0.922, dark 0.269 → 0.32 in oklch lightness).
+       --blocks-ink on this plane: light 15.72:1 · dark 12.10:1. */
+    --blocks-selection-bg: light-dark(#e5e5e5, #333333);
     --blocks-selection-fg: var(--blocks-ink);
 
-    /* Decorative affordance, no text-contrast claim owed. Core ships the
-       tokens only — scrollbar styling itself is page-level policy and
-       deliberately not part of base.css. */
-    --blocks-scrollbar-thumb: light-dark(#c8c8c2, #34343c);
+    /* Decorative affordance, no text-contrast claim owed. Takes the leader's
+       weight in each theme. Core ships the tokens only — scrollbar styling
+       itself is page-level policy and deliberately not part of base.css. */
+    --blocks-scrollbar-thumb: light-dark(#c4c4c4, #3a3a3a);
     --blocks-scrollbar-track: transparent;
   }
 
@@ -317,9 +535,9 @@
      Content sometimes carries its own brand colour — a project row, an
      annotated screenshot, a link card. Measured against these planes, real
      brand hexes fail outright: #4B00FA is 2.53:1 on the dark ground, #5A47D2
-     is 3.08:1, #D83933 is 3.88:1 on the raised plane. Painting a brand hex
-     straight onto anything meaningful is therefore never safe, and checking
-     each one by hand is a rule nobody will keep.
+     is 3.08:1, #D83933 is 3.89:1 on the dark raised plane. Painting a brand
+     hex straight onto anything meaningful is therefore never safe, and
+     checking each one by hand is a rule nobody will keep.
 
      So the raw value is never used directly. Set --blocks-project-accent to
      the brand colour AND add .blocks-accent-scope on the same element, then
@@ -343,20 +561,36 @@
      cannot pass the test and then produce an invalid value at
      computed-value time.
 
-     The lightness pins, verified in the source system across its 23 brand
-     colours, on all three planes, in both themes, under BOTH gamut-mapping
-     behaviours (see the colour header above for why both):
+     The lightness pins were verified in the source system across its 23
+     brand colours, on all three planes, in both themes, under BOTH
+     gamut-mapping behaviours (see the colour header above for why both) —
+     against the OLD planes. The planes have moved. What is recorded here is
+     what has been RE-MEASURED against the new ones, with colour.ts; the
+     23-colour sweep has NOT been re-run:
 
-       dark  floor    max(l, 0.72)   worst 5.40:1  #4B00FA → clamp #837DFF,
-                                     on raised (the §13 map gives 6.79:1)
-       light ceiling  min(l, 0.50)   worst 4.82:1  #00B4D8 on raised
-                                     (the §13 map gives 4.96:1)
+       dark  floor    max(l, 0.72)   worst 4.57:1  #4B00FA → clamp #837DFF,
+                                     on the hover plane (§13 map: 5.75:1)
+       light ceiling  min(l, 0.50)   worst 5.02:1  #00B4D8 → clamp #007294,
+                                     on the hover plane (§13 map: 5.13:1)
 
-     The ceiling is 0.50 and not 0.52: at 0.52 the worst case, #00B4D8,
-     lands at 4.47:1 on the light raised plane — a real AA failure — and
-     0.51 reaches only 4.65:1, leaving no room for the next brand colour.
-     0.50 clears AA on every plane of both themes with roughly a third of a
-     point in hand.
+     Both pins still clear AA everywhere measured, but the two sides moved in
+     opposite directions and only one of them is comfortable. Every light
+     plane got LIGHTER (two are now pure white), so the light ceiling gained:
+     #00B4D8 pinned at 0.50 went 4.82:1 (its old worst, on raised) → 5.02:1.
+     The dark HOVER plane got lighter too — #131316 → #262626, three and a
+     half times the luminance — and there the dark floor lost most of its
+     headroom: #4B00FA pinned at 0.72 went 5.40:1 (its old worst, on raised)
+     → 4.57:1, which is AA by 0.07 rather than by most of a point. Re-running
+     the sweep across all 23 colours belongs with the pass that owns the
+     palette's look; if any of them comes back under 4.5:1 on the dark hover
+     plane, the fix is to raise the dark floor, never to lower the plane.
+
+     The ceiling stays 0.50. On the new light planes 0.51 and 0.52 would also
+     clear AA for this worst case (4.83:1 and 4.64:1, where against the old
+     planes 0.52 was a real failure at 4.47:1), so the pin is now
+     conservative rather than critical — and it is left exactly where the
+     23-colour sweep put it, because relaxing a contrast guard nobody has
+     re-verified buys nothing.
 
      The source kept the pin as a per-theme --accent-project-l token;
      light-dark() accepts only <color> values, so the per-theme min()/max()

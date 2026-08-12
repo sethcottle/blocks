@@ -120,8 +120,8 @@
 
   /* A caption describes the group, so it sits under all of it rather than
      sized into the first column. Type pair measured: --blocks-ink-dim on
-     --blocks-bg-ground — light #55555d on #fbfbfa 7.13:1 · dark #a1a1a6
-     on #0a0a0b 7.69:1, AAA at this small size in both themes. */
+     --blocks-bg-ground — light #4d4d4d on #ffffff 8.45:1 · dark #bebebe
+     on #0a0a0a 10.65:1, AAA at this small size in both themes. */
   .blocks-gallery__caption {
     grid-column: 1 / -1;
     max-inline-size: var(--blocks-measure-caption, 46rem);

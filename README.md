@@ -23,12 +23,56 @@ image annotations, tabs, disclosures, callouts, figures, lightboxes.
   ordinary editorial page here, not a corner case.
 - **Markdown-native.** Designed for content that flows through remark/rehype —
   the kit meets authors in the markdown pipeline, not just in JSX.
+- **shadcn-native out of the box.** The default palette *is* shadcn/ui's
+  current theme — neutral, monochrome, zero chroma end to end — and every
+  color with a counterpart there is bridged to it: define `--background`,
+  `--foreground`, `--primary`, `--muted` or `--border` and the kit paints
+  **your** palette, with no configuration and no build step. Define nothing and
+  it paints the measured defaults. Same for `--radius`.
 - **Yours to theme.** `--blocks-*` design tokens in a cascade layer,
   `data-blocks-part` hooks on every element, `light-dark()` theming that works
   with plain CSS, Tailwind v4, or CSS Modules. Good defaults included.
 - **AI-native.** A shadcn-CLI-compatible source registry (not hosted yet — see
   Status), llms.txt, and per-component docs written for humans and agents
   alike, kept in step with the registry by a blocking CI guard.
+
+## Theming
+
+Every color is one declaration with `light-dark()`, and the ones shadcn/ui has
+a name for are bridged to it:
+
+```css
+--blocks-ink: var(--foreground, light-dark(#0a0a0a, #fafafa));
+```
+
+So the kit follows your variables where you have them and its own measured
+defaults where you do not. The mapping is `--background` → the page plane,
+`--card` → the raised plane, `--muted` → the hover plane, `--foreground` and
+`--muted-foreground` → the two ends of the text ramp, `--primary` /
+`--primary-foreground` → the accent pair, `--border` → hairlines, `--radius` →
+the image-corner step. Opting one out is one declaration: redeclare the
+`--blocks-*` token yourself.
+
+Two things worth knowing before you ship:
+
+- **`--blocks-focus` deliberately does not bridge `--ring`.** shadcn's light
+  `--ring` measures 2.58:1 on their own background, under the 3:1 a focus
+  indicator owes (WCAG 1.4.11). The kit ships a measured, compliant default
+  instead. If you have checked your own ring, opt in with one line:
+  `:where(:root, .blocks) { --blocks-focus: var(--ring); }`
+- **If you switch themes with a `.dark` class, add `color-scheme` to it.** A
+  class cannot move `color-scheme`, so without this the bridged colors go dark
+  while your form controls, scrollbars and caret stay light:
+
+  ```css
+  :root { color-scheme: light }
+  .dark  { color-scheme: dark }
+  ```
+
+Every color pair in the kit carries its measured WCAG ratio in a comment,
+recomputed from the token file rather than estimated — see
+[`packages/core/src/styles/tokens.css`](packages/core/src/styles/tokens.css)
+and [DECISIONS 20](DECISIONS.md).
 
 ## Status
 

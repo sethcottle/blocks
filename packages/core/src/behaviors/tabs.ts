@@ -95,6 +95,24 @@
   the page scrolling from inside a component sitting in the middle of an
   article.
 
+  THE ARROWS SWAP IN A RIGHT-TO-LEFT SET, because ArrowRight names a place on
+  the screen rather than a place in the sequence, and in RTL the place on the
+  screen to the right of tab n is tab n MINUS one. This is APG's own rule for
+  a horizontal tablist, and it is the mapping the platform already uses for
+  every inline widget it owns: measured in Chrome on the RTL fixture, a native
+  <input type="range"> at 77 answered ArrowRight with 76 and three ArrowLefts
+  with 79. A tab row that stepped the other way would be the only inline
+  control on an RTL page moving against its own arrows. Home and End are
+  UNCHANGED and must stay so: they mean first and last in the sequence, which
+  is the reading order in both directions.
+
+  The direction is read from the LIST's own computed style at the moment of
+  the press — never cached, never taken from the document (conventions §11.2).
+  `dir` is settable on any subtree, and this kit's whole premise is components
+  living inside somebody else's article: one quoted paragraph in the other
+  direction is an ordinary editorial page, and a snapshot taken in
+  connectedCallback would answer for the document rather than for this row.
+
   Enter and Space are not handled here and must not be. Each tab is a real
   <button>, so the browser turns both into a click, and the click listener
   selects. Under automatic activation the tab is already selected by the time
@@ -519,15 +537,22 @@ export class BlocksTabs extends BaseElement {
       const index = tabs.indexOf(event.target as HTMLButtonElement);
       if (index < 0) return;
 
+      /* Live, and from the row itself — see THE ARROWS SWAP in the header. */
+      const rtl = getComputedStyle(list).direction === "rtl";
+      const after = (index + 1) % tabs.length;
+      const before = (index - 1 + tabs.length) % tabs.length;
+
       let next: number;
 
       switch (event.key) {
         case "ArrowRight":
-          next = (index + 1) % tabs.length;
+          next = rtl ? before : after;
           break;
         case "ArrowLeft":
-          next = (index - 1 + tabs.length) % tabs.length;
+          next = rtl ? after : before;
           break;
+        /* Home and End are the sequence's ends, not the screen's, so they do
+           not swap: the first tab is the first tab in either direction. */
         case "Home":
           next = 0;
           break;

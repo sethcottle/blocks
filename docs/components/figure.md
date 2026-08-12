@@ -213,12 +213,21 @@ Style by part, not by class:
 ```
 
 Global tokens consumed: `--blocks-bg-raised` (the raised frame plane),
-`--blocks-rule` (hairline frame; non-informational, 1.24:1/1.31:1),
-`--blocks-ink-dim` (caption and description text — measured light 7.13:1 ·
-dark 7.69:1 on ground, AAA at the small size), `--blocks-ink-2` (the
-disclosure summary — 10.73:1 / 11.75:1, AAA), plus spacing/size/radius
-tokens. All ratios computed with the WCAG 2.x relative-luminance formula
+`--blocks-rule` (hairline frame; non-informational, 1.26:1 in both themes —
+decorative furniture, so no floor applies), `--blocks-ink-dim` (caption and
+description text — measured light 8.45:1 · dark 10.65:1 on ground, AAA at the
+small size), `--blocks-ink-2` (the disclosure summary — 14.55:1 / 14.30:1,
+AAA), plus spacing/size/radius tokens. All ratios are WCAG 2.x relative
+luminance against the kit's default palette, computed rather than estimated,
 and restated at the consumption sites in `figure.css`.
+
+**The default raised plane is invisible in light mode**, and that is worth
+knowing before you rely on it. shadcn's light theme makes `--background` and
+`--card` the same pure white, so raised-on-ground measures 1.00:1 there (dark
+keeps the tint at 1.10:1). The plane is what makes a transparent PNG read as an
+image rather than as floating fragments, and what gives a slow-loading image a
+visible box before its bytes arrive — in light mode neither happens without a
+line. `frame="hairline"` is that line, and this component already ships it.
 
 ## Accessibility
 

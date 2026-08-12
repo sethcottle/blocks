@@ -162,6 +162,15 @@ which is the narrow navigation exemption WCAG 1.4.1 allows — these are not
 links inside a block of text, they sit inside a named landmark and each is
 announced as a link.
 
+Both of those ink lifts are the same step, `--blocks-ink-dim` to
+`--blocks-ink`, and on the kit's default neutral palette it measures 2.34:1
+in light and 1.78:1 in dark between the two colours. Light reads as two
+tiers on sight; dark is close enough that a reader could miss it on its own.
+That is the whole argument for the shape channels being first here: the
+underline for hover, the weight and the last position for the current page.
+Neither state was strengthened for the re-theme, because neither was ever
+resting on the ink.
+
 **Target size** (computed in `breadcrumbs.css`, not assumed — both axes, and
 they are met by two different halves of WCAG 2.5.8):
 

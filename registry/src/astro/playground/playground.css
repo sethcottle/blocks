@@ -84,7 +84,7 @@
      ======================================================================== */
 
   .blocks-playground__stage {
-    /* Non-informational line (light 1.24:1 · dark 1.31:1 against ground) —
+    /* Non-informational line (light 1.26:1 · dark 1.26:1 against ground) —
        exempt from contrast because it carries no meaning: the frame's
        content is the meaning (conventions §5). */
     border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
@@ -110,9 +110,14 @@
     relied on here. overflow clips CHILDREN, not the stage's own outline, so
     the ring is whole.
 
-    Ring colour is --blocks-focus, measured in tokens.css: light #16161a on
-    ground 17.43:1 · dark #ededef on ground 16.93:1 — far above the 3:1
+    Ring colour is --blocks-focus, measured in tokens.css: light #0a0a0a on
+    ground 19.80:1 · dark #fafafa on ground 18.97:1 — far above the 3:1
     non-text minimum (WCAG 1.4.11). The box-shadow moat mirrors base.css.
+    --blocks-focus is the one token in the kit that does NOT inherit its
+    shadcn counterpart: their --ring is oklch(0.708 0 0), 2.58:1 on their own
+    white background, which is under that floor (tokens.css records the whole
+    argument and the one-line opt-in). A ring this component draws itself is
+    exactly the place that decision has to hold.
   */
   .blocks-playground__stage:focus-within {
     outline: 2px solid var(--blocks-focus, CanvasText);
@@ -235,7 +240,7 @@
     border-radius: var(--blocks-radius-2, 4px);
     background: none;
     /* Rest state. --blocks-ink-dim, measured (WCAG 2.x relative luminance):
-       light #55555d — ground 7.13:1 · dark #a1a1a6 — ground 7.69:1  (AAA) */
+       light #4d4d4d — ground 8.45:1 · dark #bebebe — ground 10.65:1  (AAA) */
     color: var(--blocks-ink-dim, CanvasText);
     font: inherit;
     font-size: var(--blocks-fs-small, 0.8125rem);
@@ -256,7 +261,13 @@
     there or still not there — WCAG 1.4.1's actual question. The accent
     supplies the bar's colour but carries none of its meaning, and still
     clears the 3:1 non-text minimum with room to spare:
-    light #6123c0 — ground 8.08:1 · dark #af97ff — ground 8.19:1.
+    light #171717 — ground 17.93:1 · dark #e5e5e5 — ground 15.72:1.
+
+    On the neutral default the accent is within 1.10:1 (light) / 1.21:1
+    (dark) of the selected label's ink, so the bar and the word above it are
+    now one tone. That is not the mark losing anything: its claim is against
+    the plane it is drawn on, and its state is its presence. Same reasoning,
+    same measurements, as tabs.css.
   */
   .blocks-playground__lang::after {
     content: "";
@@ -270,7 +281,7 @@
   }
 
   /* Selected text. --blocks-ink, measured:
-     light #16161a — ground 17.43:1 · dark #ededef — ground 16.93:1  (AAA) */
+     light #0a0a0a — ground 19.80:1 · dark #fafafa — ground 18.97:1  (AAA) */
   .blocks-playground__lang[aria-selected="true"] {
     color: var(--blocks-ink, CanvasText);
   }
@@ -311,14 +322,21 @@
     min-block-size: 2.25rem;
   }
 
+  /* The checked box is painted by the user agent from accent-color, and it
+     picks its own tick colour for contrast against whatever it is given —
+     which is why one token is the whole declaration. The filled box against
+     the card behind it, measured: light #171717 on #ffffff — 17.93:1 · dark
+     #e5e5e5 on #0a0a0a — 15.72:1, well past the 3:1 WCAG 1.4.11 asks of a
+     control's state. On the neutral default that is a near-black tick box in
+     light and a near-white one in dark, which is shadcn's own checkbox. */
   .blocks-playground__toggle input {
     inline-size: 1rem;
     block-size: 1rem;
     accent-color: var(--blocks-accent, Highlight);
   }
 
-  /* --blocks-ink-2, measured: light #3b3b42 — ground 10.73:1 · dark #c7c7cc
-     — ground 11.75:1  (AAA) */
+  /* --blocks-ink-2, measured: light #292929 — ground 14.55:1 · dark #dbdbdb
+     — ground 14.30:1  (AAA) */
   .blocks-playground__toggle label {
     color: var(--blocks-ink-2, CanvasText);
     font-size: var(--blocks-fs-small, 0.8125rem);
@@ -412,8 +430,8 @@
     content-visibility: hidden;
   }
 
-  /* --blocks-ink-faint at micro size, measured: light #6b6b74 — ground
-     5.10:1 · dark #82828a — ground 5.19:1 (AA; the tokens file scopes this
+  /* --blocks-ink-faint at micro size, measured: light #707070 — ground
+     4.95:1 · dark #a1a1a1 — ground 7.66:1 (AA; the tokens file scopes this
      ink to smallest-meta use, which this uppercase micro label is). */
   .blocks-playground__pane-name {
     display: flex;
@@ -457,10 +475,20 @@
   /*
     THE PAIR. Every box declaration shared, so the editor's <pre> → <textarea>
     swap cannot move the page. Code text is --blocks-ink-2 on
-    --blocks-bg-raised, measured: light #3b3b42 — raised 9.82:1 · dark
-    #c7c7cc — raised 10.62:1  (AAA). tab-size matches the editor's two-space
+    --blocks-bg-raised, measured: light #292929 — raised 14.55:1 · dark
+    #dbdbdb — raised 12.95:1  (AAA). tab-size matches the editor's two-space
     INDENT so served code and typed code indent identically. slashed-zero:
     a hex or a version number should never be misread as a letter O.
+
+    THE BORDER IS WHAT MAKES THIS A BOX NOW. On the kit's shadcn-derived
+    defaults the raised plane and the card behind it are the same white in
+    light mode, so the fill has stopped separating the code from the card and
+    the hairline is the whole edge (1.26:1 against either — furniture, and no
+    floor is owed: what identifies a code box is its monospace face and the
+    pane name above it, not its outline). Dark keeps both, #171717 over the
+    card's #0a0a0a. Nothing to fix here, because this box was always drawn
+    with a border; the same collapse in prose-pre, which had only the plane,
+    is why THAT file's reserved hairline is now painted.
   */
   .blocks-playground__code,
   .blocks-playground__field {
@@ -544,7 +572,7 @@
      aria-describedby, announced on focus wherever it sits. Position is what
      stops it reading as a stray sentence. Hidden until the runtime fills it:
      help text describing a toggle that is not there describes the wrong
-     page. Text ink-dim (light 7.13:1 · dark 7.69:1, AAA).
+     page. Text ink-dim (light 8.45:1 · dark 10.65:1, AAA).
      ======================================================================== */
 
   .blocks-playground__help {
@@ -577,9 +605,15 @@
      distinction is carried by the word the message opens with (the
      overridable "Error:" prefix) and by the rule down the left edge — legible
      to a reader who does not see the difference between two greys. Colour
-     alone would fail WCAG 1.4.1 even if the palette had a red to offer.
-     Status text ink-dim (7.13:1 · 7.69:1); alert text ink (17.43:1 ·
-     16.93:1); the alert's accent rail is non-text at 8.08:1 · 8.19:1.
+     alone would fail WCAG 1.4.1 even if the palette had a red to offer, and
+     the re-theme has made that argument literal rather than hypothetical:
+     the default palette is achromatic end to end, so the word and the rail
+     are not merely the reliable channels, they are the only ones.
+     (--destructive is the one chromatic token shadcn ships and the kit does
+     not bridge it, because the kit has no error colour to bridge it TO —
+     inventing one here would be a component minting a palette entry.)
+     Status text ink-dim (8.45:1 · 10.65:1); alert text ink (19.80:1 ·
+     18.97:1); the alert's accent rail is non-text at 17.93:1 · 15.72:1.
      ======================================================================== */
 
   .blocks-playground__status {

@@ -216,19 +216,34 @@ Style by part, not by class:
 ```
 
 Global tokens consumed, with measured ratios (WCAG 2.x relative
-luminance, both themes, restated at the consumption sites in
-`lightbox.css`): buttons and readout `--blocks-ink` on
-`--blocks-bg-ground` — light 17.43:1 · dark 16.93:1 (the disc is a
+luminance against the kit's default palette, light · dark, restated at the
+consumption sites in `lightbox.css`): buttons and readout `--blocks-ink` on
+`--blocks-bg-ground` — 19.80:1 · 18.97:1 (the disc is a
 ground fill in an ink ring: the far ends of the theme's own scale, so
 one of the two separates from whatever is behind it); hover/focus fill
-`--blocks-accent-on` on `--blocks-accent` — 8.08:1 / 8.19:1 AAA;
-aria-disabled dimming `--blocks-ink-faint` — 5.10:1 / 5.19:1 (recorded
+`--blocks-accent-on` on `--blocks-accent` — 17.18:1 / 14.23:1 AAA;
+aria-disabled dimming `--blocks-ink-faint` on ground — 4.95:1 / 7.66:1 (recorded
 though inactive controls are 1.4.3-exempt; stays above the 3:1 non-text
 floor so the control never vanishes); caption and count
-`--blocks-ink-dim` — 7.13:1 / 7.69:1 AAA at the small size. The trigger
+`--blocks-ink-dim` on ground — 8.45:1 / 10.65:1 AAA at the small size. The trigger
 chip's composite over unknown image pixels cannot carry a fixed ratio —
 stated in the stylesheet, with the four channels that do not depend on
 it (whole-picture target, hidden-text name, zoom-in cursor, focus ring).
+
+Two things the kit's neutral default palette changes here, both measured and
+neither patched with a colour. The **disabled step is a smaller tonal move in
+dark**: `--blocks-ink` against `--blocks-ink-faint` is 4.00:1 light but 2.48:1
+dark. It is still plainly visible, and the state's real channel is
+`aria-disabled` plus the cursor, not the tone. And on the hover fill **the
+disc's ink ring disappears into the accent** (1.10:1 light · 1.21:1 dark), which
+is by design: the whole disc becomes one solid accent shape travelling 17.93:1
+light · 15.72:1 dark from its resting fill, against the dialog's own ground
+plane rather than against unknown image pixels.
+
+These ratios describe the defaults the kit ships; `--blocks-ink`,
+`--blocks-ink-faint`, `--blocks-accent`, `--blocks-accent-on` and
+`--blocks-bg-ground` all bridge shadcn variables, so a consumer who defines
+those owns the ratios that result.
 
 ## Accessibility
 
@@ -285,6 +300,17 @@ sequence, and "there is nothing before the first image" is information.
 In RTL documents the bar mirrors itself (flex order is logical) and the
 chevron glyphs flip with it (`:dir(rtl)` in `lightbox.css`), so the
 arrows always point along the set's reading direction.
+
+**Right-to-left, the rest of it.** The stage is a real scroll container and the
+arrow, Page, `Home` and `End` keys are handed to the platform untouched, so
+panning by keyboard is the browser's own behaviour in both directions. The
+pointer pan and the zoom anchoring are physical-delta arithmetic on the signed
+`scrollLeft`, which needs no direction of its own: `scrollLeft` still increases
+to the right in an RTL scroller, it simply runs `−room…0` instead of `0…room`.
+Measured in Chrome on a `dir="rtl"` fixture at 1370 px of horizontal room:
+zooming in parked the image at `scrollLeft` −703 (centred), assigning `−room`
+gave −1370 and assigning `+room` clamped to 0, and a 80 px rightward drag moved
+the picture 80 px to the right — content following the finger, as in LTR.
 
 **The trigger** is created only at enhancement, so its name never
 predates its behaviour: a button wrapping the picture (the picture IS the

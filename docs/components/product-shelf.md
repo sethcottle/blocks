@@ -221,12 +221,29 @@ The three state attributes on the root — `data-scrollable`,
 while the behavior is attached, so anything you hang off them is ready-gated
 by construction.
 
-Contrast, computed for both themes and recorded in `product-shelf.css`:
-heading 17.43:1 · 16.93:1; step glyph 7.13:1 · 7.69:1, lifting to 15.95:1 ·
-15.30:1 on hover; the disabled step composited at 0.35 opacity measures
-1.74:1 · 1.88:1 (inactive controls are exempt from the contrast minima, and
-forced colours carries the state as `GrayText` instead, where opacity would
-not survive).
+Contrast, computed against the kit's default palette for both themes
+(light · dark) and recorded in `product-shelf.css`: heading `--blocks-ink` on
+ground 19.80:1 · 18.97:1; step glyph `--blocks-ink-dim` on ground 8.45:1 ·
+10.65:1, lifting to `--blocks-ink` on the raised plane 19.80:1 · 17.18:1 on
+hover; the step's hairline border `--blocks-rule` on ground is 1.26:1 in both
+themes — non-informational furniture, no floor; the disabled step composited at
+0.35 opacity measures 1.80:1 · 2.20:1 (inactive controls are exempt from the
+contrast minima, and forced colours carries the state as `GrayText` instead,
+where opacity would not survive).
+
+**The hover's plane channel does nothing in light mode.** On the kit's default
+palette `--blocks-bg-raised` and `--blocks-bg-ground` are both pure white
+(1.00:1) — that is shadcn's light theme, where a card is separated from the page
+by `--border` rather than by a tint — so what a light-mode reader sees on hover
+is the glyph stepping `--blocks-ink-dim` → `--blocks-ink` and the border
+`--blocks-rule` → `--blocks-rule-strong`, not a change of surface. Dark keeps
+the plane at 1.10:1 as well. The state is never one channel, but it is one
+channel shorter in light than the stylesheet's structure suggests.
+
+These are the ratios of the defaults the kit ships. `--blocks-ink`,
+`--blocks-ink-faint`, the planes and `--blocks-rule` all bridge shadcn
+variables, so a page that defines `--foreground`, `--background`, `--card` or
+`--border` paints its own palette and owns the ratios that result.
 
 ## Accessibility
 
@@ -293,6 +310,26 @@ scroll itself sideways is a page the reader cannot scroll past.
 instead of letting it become the browser's back gesture. Every programmatic
 scroll picks `smooth` or `auto` from a **live** `matchMedia` read at the
 moment of scrolling, never a cached boolean and never a CSS token.
+
+### Right-to-left
+
+The shelf is a native scroll container, and in a right-to-left one `scrollLeft`
+runs from 0 at the inline start (the right-hand edge) down to `−room` at the
+inline end. Every measurement here is taken in start-distance space
+(`Math.abs(scrollLeft)`), so `data-overflow-start` / `data-overflow-end` mean
+the same thing in both directions; the step arithmetic is derived from the
+difference between two `offsetLeft`s, which is already signed by the writing
+direction; and `Home`/`End` map to 0 and `−room`. The edge fades keep their
+logical sides and flip their gradients under `:dir(rtl)`, and the caret glyphs
+rotate so they point along the axis they move.
+
+Measured in Chrome on a `dir="rtl"` fixture, 773 px of room: at `scrollLeft` 0
+the shelf reported *start* absent and *end* present, at −386 both present, at
+−773 *start* present and *end* absent; the step buttons asked for −903 px on
+*next* and +903 px on *back*; `Home` asked for 0 and `End` for −773; and
+focusing the last card requested exactly −773 — the end snap firing in the
+negative direction, so the end fade is never left lit over a shelf with
+nothing more to show.
 
 ### Screen-reader behavior
 

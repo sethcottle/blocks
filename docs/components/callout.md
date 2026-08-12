@@ -145,6 +145,23 @@ remove it entirely and the three variants remain three variants. Forced
 colours keeps all three channels: the drawing follows `currentColor` into
 `CanvasText`, the word is text, and border *width* survives repainting.
 
+**The default palette runs that test for real, and two of the three edges now
+land on the same colour.** Since the kit adopted shadcn's neutrals, every
+colour it ships has zero chroma — there is no red and no amber to reach for,
+and `--blocks-accent` is a near-black on light and a near-white on dark.
+Measured between the edge colours themselves, warning (`--blocks-ink-2`) and
+insight (`--blocks-accent`) are 1.23:1 apart in light and 1.10:1 in dark:
+indistinguishable. Note's edge (`--blocks-rule-strong`) still separates
+clearly from both — 9.81:1 / 9.67:1 against warning's and 12.09:1 / 10.63:1
+against insight's — so the ladder has two visible rungs at the default rather
+than three. This is recorded rather than patched, and no colour was
+reintroduced to fix it: the edge is the third and weakest channel by design,
+the drawing and the printed word are what carry the variant, and the build
+guards refuse a callout missing either. Setting `--primary` — the same
+variable a shadcn project sets for its own brand colour — separates the two
+again for free, with the insight edge taking the brand and the warning edge
+staying neutral ink.
+
 **Keyboard.**
 
 | Key | Result                                                                                             |

@@ -233,11 +233,25 @@ disc — the far ends of the theme's own scale, so the disc survives any
 screenshot), `--blocks-accent` / `--blocks-accent-on` (highlight fill),
 `--blocks-ink-dim` / `--blocks-ink-faint` (notes, ordinals, caption),
 `--blocks-bg-raised` (plane behind transparent screenshots),
-`--blocks-measure-caption`, spacing/type/motion tokens. All colors are
-`light-dark()` pairs; every pair's measured WCAG ratio (both themes) is
-recorded at the consumption site in `annotated-image.css` — disc digit
-17.43:1 / 16.93:1, highlight digit 8.08:1 / 8.19:1, notes 7.13:1 / 7.69:1,
-ordinals 5.10:1 / 5.19:1, accent rail 8.08:1 / 8.19:1 against ground.
+`--blocks-measure-caption`, spacing/type/motion tokens. Every pair's measured
+WCAG ratio (light / dark, against the kit's default palette) is recorded at the
+consumption site in `annotated-image.css` — disc digit 19.80:1 / 18.97:1,
+highlight digit 17.18:1 / 14.23:1, notes 8.45:1 / 10.65:1, ordinals 4.95:1 /
+7.66:1, accent rail 17.93:1 / 15.72:1 against ground.
+
+The kit's default accent is neutral (it bridges shadcn's `--primary`, which is
+near-black on light and near-white on dark), so **the doubled ring weight is
+what tells a highlighted marker from a resting one** — the fill is a value
+change, not a hue change, and a reader who cannot resolve the two tones has the
+shape. Nothing may sit on the accent fill except `--blocks-accent-on`:
+`--blocks-ink` on `--blocks-accent` measures 1.10:1 light / 1.21:1 dark, which
+is why the disc's ring stays `--blocks-ink` through the highlight rather than
+being promoted onto the fill.
+
+These are the ratios of the **defaults the kit ships**; `--blocks-ink`,
+`--blocks-accent`, `--blocks-accent-on`, `--blocks-ink-faint` and the two
+planes all bridge shadcn variables, so a page that defines those owns the
+ratios that result.
 
 ## Accessibility
 
@@ -271,6 +285,19 @@ gesture: tapping a note toggles its highlight; tapping a marker navigates to
 its note (a marker is a link — navigation, never a toggle) and leaves the
 sticky highlight as the touch-visible coupling. Taps on links inside a note
 belong to the link.
+
+**Right-to-left.** The markers do **not** mirror, and that is the point: `x`
+and `y` index pixels in a picture, and the picture does not mirror either. The
+one physical `left` in the kit's component CSS lives here for exactly this
+reason — a logical `inset-inline-start` would move every disc to the wrong side
+of an RTL page while the screenshot stayed put. Verified in Chrome on a
+`dir="rtl"` fixture: pins authored at 83.7 %, 11 %, 92 %, 33.8 % and 11 %
+measured 83.7 %, 11.0 %, 92.0 %, 33.8 % and 11.0 % from the frame's left edge —
+identical to the LTR page. The centring `translate: -50%` is symmetric and
+needs no direction of its own. Everything the component wraps around the
+picture — the notes list, its ordinals, the highlight rail, the caption — is
+logical and mirrors normally, so an RTL page gets a mirrored *layout* around an
+unmirrored *photograph*, which is the correct pair.
 
 **States have two channels** (WCAG 1.4.1): the marker highlight is an accent
 fill *and* a doubled ring weight; the note highlight is an accent rail

@@ -47,7 +47,7 @@
     border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
     border-radius: var(--blocks-radius-3, 8px);
     background-color: var(--blocks-bg-raised, Canvas);
-    /* --blocks-ink-2 on --blocks-bg-raised: light 9.82:1 · dark 10.62:1 AAA.
+    /* --blocks-ink-2 on --blocks-bg-raised: light 14.55:1 · dark 12.95:1 AAA.
        A colour ramp overrides this background inline, to the plane it says it
        measured against, so the swatches really are sitting on the surface the
        ratios describe. Inline beats this, which is the intent. */
@@ -77,7 +77,7 @@
 
   .blocks-specimen__caption {
     margin-block: 0 var(--blocks-space-4, 1rem);
-    /* --blocks-ink on raised: light 15.95:1 · dark 15.30:1 AAA. */
+    /* --blocks-ink on raised: light 19.80:1 · dark 17.18:1 AAA. */
     color: var(--blocks-ink, CanvasText);
     font-size: var(--blocks-fs-prose);
     line-height: var(--blocks-lh-normal);
@@ -92,7 +92,7 @@
     margin-block: 0 var(--blocks-space-4, 1rem);
     padding-block-end: var(--blocks-space-3, 0.75rem);
     border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
-    /* --blocks-ink-dim on raised: light 6.53:1 · dark 6.95:1 AA. */
+    /* --blocks-ink-dim on raised: light 8.45:1 · dark 9.65:1 AA. */
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-meta);
     letter-spacing: var(--blocks-tracking-meta);
@@ -102,7 +102,7 @@
     margin-block: var(--blocks-space-4, 1rem) 0;
     padding-block-start: var(--blocks-space-3, 0.75rem);
     border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
-    /* --blocks-ink-faint on raised: light 4.66:1 · dark 4.69:1 AA. This is
+    /* --blocks-ink-faint on raised: light 4.95:1 · dark 6.94:1 AA. This is
        the quietest ink in the kit and it is still AA at this size, which is
        why the footnote may use it. */
     color: var(--blocks-ink-faint, CanvasText);
@@ -168,7 +168,7 @@
     align-items: center;
     gap: var(--blocks-space-3, 0.75rem);
     margin: 0;
-    /* --blocks-ink on raised: light 15.95:1 · dark 15.30:1 AAA. */
+    /* --blocks-ink on raised: light 19.80:1 · dark 17.18:1 AAA. */
     color: var(--blocks-ink, CanvasText);
     font-size: var(--blocks-fs-small);
   }
@@ -198,25 +198,27 @@
     claiming it exists.
 
     --blocks-ink-faint rather than --blocks-rule for exactly that reason:
-    --blocks-rule against the raised plane is light 1.14:1 · dark 1.19:1, so a
+    --blocks-rule against the raised plane is light 1.26:1 · dark 1.14:1, so a
     swatch of --blocks-rule would lose its own edge. --blocks-ink-faint,
     measured against every surface a specimen card can be given:
 
-      on --blocks-bg-raised   light 4.66:1   dark 4.69:1
-      on --blocks-bg-ground   light 5.10:1   dark 5.19:1
-      on --blocks-bg-row      light 4.70:1   dark 4.86:1
+      on --blocks-bg-raised   light 4.95:1   dark 6.94:1
+      on --blocks-bg-ground   light 4.95:1   dark 7.66:1
+      on --blocks-bg-row      light 4.54:1   dark 5.86:1
 
     all above the 3:1 WCAG 1.4.11 asks of a boundary that carries meaning.
 
-    THE ONE PLANE WHERE IT DOES NOT CLEAR 3:1 is the accent, and the honest
-    statement is that the edge is legible from the inside there instead: on
-    --blocks-accent the edge measures light 1.59:1 · dark 1.58:1 against the
-    tile, and light 5.10:1 · dark 5.19:1 against the --blocks-accent-on fill
-    it surrounds — a boundary is perceivable when it contrasts with either
-    side, and this one contrasts with the fill. It is also the case where the
-    boundary is carrying nothing: fill and tile are 8:1 apart and cannot be
-    mistaken for one surface. A consumer whose palette breaks that pairing
-    sets --blocks-specimen-swatch-edge and re-measures.
+    THE PLANE WHERE IT DOES NOT ALWAYS CLEAR 3:1 is the accent, and the
+    honest statement is that the edge is legible from the inside there
+    instead: on --blocks-accent the edge measures light 3.62:1 · dark 2.05:1
+    against the tile — clearing in light, short of it in dark — and light
+    4.74:1 · dark 6.94:1 against the --blocks-accent-on fill it surrounds. A
+    boundary is perceivable when it contrasts with either side, and this one
+    contrasts with the fill in both themes. It is also the case where the
+    boundary is carrying nothing: fill and tile are far apart (17.18:1 light,
+    14.23:1 dark) and cannot be mistaken for one surface. A consumer whose
+    palette breaks that pairing sets --blocks-specimen-swatch-edge and
+    re-measures.
   */
   .blocks-specimen-swatch__fill {
     display: block;
@@ -230,7 +232,7 @@
   .blocks-specimen-swatch__facts-line {
     margin: 0;
     text-align: end;
-    /* --blocks-ink-dim on raised: light 6.53:1 · dark 6.95:1 AA. */
+    /* --blocks-ink-dim on raised: light 8.45:1 · dark 9.65:1 AA. */
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-meta);
   }
@@ -293,8 +295,8 @@
   /* The rule at the start is where the measurement begins. It is the reason a
      zero step is a legible row rather than a blank one: the bar is genuinely
      zero wide, the tick says where zero is, and the printed value says the
-     rest. --blocks-ink-faint against the raised plane: light 4.66:1 ·
-     dark 4.69:1. */
+     rest. --blocks-ink-faint against the raised plane: light 4.95:1 ·
+     dark 6.94:1. */
   .blocks-specimen-bar__track {
     border-inline-start: var(--blocks-hairline, 1px) solid var(--blocks-ink-faint, CanvasText);
   }
@@ -302,10 +304,12 @@
   .blocks-specimen-bar__fill {
     display: block;
     block-size: var(--blocks-space-3, 0.75rem);
-    /* The one chromatic value in the default palette, at 7.39:1 light and
-       7.41:1 dark on the raised plane. The bar is not carrying meaning by
-       colour (WCAG 1.4.1): its WIDTH is the fact, and the width is also
-       printed beside it. */
+    /* The kit's accent, at 17.93:1 light and 14.23:1 dark on the raised
+       plane. Since the shadcn re-theme the default accent is achromatic
+       (DECISIONS 20) — this bar is a near-black bar in light and a
+       near-white one in dark, and a consumer's brand colour when they set
+       one. Either way it is not carrying meaning by colour (WCAG 1.4.1):
+       its WIDTH is the fact, and the width is also printed beside it. */
     background-color: var(--blocks-accent, CanvasText);
     border-start-end-radius: var(--blocks-radius-1, 2px);
     border-end-end-radius: var(--blocks-radius-1, 2px);

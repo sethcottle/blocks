@@ -279,6 +279,25 @@ invisible.)
 | `Tab` | away from the reference | Panel closes after the grace period. |
 | `Enter` | on a backref | Returns to the reference, which is marked on arrival. |
 
+### Right-to-left
+
+The panel hangs from the reference's **inline start** — its left edge in a
+left-to-right passage, its right edge in a right-to-left one — and is then
+clamped inside the viewport as before. The panel itself is `position: fixed`,
+so the offsets written to it stay physical; what the writing direction changes
+is which edge of the reference the panel is lined up with. Aligning the left
+edge in both would hang an RTL panel off the far end of the word it belongs to,
+and for a reference near the right of the viewport it would hit the clamp
+instead of landing under its own note. Measured in Chrome on a `dir="rtl"`
+fixture, 1085 px wide: a reference at x = 1037–1053 opened a 352 px panel whose
+right edge landed at 1053 — flush with the reference, delta 0 — where the
+physical-left version would have been clamped 336 px away. The direction is
+read from the reference at the moment of placement, never cached and never
+taken from the document, because this behavior enhances every reference on the
+page from one place and a quoted passage may run the other way. The block-axis
+rule (below by default, above when below does not fit) is unchanged: direction
+does not mirror the block axis.
+
 ### Screen reader behavior
 
 A reference announces as "Footnote 1, link" (name via document text). The

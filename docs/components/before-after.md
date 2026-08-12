@@ -232,13 +232,21 @@ Anatomy). Style by part, not by class:
 
 Global tokens consumed: `--blocks-ink` (the divider line; over a photograph
 its 1px `--blocks-bg-ground` halo guarantees one of the two tones separates
-— mutual contrast light 17.43:1 · dark 16.93:1), `--blocks-ink-2` (badges
-9.82:1/10.62:1 on raised, caption state names 10.73:1/11.75:1 on ground),
-`--blocks-ink-dim` (label 7.13:1/7.69:1), `--blocks-ink-faint` (readout
-5.10:1/5.19:1 AA), `--blocks-bg-raised`, `--blocks-rule`/`-strong`,
+— mutual contrast light 19.80:1 · dark 18.97:1), `--blocks-ink-2` (badges
+14.55:1/12.95:1 on raised, caption state names 14.55:1/14.30:1 on ground),
+`--blocks-ink-dim` (label 8.45:1/10.65:1), `--blocks-ink-faint` (readout
+4.95:1/7.66:1 AA), `--blocks-bg-raised`, `--blocks-rule`/`-strong`,
 `--blocks-focus`, plus spacing/type/radius/motion-composite tokens. All
 ratios measured (WCAG 2.x relative luminance) and restated at the
 consumption sites in `before-after.css`.
+
+The neutral default palette moved the divider's own pair further apart
+than the old one had it (19.80:1 / 18.97:1 against 17.43:1 / 16.93:1),
+which is the direction a mark drawn over an arbitrary photograph wants.
+The badges and the handle sit on `--blocks-bg-raised`, which equals the
+page colour in light mode on shadcn's defaults — that costs them nothing,
+because what separates a badge from the photograph under it is its own
+opaque fill, not the plane's relationship to the page.
 
 ## Accessibility
 
@@ -273,9 +281,27 @@ reports it):
 | Key | Behavior |
 | --- | --- |
 | `Tab` / `Shift+Tab` | Focus the slider (the base.css focus ring wraps the whole picture — the correct indicator for a control that occupies the whole picture; the handle lights as a supplement). |
-| Arrow keys | Move the divider by one step; the axis mapping is the browser's own for the range's orientation and directionality (RTL included). |
+| Arrow keys | Move the divider by one step; the axis mapping is the browser's own for the range's orientation and directionality (see **Right-to-left**). |
 | `Home` / `End` | Jump to "Before only" / "After only". |
 | `PageUp` / `PageDown` | Larger steps, per the platform. |
+
+**Right-to-left.** There is no key handling in this component, and that is what
+makes RTL correct for free: the control is a real `<input type="range">`, and
+the platform mirrors it — the track's start is its right-hand end and the value
+grows leftward, with the arrow keys following. Verified in Chrome on a
+`dir="rtl"` fixture: a click 25 % of the way across the track from the **left**
+produced value 77, `ArrowRight` from 77 gave 76, and three `ArrowLeft`s gave 79.
+The component's own state agrees, because `--blocks-ba-t` is a unitless share
+that the stylesheet spends through logical properties, with the one exception
+that has no logical form — `clip-path: inset()` takes physical offsets — which
+is restated under `:dir(rtl)`. Measured at value 90 in RTL: the after image's
+clip was `inset(0 0 0 10%)`, i.e. it filled 90 % of the picture measured from
+the **right**, matching where the platform had put the thumb. The badges,
+divider and readout are logical and mirror on their own. The `aria-valuetext`
+grammar needs no change either: it names both shares ("90 % After, 10 % Before")
+rather than a side, so it stays true whichever edge the after state grows from —
+and the two state names are read from the badges' own document text on every
+paint, so a translated page produces a translated announcement.
 
 **Touch.** Press or drag anywhere on the picture — the transparent thumb is
 `--blocks-ba-grab` (44px) wide by the image's full height. `touch-action:

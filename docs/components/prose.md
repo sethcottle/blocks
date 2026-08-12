@@ -310,17 +310,29 @@ while the behavior is attached:
 ```
 
 Global tokens consumed: `--blocks-ink-2` (table caption — measured on
-`--blocks-bg-ground`: light 10.73:1 · dark 11.75:1, AAA),
-`--blocks-ink` on `--blocks-bg-raised` (code — light 15.95:1 · dark
-15.30:1, AAA), `--blocks-hairline` (the reserved edge geometry, non-text),
-plus spacing, radius, and type tokens. Both scroll boxes deliberately paint
-**no rest-state edge**: the hairline is reserved width with `transparent`
-written literally, so `--blocks-rule` is not consulted and setting it changes
-nothing here. Give a box a visible edge through its part
-(`[data-blocks-part="prose-table-scroll"] { border-color: … }`). The new-tab mark declares no colour
-at all: it is drawn in `currentColor`, so it is by construction exactly as
-legible as the link text, in any theme. Ratios are restated at the
-consumption sites in the stylesheets.
+`--blocks-bg-ground`: light 14.55:1 · dark 14.30:1, AAA),
+`--blocks-ink` on `--blocks-bg-raised` (code — light 19.80:1 · dark
+17.18:1, AAA), `--blocks-rule` (the code block's edge — light 1.26:1 ·
+dark 1.26:1 on `--blocks-bg-ground`, non-informational),
+`--blocks-hairline`, plus spacing, radius, and type tokens.
+
+**The two scroll boxes edge themselves differently, on purpose.** The code
+block paints a `--blocks-rule` hairline; the table's scroll box paints **no
+rest-state edge at all**, and its hairline stays reserved width with
+`transparent` written literally, so `--blocks-rule` is not consulted there
+and setting it changes nothing. The reason is what each box was using to
+be a box. The code block had a fill, and on shadcn's default palette
+`--card` and `--background` are the same pure white — measured, the fill
+separation is 1.00:1 in light — so its boundary had gone and the reserved
+hairline was coloured to give it one back at zero layout cost. The table's
+box never painted a fill: the cell rules belong to your prose and the
+caption above it is its name, so nothing was lost and nothing is restored.
+Give the table's box a visible edge through its part if you want one
+(`[data-blocks-part="prose-table-scroll"] { border-color: … }`).
+
+The new-tab mark declares no colour at all: it is drawn in `currentColor`,
+so it is by construction exactly as legible as the link text, in any theme.
+Ratios are restated at the consumption sites in the stylesheets.
 
 **Syntax highlighting wins.** A highlighter writes its theme onto the
 `<pre>` as an inline style, which beats every layered rule in
@@ -440,6 +452,19 @@ than doing nothing.
 | `Home` `End` | The document's own behaviour, deliberately: unlike the carousel filmstrip, these regions sit in the reading flow, and swallowing the page keys inside an article is worse than the long scroll they would save. |
 | `Enter` / `Space` on a link | The browser's. `ProseLink` adds no key handling at all. |
 
+**Right-to-left**: nothing here intercepts an arrow key, so the scrolling is
+the platform's in both directions. What this component does measure is whether
+there is anything left to scroll, and that is taken in start-distance space
+(`Math.abs(scrollLeft)`) because a right-to-left scroller runs from 0 at its
+inline start down to `−room` at its inline end — so the promote/demote of the
+tab stop, the name and the operating hint behave identically either way.
+Measured in Chrome on a `dir="rtl"` fixture, a code fence with 308 px of room:
+`scrollLeft` 0 reported *start* absent / *end* present, −154 reported both,
+−308 reported *start* present / *end* absent, and assigning a positive
+`scrollLeft` clamped back to 0 — the negative-range convention every current
+engine uses. The wrappers' own boxes, hairlines and paddings are logical
+already, so they mirror without a rule of their own.
+
 **Print**: scroll boxes stop scrolling (a scroll container on paper does
 not clip, it omits), code wraps instead of running off the sheet,
 `--blocks-prose-table-min` is released so a table reflows to the page, a
@@ -448,11 +473,14 @@ caption never prints away from its table, and the new-tab marks disappear
 
 **Forced colors**: verified rather than patched. Text, focus rings, and
 every semantic (the group, the name, the stop) survive untouched; what
-does not is the box — author backgrounds flatten, and these components
-paint no rest-state edge to begin with — so both scrollers reserve a
-transparent hairline that high contrast colours in, gaining an edge
-without gaining a pixel. The link mark follows `currentColor` to
-`LinkText`.
+does not is the box — author backgrounds flatten, and author border
+colours are replaced along with them. Both scrollers therefore restate
+their hairline as `CanvasText`, which is the same 1px either way: the
+table's is reserved geometry gaining an edge without gaining a pixel, and
+the code block's is its rest-state `--blocks-rule` edge being handed to
+the user's own palette. This is the mode where a code block needs its box
+most, because the syntax colouring that usually marks it out is gone too.
+The link mark follows `currentColor` to `LinkText`.
 
 **Reduced motion**: nothing in these components animates, so nothing is
 owed (conventions §3).

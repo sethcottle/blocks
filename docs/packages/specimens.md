@@ -251,15 +251,25 @@ where zero is, and a printed `0`) instead of a blank line that reads as a
 rendering failure.
 
 **The swatch boundary is held to WCAG 1.4.11.** `--blocks-ink-faint` rather
-than `--blocks-rule`, because `--blocks-rule` on the raised plane is 1.14:1 /
-1.19:1 and a swatch of it would lose its own edge. Measured against every
-plane a card can take: raised 4.66 / 4.69, ground 5.10 / 5.19, row 4.70 /
-4.86 — all above 3:1. **On the accent plane it does not clear 3:1 against the
-tile** (1.59 / 1.58) and is legible from the inside instead (5.10 / 5.19
-against the `--blocks-accent-on` fill it surrounds); that is also the one case
-where the boundary carries nothing, because fill and tile are 8:1 apart. The
-source system's blanket claim did not hold there, and the honest statement is
-in `specimen.css` rather than the blanket one.
+than `--blocks-rule`, because `--blocks-rule` on the raised plane is 1.26:1 /
+1.14:1 and a swatch of it would lose its own edge. Measured against every
+plane a card can take, on the kit's default palette (light / dark): raised
+4.95 / 6.94, ground 4.95 / 7.66, row 4.54 / 5.86 — all above 3:1. **On the
+accent plane it clears 3:1 in light and not in dark** (3.62 / 2.05), and is
+legible from the inside in both (4.74 / 6.94 against the `--blocks-accent-on`
+fill it surrounds); that is also the one case where the boundary carries
+nothing, because fill and tile are 17.18:1 / 14.23:1 apart and cannot be
+confused for one another. The source system made a blanket claim that did not
+hold on the accent plane; this package states the per-plane figure at the
+consumption site in `specimen.css` instead.
+
+The dark figure moved the wrong way with the neutral palette and it is
+recorded rather than papered over: the kit's default `--blocks-accent` is
+shadcn's `--primary`, which in dark is a near-white `#e5e5e5`, so a
+`--blocks-ink-faint` edge on it is a light grey on a lighter grey. The edge is
+not what identifies the swatch — the resolved value, the ratio and the grade
+are all printed as document text in the row (above) — so nothing is carried by
+that boundary alone.
 
 **Themes: both in the document, one displayed.** `display: none` rather than a
 visually-hidden class, so the inactive half leaves the accessibility tree and
@@ -331,55 +341,53 @@ fact about the palette.
 flagging the row "worst of two gamut results" when they disagree by more than
 0.005.
 
-### Verification against tokens.css, and one recorded disagreement
+### Verification against tokens.css, and the §13 disagreement (now closed)
 
 Every ratio recorded in `@blocks-md/core/src/styles/tokens.css` was recomputed
-with this package's `colour.ts`. The results, and the two things worth
-knowing:
+with this package's `colour.ts`, and they agree to the hundredth under
+round-to-nearest — the ink ramp, the accent and accent-on pairs, the focus
+ring, the rules and leaders, the selection pair, and the per-instance
+accent-scope pins. `test/tokens-css.test.ts` parses 36 of those claims **out of
+the comments themselves** and re-derives each, so the file and the arithmetic
+keep checking each other on every test run. It additionally asserts the bridge
+shape, the focus-ring deviation, and the 4.5:1 floor across all four inks × all
+three planes × both themes.
 
-**All 46 token-pair ratios agree to the hundredth** under round-to-nearest
-(ink, ink-2, ink-dim, ink-faint, accent, focus, the rules and leaders, the
-accent-on pairs, the selection pairs). `test/tokens-css.test.ts` parses 34 of
-them **out of the comments themselves** and re-derives each, so the file and
-the arithmetic keep checking each other on every test run.
+**The gamut-mapping worked example used to disagree with tokens.css. It no
+longer does, and here is the arithmetic that closed it.** The example is
+`oklch(0.72 0.3 293)` measured against the kit's dark raised plane. Two things
+were wrong at once: tokens.css was measuring against the *old* dark raised
+plane `#17171a`, and it quoted the plain-chroma-reduction hex rather than the
+§13 one. Both are corrected, and the plane is now `#171717`:
 
-**The one disagreement is in the gamut-mapping worked example, and it is
-informational.** tokens.css quotes `oklch(0.72 0.3 293)` as clamping to
-`#B466FF` (5.35:1 on the dark raised plane) and mapping to `#AA8DFF`
-(6.78:1). The clamp agrees exactly. The map does not:
-
-| method | hex | ratio on `#17171a` |
+| method | hex | ratio on `#171717` |
 | --- | --- | --- |
-| per-channel clamp | `#B466FF` | 5.35:1 |
-| **CSS Color 4 §13, with its JND clause** (this package) | `#AB89FF` | **6.61:1** |
-| plain chroma reduction, no JND early exit | `#AA8EFF` | 6.83:1 |
-| the value tokens.css quotes | `#AA8DFF` | 6.78:1 |
+| per-channel clamp (what engines ship) | `#B466FF` | 5.37:1 |
+| **CSS Color 4 §13, with its JND clause** (this package, and now tokens.css) | `#AB89FF` | **6.62:1** |
+| plain chroma reduction, no JND early exit | `#AA8EFF` | 6.85:1 |
+| the value tokens.css used to quote | `#AA8DFF` | 6.80:1 |
 
-The quoted hex is the plain-chroma-reduction answer (to within one 8-bit step
-of its exact limit, `C ≈ 0.161`), not the §13 answer: §13's
+The old quoted hex was the plain-chroma-reduction answer (to within one 8-bit
+step of its exact limit, `C ≈ 0.161`), not the §13 answer: §13's
 just-noticeable-difference clause stops the bisection earlier, at a more
-chromatic *clipped* colour. Verified by running the seth-future source's own
-`colour.ts` beside this port — both produce `#AB89FF`, so the port is faithful
-and the disagreement is between the code and the prose comment, in both
-systems.
+chromatic *clipped* colour. `colour.ts` implements the clause, so it publishes
+what the clause produces, and tokens.css now quotes the same pair of hexes.
 
-**Nothing published moves either way.** The clamp is the lower of the two
-under every reading, and the clamp agrees exactly — so the number a specimen
-prints is 5.35:1 regardless. The disagreement is confined to the "best" half,
+**Nothing published moved either way, which is why this was only ever
+informational.** The clamp is the lower of the two candidates under every
+reading, so the number a specimen prints for this value is 5.37:1 regardless of
+which map you believe; the disagreement lived entirely in the `best` half,
 which the specimen never publishes as a ratio.
 
-Left for a future pass (this wave may not edit `packages/core/**`): update
-that comment in tokens.css to `#AB89FF` / 6.61:1, or state explicitly that it
-quotes the plain-reduction answer.
-
-One more note, not a disagreement: the accent-scope comment's "#D83933 is
-3.88:1 on the raised plane" is the **dark** raised plane; the light one is
-4.08:1. The comment does not name a theme.
+One more note, and it is no longer a gap: the accent-scope comment in
+tokens.css names its theme now — `#D83933` is 3.89:1 on the **dark** raised
+plane `#171717`, and 4.61:1 on the light one, which is pure white on the kit's
+default palette.
 
 ### Rounding
 
 Ratios print round-to-nearest at two decimals — the kit's existing written
-record, and the form all 46 comments use — **except** that rounding may never
+record, and the form every ratio comment in tokens.css uses — **except** that rounding may never
 carry a value up across a WCAG threshold it does not meet. A pair measured at
 4.4996 prints `4.49:1`, because a number a reader checks against 4.5 has to be
 safe to check, and the grade beside it (derived from the unrounded value)

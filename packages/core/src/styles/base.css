@@ -63,8 +63,13 @@
      FOCUS — never suppressed, on either theme (AGENTS.md non-negotiable 1).
 
      --blocks-focus is near white on dark and near black on light, measured
-     at 16.93:1 and 17.43:1 against their grounds — far above the 3:1
-     minimum for a non-text indicator (WCAG 1.4.11).
+     at 18.97:1 and 19.80:1 against their grounds — far above the 3:1
+     minimum for a non-text indicator (WCAG 1.4.11). It is the one colour in
+     the kit that does NOT inherit its shadcn counterpart by default:
+     shadcn's light --ring measures 2.58:1 on their own white background, so
+     bridging it would inherit a 1.4.11 failure into the one indicator that
+     may never have one. tokens.css carries the numbers and the one-line
+     opt-in for a consumer who has checked their own ring.
 
      The box-shadow fills the 2px gap the offset opens up, in the ground
      colour. Outlines paint over box-shadows, so the ring itself is
@@ -92,7 +97,7 @@
     outline: none;
   }
 
-  /* --blocks-ink on --blocks-selection-bg: 14.39:1 light · 11.51:1 dark.
+  /* --blocks-ink on --blocks-selection-bg: 15.72:1 light · 12.10:1 dark.
      No text-shadow, which would otherwise survive selection and muddy it.
      Highlight/HighlightText hand selection back to the system palette under
      partial token adoption. (A bare pseudo-element selector cannot be

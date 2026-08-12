@@ -91,8 +91,18 @@
     sees one reference marked. Thickness is geometry, not colour, so it also
     survives forced colours (see the block at the end).
 
-    --blocks-accent as text: light #6123c0 on ground 8.08:1 · dark #af97ff
-    on ground 8.19:1 — AAA, text-safe (measured in tokens.css).
+    The thickness is now carrying more of the pair than it used to, and that
+    is worth stating rather than discovering. On the kit's shadcn-derived
+    default palette --blocks-accent is the deepest ink the ramp has, so a
+    marked reference reads as "this one went dark" rather than "this one went
+    violet"; against a consumer whose link colour is itself near-ink the tone
+    channel can approach nothing, and the 2px rule is what is left. It is
+    enough on its own — it is geometry, present at rest as a 1px rule and
+    doubled here — which is why it was built as the second channel and not as
+    a garnish.
+
+    --blocks-accent as text: light #171717 on ground 17.93:1 · dark #e5e5e5
+    on ground 15.72:1 — AAA, text-safe (measured in tokens.css).
   */
   a[data-footnote-ref]:target {
     color: var(--blocks-accent, LinkText);
@@ -154,7 +164,7 @@
     down to a micro label so an apparatus heading does not read as another
     section of the argument.
 
-    --blocks-ink-dim on ground: light #55555d 7.13:1 · dark #a1a1a6 7.69:1 —
+    --blocks-ink-dim on ground: light #4d4d4d 8.45:1 · dark #bebebe 10.65:1 —
     AAA (measured in tokens.css).
   */
   section[data-footnotes] > h2 {
@@ -177,7 +187,7 @@
     color: var(--blocks-ink-dim, CanvasText);
   }
 
-  /* --blocks-ink-dim on ground: 7.13:1 light · 7.69:1 dark (AAA) — measured
+  /* --blocks-ink-dim on ground: 8.45:1 light · 10.65:1 dark (AAA) — measured
      in tokens.css. The list is quieter than the article on purpose: it is
      apparatus, and the note a reader has jumped to is re-inked below. */
   section[data-footnotes] ol {
@@ -213,14 +223,17 @@
     scroll-margin-block: var(--blocks-space-16, 4rem);
   }
 
-  /* --blocks-ink-2 on ground: light #3b3b42 10.73:1 · dark #c7c7cc 11.75:1 —
-     AAA (measured in tokens.css). Channel one: the note re-inks. */
+  /* --blocks-ink-2 on ground: light #292929 14.55:1 · dark #dbdbdb 14.30:1 —
+     AAA (measured in tokens.css). Channel one: the note re-inks — a 1.72:1
+     light / 1.34:1 dark step up from the list's resting ink-dim, so it is
+     the quieter of the two channels and the bar below is the load-bearing
+     one, exactly as it was designed to be. */
   section[data-footnotes] li:target {
     color: var(--blocks-ink-2, CanvasText);
   }
 
   /* Channel two: an accent bar in the gutter. A non-text indicator against
-     the ground plane — --blocks-accent measures 8.08:1 light · 8.19:1 dark
+     the ground plane — --blocks-accent measures 17.93:1 light · 15.72:1 dark
      there (tokens.css), far above the 3:1 floor of WCAG 1.4.11. */
   section[data-footnotes] li:target::before {
     content: "";
@@ -261,8 +274,8 @@
      cue than a line would be, and it is present at rest rather than only on
      hover.
 
-     --blocks-ink-faint at rest on ground: light #6b6b74 5.10:1 · dark
-     #82828a 5.19:1 — AA with room (measured in tokens.css).
+     --blocks-ink-faint at rest on ground: light #707070 4.95:1 · dark
+     #a1a1a1 7.66:1 — AA with room (measured in tokens.css).
      ======================================================================== */
 
   [data-footnote-backref] {
@@ -291,10 +304,14 @@
 
   /* Hover state carried by three channels: the border appears, the row
      plane fills, and the ink darkens to full. --blocks-ink on the row
-     plane: light 16.09:1 · dark 15.86:1 — AAA (measured in tokens.css).
-     The border is --blocks-rule-strong, a divider tone (1.47:1 light /
-     1.58:1 dark against ground): decorative here, because the fill and the
-     ink change are the information. */
+     plane: light 18.16:1 · dark 14.50:1 — AAA (measured in tokens.css).
+     The border is --blocks-rule-strong, a divider tone (1.48:1 light /
+     1.48:1 dark against ground): decorative as a TONE, but its appearing at
+     all is the shape channel, and that is what carries the hover on the
+     neutral palette — the fill is a 1.09:1 light / 1.31:1 dark step
+     (shadcn's own hover) and the ink lift ink-faint → ink is 4.00:1 light /
+     2.48:1 dark. Three channels, none of them a hue, and the strongest of
+     the three is the one that cannot be a hue. */
   [data-footnote-backref]:hover {
     border-color: var(--blocks-rule-strong, CanvasText);
     background-color: var(--blocks-bg-row, Canvas);
@@ -323,26 +340,39 @@
      positioned-in-flow approach.
 
      NO DROP SHADOW. The kit has no elevation scale to draw from, so the
-     panel separates itself from the page with a border and the raised plane
-     instead.
+     panel separates itself from the page with a border and — in dark — the
+     raised plane.
+
+     IN LIGHT THE RAISED PLANE SEPARATES NOTHING, and the border is the whole
+     of it. On the kit's shadcn-derived defaults --card and --background are
+     both pure white, which is shadcn's own structure (they separate a card
+     from the page with --border, not with a tint), so a white panel opens
+     over a white article and the only edge it has is the one declared here.
+     Dark still carries the tint (#171717 over #0a0a0a, 1.10:1) and its
+     border on top of it. Nothing needs adding — the border was already the
+     load-bearing separator and already measured for the job — but the
+     paragraph below stops being a belt-and-braces argument in light mode and
+     becomes the argument.
 
      THE BORDER IS --blocks-ink-faint AND NOT --blocks-rule-strong, which is
      the opposite of an ordinary bordered box, and it is a measurement rather
      than a preference. --blocks-rule-strong is a divider tone: correct for a
-     hairline BETWEEN two blocks that are both sitting on the page, and it
-     measured 1.58:1 dark / 1.47:1 light against the ground when this panel
-     used it. Fine for a rule and wrong here, because this box is not on the
-     page, it is over it. Its edge is the only thing separating a paragraph
-     inside the panel from the paragraph behind it, which makes the edge
-     information rather than decoration and puts it under the 3:1 floor of
-     WCAG 1.4.11. --blocks-ink-faint is the quietest tone the system still
-     calls text: 5.19:1 dark / 5.10:1 light against the ground, and 4.69:1 /
-     4.66:1 against the raised plane the panel itself paints (tokens.css).
-     Above the floor with room in hand on every plane of both themes, and at
-     one pixel it still reads as a thin edge rather than as a frame.
+     hairline BETWEEN two blocks that are both sitting on the page, and against
+     the raised plane this panel actually paints it measures 1.48:1 light (the
+     plane is pure white there, so it is the same number as against the ground)
+     and 1.34:1 dark — a line you cannot find, in either theme. Fine for a rule
+     and wrong here, because this box is not on the page, it is over it. Its
+     edge is the only thing separating a paragraph inside the panel from the
+     paragraph behind it, which makes the edge information rather than
+     decoration and puts it under the 3:1 floor of WCAG 1.4.11.
+     --blocks-ink-faint is the quietest tone the system still calls text:
+     7.66:1 dark / 4.95:1 light against the ground, and 6.94:1 / 4.95:1
+     against the raised plane the panel itself paints (tokens.css). Above the
+     floor with room in hand on every plane of both themes, and at one pixel it
+     still reads as a thin edge rather than as a frame.
 
-     Body text is --blocks-ink-2 on the raised plane: light 9.82:1 · dark
-     10.62:1 — AAA (measured in tokens.css).
+     Body text is --blocks-ink-2 on the raised plane: light 14.55:1 · dark
+     12.95:1 — AAA (measured in tokens.css).
      ======================================================================== */
 
   .blocks-footnote-peek {
@@ -400,7 +430,7 @@
 
   /* The number, so a panel that has been open across two references is
      never ambiguous about which note is being shown. --blocks-ink-faint on
-     the raised plane: light 4.66:1 · dark 4.69:1 — AA (measured in
+     the raised plane: light 4.95:1 · dark 6.94:1 — AA (measured in
      tokens.css). */
   .blocks-footnote-peek__index {
     display: block;

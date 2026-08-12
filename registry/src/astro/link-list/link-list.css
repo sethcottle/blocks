@@ -15,9 +15,32 @@
   (DECISIONS entry 3), so the selectors here are plain classes.
 
   CONTRAST. Every ratio quoted below is WCAG 2.x relative luminance computed
-  on the token hexes in @blocks-md/core tokens.css — measured, never
-  estimated (conventions §2) — and stated for BOTH themes, against both
-  content planes, because a component cannot know which plane it lands on.
+  on the token hexes in @blocks-md/core tokens.css with
+  packages/specimens/src/colour.ts — measured, never estimated (conventions
+  §2) — and stated for BOTH themes, against both content planes, because a
+  component cannot know which plane it lands on. Re-measured in full when the
+  palette moved to shadcn's neutrals; in light the two planes are now one
+  number, because shadcn's --card is pure white like its --background.
+
+  ONE RULE CHANGED WITH THAT RE-THEME, and it is the hover/focus underline —
+  see the note on it. The short version: with --blocks-link-list-label-
+  decoration set to `underline` (the prose configuration), rest and hover
+  used to differ by the underline's COLOUR ALONE, which worked while the
+  accent was a violet against a grey. Against a monochrome accent it does
+  not. Measured between the two underline colours themselves —
+  --blocks-ink-dim (rest, via currentColor) against --blocks-accent (hover) —
+  2.12:1 in light and 1.48:1 in dark; and on a primary row, where rest is
+  --blocks-ink, 1.10:1 and 1.21:1, which is no difference at all. A reader in
+  that configuration would have had no cue.
+
+  The hover/focus underline therefore THICKENS as well, from-font to 2px, the
+  same treatment pull-quote's citation link already carried. Shape first,
+  colour riding along second (conventions §5's two-channel rule): the
+  thickness step is the channel that does not depend on hue, on the palette a
+  consumer brings, or on forced colours repainting both states into one ink.
+  In the default configuration (decoration `none`) the state change was
+  already a full shape change — no underline to underline — and the thicker
+  rule simply makes it easier to see.
 
   FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1): a 2px
   outline at 2px offset with a ground-coloured moat, which on a full-width
@@ -73,8 +96,10 @@
   /* Rules between rows, and one closing the set, the way a printed index
      rules off its entries. Non-informational furniture (tokens.css): they
      separate, they never signify, so they owe no text-contrast minimum.
-     Measured anyway against the ground plane — light #e3e3de 1.24:1 · dark
-     #26262a 1.31:1 — and pinned to CanvasText under forced colours below. */
+     Measured anyway against the ground plane — light #e5e5e5 1.26:1 · dark
+     #232323 1.26:1 — and pinned to CanvasText under forced colours below.
+     The neutral palette put both themes on the same number, so a row is
+     ruled off exactly as firmly in either. */
   .blocks-link-list__item {
     /* A grid item's automatic minimum size is its min-content width; without
        this the row refuses to be narrower than its longest unbreakable
@@ -110,9 +135,10 @@
       ever in question.
     */
     min-block-size: var(--blocks-link-list-row-size, 2.75rem);
-    /* --blocks-ink-dim on the content planes:
-       light #55555d — ground #fbfbfa 7.13:1 AAA · raised #f1f1ee 6.53:1 AA
-       dark  #a1a1a6 — ground #0a0a0b 7.69:1 AAA · raised #17171a 6.95:1 AA */
+    /* --blocks-ink-dim on the content planes — AAA on all four now, where
+       the old palette had it at AA on both raised planes:
+       light #4d4d4d — ground #ffffff 8.45:1 AAA · raised #ffffff 8.45:1 AAA
+       dark  #bebebe — ground #0a0a0a 10.65:1 AAA · raised #171717 9.65:1 AAA */
     color: var(--blocks-ink-dim, LinkText);
     font-size: var(--blocks-link-list-size, var(--blocks-fs-small, 0.8125rem));
     line-height: var(--blocks-lh-normal, 1.5);
@@ -156,8 +182,14 @@
     file collapses into the system's link colour.
 
     --blocks-ink on the content planes:
-    light #16161a — ground 17.43:1 · raised 15.95:1   AAA
-    dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA
+    light #0a0a0a — ground 19.80:1 · raised 19.80:1   AAA
+    dark  #fafafa — ground 18.97:1 · raised 17.18:1   AAA
+
+    Between the two rows' inks — the number that says whether "full ink"
+    still reads as a tier on a monochrome ramp — --blocks-ink-dim to
+    --blocks-ink is 2.34:1 in light and 1.78:1 in dark. Light reads as two
+    tiers on sight; dark is subtle enough that the weight step is carrying
+    it, which is what the paragraph above already said and is now measured.
   */
   .blocks-link-list__link--primary {
     color: var(--blocks-ink, LinkText);
@@ -169,13 +201,14 @@
     text-wrap: pretty;
     /* The rest-state decoration knob lives HERE rather than on the row (see
        the note above it): the label is the element the token is named for,
-       and it is the element the hover/focus rule below re-colours — one
-       decoration, one owner, in both states. */
+       and it is the element the hover/focus rule below thickens and
+       re-colours — one decoration, one owner, in both states. */
     text-decoration-line: var(--blocks-link-list-label-decoration, none);
-    /* Set at rest as well as on hover so the two states differ by COLOUR
-       alone: a prose list with the knob on must not shift its underline half
-       a millimetre when a pointer crosses it. Inert while the knob is `none`,
-       because there is no decoration to thicken or offset. */
+    /* The rest weight, and the baseline the hover rule steps up from. The
+       offset is set at rest as well as on hover so the underline does not
+       MOVE when a pointer crosses it — only its weight and its colour change.
+       Both are inert while the knob is `none`, because there is no decoration
+       at rest to weight or offset. */
     text-decoration-thickness: from-font;
     text-underline-offset: 0.22em;
   }
@@ -183,6 +216,19 @@
   .blocks-link-list__link:hover .blocks-link-list__label,
   .blocks-link-list__link:focus-visible .blocks-link-list__label {
     text-decoration-line: underline;
+    /*
+      THE CHANNEL THAT IS NOT A COLOUR, and the reason it exists is measured
+      rather than stylistic — see the header. In the prose configuration
+      (--blocks-link-list-label-decoration: underline) an underline is already
+      drawn at rest, so the `line: underline` above changes nothing a reader
+      can see, and the colour step underneath it is, at the default neutral
+      palette, 2.12:1 in light and 1.48:1 in dark against the rest ink — and
+      on a primary row 1.10:1 and 1.21:1, which is the same colour twice.
+      from-font to 2px is what a reader actually sees change, in every
+      configuration, at every palette a consumer can bring, and under forced
+      colours where both states repaint into one LinkText.
+    */
+    text-decoration-thickness: 2px;
     /*
       --blocks-project-accent-safe is the kit's per-instance brand colour
       contract (tokens.css): it defaults to --blocks-accent, and a consumer
@@ -193,13 +239,24 @@
       than by this component.
 
       An underline is a non-text indicator, so the bar is 3:1 (WCAG 1.4.11),
-      and every value this can resolve to clears it:
-        default --blocks-accent  light #6123c0 8.08:1 ground · 7.39:1 raised
-                                 dark  #af97ff 8.19:1 ground · 7.41:1 raised
-        pinned brand colours     worst 4.82:1 light · 5.40:1 dark, measured
-                                 across 23 real brand hexes on all three
-                                 planes under both gamut-mapping behaviours
-                                 (tokens.css records the derivation)
+      and every value this can resolve to clears it against the plane it is
+      drawn on:
+        default --blocks-accent  light #171717 17.93:1 ground · 17.93:1 raised
+                                 dark  #e5e5e5 15.72:1 ground · 14.23:1 raised
+        pinned brand colours     worst 5.02:1 light · 4.57:1 dark on the hover
+                                 plane, per the re-measurement tokens.css
+                                 records against the shadcn planes (both
+                                 gamut-mapping behaviours, lower ratio taken).
+                                 That entry is explicit that the 23-colour
+                                 sweep behind the pins has NOT been re-run
+                                 against the new planes; the two worst cases
+                                 it did re-measure both clear AA, the dark one
+                                 by 0.07.
+
+      Note what the ratio above is and is not: it is the underline against the
+      PAGE, which is what 1.4.11 asks. It is not the underline against the
+      rest state — that number is in the thickness note above, and it is the
+      reason the thickness step is here.
     */
     text-decoration-color: var(
       --blocks-link-list-underline-color,
@@ -211,8 +268,13 @@
     /* --blocks-ink-faint on the content planes. The smallest meta tier, and
        it is held to the 4.5:1 body-text bar rather than the large-text one
        because 12px is not large text:
-       light #6b6b74 — ground 5.10:1 · raised 4.66:1   AA
-       dark  #82828a — ground 5.19:1 · raised 4.69:1   AA */
+       light #707070 — ground 4.95:1 · raised 4.95:1   AA
+       dark  #a1a1a1 — ground 7.66:1 AAA · raised 6.94:1 AA
+       The light pair is the tightest in this file. tokens.css records why the
+       kit ships one step darker than shadcn's own --muted-foreground
+       (#737373, 4.74:1 on their white page and 4.35:1 on a hovered row); a
+       consumer who defines that variable inherits their value and their own
+       ratio. */
     color: var(--blocks-ink-faint, LinkText);
     font-size: var(--blocks-fs-meta, 0.75rem);
     letter-spacing: var(--blocks-tracking-meta, 0.01em);
@@ -333,7 +395,12 @@
     }
 
     /* The accent underline is neutralised by forcing; restate it in the
-       system's link colour so the hover/focus affordance still appears. */
+       system's link colour so the hover/focus affordance still appears. The
+       2px thickness step needs no restatement — text-decoration-thickness is
+       a length, not a colour, so forcing leaves it alone, which is exactly
+       why it is the channel this state was given. In High Contrast, where
+       both states paint in one LinkText, it is the ONLY channel left in the
+       prose configuration. */
     .blocks-link-list__link:hover .blocks-link-list__label,
     .blocks-link-list__link:focus-visible .blocks-link-list__label {
       text-decoration-color: LinkText;

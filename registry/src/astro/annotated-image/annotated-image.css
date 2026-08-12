@@ -77,8 +77,15 @@
     /* A transparent screenshot on the ground plane reads as floating
        fragments; on the raised plane it reads as an image with a transparent
        background, which is what it is. It also gives the box a visible plane
-       before the bytes arrive. (Raised vs ground: light 1.09:1 — a plane, not
-       a contrast claim; no text sits on it.) */
+       before the bytes arrive.
+
+       NO TEXT SITS ON THIS PLANE, so it owes no ratio — but it stopped being
+       a visible plane in one theme and that is worth recording. shadcn's
+       light theme separates a card from the page with --border rather than a
+       tint, so raised-on-ground is #ffffff on #ffffff — 1.00:1 (dark keeps
+       the tint: #171717 on #0a0a0a — 1.10:1). In light mode a transparent
+       screenshot therefore does read as floating fragments again. Drawing an
+       edge is a geometry change and belongs to the visual pass. */
     background-color: var(--blocks-bg-raised, Canvas);
   }
 
@@ -137,7 +144,17 @@
        stayed put. The translate makes the authored point the CENTRE of the
        disc rather than its top-left corner; the individual `translate`
        property, not the `transform` shorthand, so the highlight's `scale`
-       below composes with it instead of overwriting it. */
+       below composes with it instead of overwriting it.
+
+       RE-EXAMINED AND MEASURED under the kit's RTL pass, because a sweep for
+       physical properties finds this line first and the fix looks obvious.
+       It is not: in Chrome on the RTL fixture a pin authored at
+       --blocks-annotated-x: 30% sat 30% from the LEFT edge of the frame in
+       both directions, which is the only answer that keeps it on the pixel
+       it names. `translate: -50%` is centring on the inline axis and is
+       symmetric, so it needs no direction of its own. The kit's one
+       genuinely physical inset was <blocks-narration>'s floating control,
+       and that one is logical now. */
     top: var(--blocks-annotated-y);
     left: var(--blocks-annotated-x);
     translate: -50% -50%;
@@ -155,8 +172,16 @@
 
     Measured (WCAG 2.x relative luminance, both themes):
       ring/digit --blocks-ink on fill --blocks-bg-ground:
-        light #16161a on #fbfbfa — 17.43:1   AAA
-        dark  #ededef on #0a0a0b — 16.93:1   AAA
+        light #0a0a0a on #ffffff — 19.80:1   AAA
+        dark  #fafafa on #0a0a0a — 18.97:1   AAA
+
+    The guarantee stated as its worst corner, because that is what it is FOR:
+    over a pure black region the light-theme rest disc is fill 21.00:1 (ring
+    1.06:1), over pure white it is ring 19.80:1 (fill 1.00:1); dark theme,
+    black region, ring 20.12:1, white region, fill 19.80:1. One of the two is
+    always over 19:1, whatever the screenshot does. The highlight below has
+    to keep that property, and on the neutral palette keeping it took a
+    change.
 
     SIZE: 2rem = 32px at a 16px root, which clears the 24px minimum of WCAG
     2.5.8 (32 ≥ 24) with room, and scales with the reader's text size. It is
@@ -202,23 +227,40 @@
     THE HIGHLIGHT — hover, keyboard focus, and the runtime's sticky current
     state, one treatment, TWO CHANNELS (WCAG 1.4.1):
 
-    1. Colour: the fill turns accent, the digit turns accent-on.
-         digit --blocks-accent-on on fill --blocks-accent:
-           light #fbfbfa on #6123c0 — 8.08:1   AAA
-           dark  #0a0a0b on #af97ff — 8.19:1   AAA
+    1. Colour: the fill turns accent, the digit and the ring turn accent-on.
+         fill travel, --blocks-bg-ground → --blocks-accent (a current disc
+         against its untouched siblings, which is the state's whole job):
+           light #ffffff → #171717 — 17.93:1
+           dark  #0a0a0a → #e5e5e5 — 15.72:1
+         digit/ring --blocks-accent-on on fill --blocks-accent:
+           light #fafafa on #171717 — 17.18:1   AAA
+           dark  #171717 on #e5e5e5 — 14.23:1   AAA
     2. Shape: the ring doubles in weight (border-box, so the disc's outer
        size does not change and nothing shifts). This is the channel that
        survives greyscale, reduced motion, and forced colors — the source
        this was ported from carried the state on accent + scale alone, which
        vanished the moment both settings were on.
 
-    The ring stays --blocks-ink through the highlight because the accent fill
-    is still a colour on an unknown photograph, and the ink ring is what
-    guarantees the disc's EDGE against it. Ink against the accent fill
-    measures 2.16:1 light / 2.07:1 dark — recorded so nobody promotes the
-    ring-against-fill seam to a state cue; the state's channels are the fill
-    colour and the ring WEIGHT, and the ring's own contrast claim is against
-    the screenshot, not the fill.
+    THE RING INVERTS WITH THE FILL, and on the neutral palette that is the
+    difference between a marker and a hole in the picture. It used to stay
+    --blocks-ink through the highlight, on the argument that an ink ring
+    guarantees the disc's edge against an unknown photograph. That argument
+    died with the violet: the accent is now the deepest ink the palette has,
+    so ink against the accent fill measures 1.10:1 light / 1.21:1 dark — ring
+    and fill are one pixel, and both are the SAME END of the scale, so the
+    two-tone guarantee above was gone in exactly the state a reader is
+    looking at. The worst corner, measured: with an ink ring, a light-theme
+    current disc over a black region was ring 1.06:1 and fill 1.17:1, leaving
+    a floating digit and no disc (dark theme over white: 1.04:1 and 1.26:1).
+    With the ring on --blocks-accent-on the annulus is back in the opposite
+    tone and that corner reads 20.12:1 (dark-over-white 17.93:1), clearing
+    1.4.11's 3:1 for the first time in either palette — the violet managed
+    2.51:1 / 2.42:1 there. No hue was reintroduced to get it: both values are
+    achromatic, and --blocks-accent-on is the one token allowed to sit on an
+    accent fill (DECISIONS 20.4). The seam is not being promoted to a state
+    cue by this: the state's channels are still the fill colour and the ring
+    WEIGHT, and the ring's own contrast claim is still against the
+    screenshot. The seam is what keeps the disc a disc while they work.
 
     The scale is decorative travel composed from --blocks-motion-scale
     (fallback 0: with tokens.css absent the safe failure is a disc that does
@@ -227,7 +269,7 @@
   .blocks-annotated-image__marker:hover,
   .blocks-annotated-image__marker:focus-visible,
   .blocks-annotated-image__pin[data-current] .blocks-annotated-image__marker {
-    border-color: var(--blocks-ink, CanvasText);
+    border-color: var(--blocks-accent-on, HighlightText);
     border-width: calc(var(--blocks-annotated-ring, 2px) * 2);
     background-color: var(--blocks-accent, Highlight);
     color: var(--blocks-accent-on, HighlightText);
@@ -261,17 +303,19 @@
     display: grid;
     gap: var(--blocks-space-2, 0.5rem);
     /* Rest text. --blocks-ink-dim, measured:
-       light #55555d on ground #fbfbfa — 7.13:1   AAA
-       dark  #a1a1a6 on ground #0a0a0b — 7.69:1   AAA */
+       light #4d4d4d on ground #ffffff — 8.45:1   AAA
+       dark  #bebebe on ground #0a0a0a — 10.65:1  AAA */
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-small, 0.8125rem);
     line-height: var(--blocks-lh-normal, 1.5);
   }
 
   /* The ordinal. --blocks-ink-faint, measured:
-     light #6b6b74 on ground — 5.10:1 · dark #82828a on ground — 5.19:1
-     (AA at this size; the ordinal restates position, which the note's own
-     list position already carries — a second channel, not the only one). */
+     light #707070 on ground #ffffff — 4.95:1 · dark #a1a1a1 on ground
+     #0a0a0a — 7.66:1. Light is AA and deliberately not AAA: this is the
+     bottom of the kit's ramp, anchored to shadcn's --muted-foreground, and
+     the ordinal restates a position the note's own list position already
+     carries — a second channel, not the only one. */
   .blocks-annotated-image__note::marker {
     color: var(--blocks-ink-faint, CanvasText);
     font-weight: var(--blocks-weight-semibold, 600);
@@ -305,9 +349,11 @@
     forward direction over to keep it out of the history. The third is focus,
     which is where a followed marker leaves a keyboard reader.
 
-    Two channels: the rail appears (shape — accent against ground is 8.08:1
-    light / 8.19:1 dark, clearing the 3:1 non-text minimum of 1.4.11) and the
-    text steps from ink-dim to ink (17.43:1 / 16.93:1 on ground). The base.css
+    Two channels: the rail appears (shape — accent against ground is 17.93:1
+    light / 15.72:1 dark, clearing the 3:1 non-text minimum of 1.4.11 with
+    room to spare) and the text steps from ink-dim to ink, which is a 2.34:1
+    light / 1.78:1 dark luminance step and lands at 19.80:1 / 18.97:1 on
+    ground (from 8.45:1 / 10.65:1). The base.css
     focus ring is deliberately NOT suppressed on top of this — the rail is an
     identification cue, not a substitute focus indicator (AGENTS.md
     non-negotiable 1; the source this was ported from set `outline: none`
@@ -332,7 +378,7 @@
      THE CAPTION
      ======================================================================== */
 
-  /* --blocks-ink-dim on ground: light 7.13:1 · dark 7.69:1 (AAA). */
+  /* --blocks-ink-dim on ground: light 8.45:1 · dark 10.65:1 (AAA). */
   .blocks-annotated-image__caption {
     margin-block-start: var(--blocks-space-3, 0.75rem);
     max-inline-size: var(--blocks-annotated-notes-measure, var(--blocks-measure-caption, 46rem));
@@ -388,10 +434,12 @@
      kept — so the rail's off state survives too); the digits are real text;
      the focus ring is base.css's outline.
 
-     What it takes away is the highlight's colour channel: the accent fill
-     and accent rail are author colours, forced to Canvas/CanvasText. The
-     ring-weight change (shape) survives on its own, but the fill is the
-     louder half of the state, so it is restated in SelectedItem — the
+     What it takes away is the highlight's colour channel: the accent fill,
+     the accent-on ring and the accent rail are all author colours, forced to
+     Canvas/CanvasText. The ring-weight change (shape) survives on its own —
+     which is why the state is legible here whatever forcing does to the
+     ring's inverted colour — but the fill is the louder half of the state,
+     so it is restated in SelectedItem — the
      palette's own word for "the chosen one of a set", already the kit's
      convention (DECISIONS entry 8) — which explicit system colours are
      exempt from forcing. No forced-color-adjust escape hatch needed.
@@ -426,6 +474,13 @@
      above its on-screen counterpart — (0,4,0) over (0,3,0) for the pin,
      (0,3,0)+later-in-file over the grouped (0,2,0)/(0,3,0) note rules — so
      print wins by the cascade's ordinary rules.
+
+     THE RING COLOUR IS RESTORED HERE TOO, and it has to be: the highlight
+     inverts the ring to --blocks-accent-on, so a print rule that put the
+     fill back to ground without putting the ring back to ink would leave a
+     previously-current disc ringed in #fafafa on a white page — 1.04:1, an
+     erased marker on paper. Restoring the fill alone was safe only while the
+     ring never moved.
      ======================================================================== */
 
   @media print {
@@ -433,6 +488,7 @@
       .blocks-annotated-image__pin[data-current]
       .blocks-annotated-image__marker {
       border-width: var(--blocks-annotated-ring, 2px);
+      border-color: var(--blocks-ink, CanvasText);
       background-color: var(--blocks-bg-ground, Canvas);
       color: var(--blocks-ink, CanvasText);
       scale: none;

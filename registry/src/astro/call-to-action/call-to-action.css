@@ -18,16 +18,36 @@
   blocks.components;` once, first; this file only fills its slot.
 
   CONTRAST. Every ratio quoted below was computed with the WCAG 2.x
-  relative-luminance formula on the token hexes in @blocks-md/core tokens.css
-  — measured, never estimated (conventions §2) — and stated for BOTH themes.
-  The card paints its own plane, so unlike a component that lands on whatever
-  is underneath, every pair here is a pair against that plane and there is
-  exactly one of them to check.
+  relative-luminance formula, using packages/specimens/src/colour.ts on the
+  token values in @blocks-md/core tokens.css — measured, never estimated
+  (conventions §2) — and stated for BOTH themes. The card paints its own
+  plane, so unlike a component that lands on whatever is underneath, every
+  pair here is a pair against that plane and there is exactly one of them to
+  check.
+
+  WHAT A RATIO HERE DESCRIBES. The kit's colour tokens bridge the consumer's
+  shadcn variables with the kit's measured defaults as var() fallbacks
+  (DECISIONS 20). Every number below is that FALLBACK — the value the kit
+  ships and the only one it can measure. A page that defines --card,
+  --foreground, --primary and the rest paints its own palette through these
+  same declarations and owns the ratios that result.
+
+  THE CARD'S PLANE NO LONGER SEPARATES IN LIGHT, and it changes which channel
+  is load bearing. shadcn's light theme makes --background and --card the same
+  white, so --blocks-bg-raised on --blocks-bg-ground is 1.00:1 there (dark
+  keeps its tint at 1.10:1). What tells a reader this is a card rather than
+  the article continuing is therefore the ENCLOSING HAIRLINE in light and the
+  hairline plus the tint in dark — which is what the border rule below now
+  says, and why a consumer who sets --blocks-call-to-action-edge to
+  `transparent` is deleting the card in one theme rather than styling it.
 
   FOCUS is base.css's ring, untouched (AGENTS.md non-negotiable 1): a 2px
   outline at 2px offset. The ring lands on the card's plane rather than on the
-  control's fill — --blocks-focus on --blocks-bg-raised is 15.95:1 light ·
-  15.30:1 dark — which is why nothing here adjusts its offset.
+  control's fill — --blocks-focus on --blocks-bg-raised is 19.80:1 light ·
+  17.18:1 dark — which is why nothing here adjusts its offset. That offset is
+  now doing real work: the accent fill and the focus ring are both the deepest
+  ink the palette has, and --blocks-focus ON --blocks-accent is 1.10:1 light /
+  1.21:1 dark, so a ring drawn flush against this control would not exist.
 */
 
 @layer blocks.components {
@@ -43,16 +63,19 @@
        block margins mean a consumer's flow gap still wins where it is
        larger. */
     margin-block: var(--blocks-call-to-action-margin-block, var(--blocks-space-8, 2rem));
-    /* The enclosing hairline is non-informational furniture (tokens.css:
-       --blocks-rule measures 1.24:1 light · 1.31:1 dark against the ground
-       plane). It separates the card from the prose; it never signifies —
-       the heading and the sentence do. */
+    /* The enclosing hairline is non-informational furniture — a decorative
+       line with NO contrast floor to clear (conventions §2), measured at
+       1.26:1 light · 1.26:1 dark against the ground plane. It separates the
+       card from the prose; it never signifies — the heading and the sentence
+       do. In light it is the ONLY thing separating them, because the card's
+       plane and the page's are the same white (header note above); that makes
+       it structurally required and still leaves it owing no ratio. */
     border: var(--blocks-hairline, 1px) solid
       var(--blocks-call-to-action-edge, var(--blocks-rule, CanvasText));
     border-radius: var(--blocks-call-to-action-radius, var(--blocks-radius-3, 8px));
     /* Body text — --blocks-ink-2 on --blocks-bg-raised:
-       light #3b3b42 on #f1f1ee — 9.82:1   AAA
-       dark  #c7c7cc on #17171a — 10.62:1  AAA
+       light #292929 on #ffffff — 14.55:1  AAA
+       dark  #dbdbdb on #171717 — 12.95:1  AAA
        System-colour fallbacks keep the pair correct if the token layer is
        absent (conventions §2). */
     background-color: var(--blocks-call-to-action-bg, var(--blocks-bg-raised, Canvas));
@@ -70,14 +93,22 @@
     sentence here: a reader moving by heading lands on the heading and never
     meets this line.
 
-    Text — --blocks-ink-2 on the card plane: light 9.82:1 · dark 10.62:1, AAA
+    Text — --blocks-ink-2 on the card plane: light 14.55:1 · dark 12.95:1, AAA
     at a size that owes 4.5:1.
 
-    Edge — --blocks-ink-faint on the card plane: light #6b6b74 on #f1f1ee
-    4.66:1 · dark #82828a on #17171a 4.69:1. It is a shape, not an indicator,
+    Edge — --blocks-ink-faint on the card plane: light #707070 on #ffffff
+    4.95:1 · dark #a1a1a1 on #171717 6.94:1. It is a shape, not an indicator,
     so it owes nothing; it clears the 3:1 non-text bar anyway, because a pill
     a reader cannot see is a rectangle of wasted space rather than a quiet
     one.
+
+    RE-CHECKED FOR THE NEUTRAL PALETTE, because a badge is the classic thing
+    that was a hue and is now a shade. This one never was: it has always been
+    an ink-on-plane word inside an ink-faint outline, with no fill of its own,
+    so both pairs above simply moved UP with the ramp rather than collapsing.
+    Neither is near-invisible in either theme. It is still an outlined pill next
+    to a filled control, which is the distinction that matters on this card —
+    the two do not read alike in either theme.
   */
   .blocks-call-to-action__badge {
     display: inline-flex;
@@ -108,8 +139,8 @@
   }
 
   /* --blocks-ink on the card plane:
-     light #16161a on #f1f1ee — 15.95:1  AAA
-     dark  #ededef on #17171a — 15.30:1  AAA */
+     light #0a0a0a on #ffffff — 19.80:1  AAA
+     dark  #fafafa on #171717 — 17.18:1  AAA */
   .blocks-call-to-action__heading {
     margin-block: 0;
     color: var(--blocks-ink, CanvasText);
@@ -123,7 +154,7 @@
     text-wrap: pretty;
   }
 
-  /* --blocks-ink-2 on the card plane: light 9.82:1 · dark 10.62:1, AAA.
+  /* --blocks-ink-2 on the card plane: light 14.55:1 · dark 12.95:1, AAA.
      Inherited from the root rather than restated, so a consumer who retints
      the card retints the sentence with it. */
   .blocks-call-to-action__description {
@@ -208,9 +239,16 @@
     border: var(--blocks-hairline, 1px) solid
       var(--blocks-call-to-action-action-edge, var(--blocks-accent, ButtonText));
     border-radius: var(--blocks-radius-2, 4px);
-    /* --blocks-accent-on (the ground plane) on --blocks-accent:
-       light #fbfbfa on #6123c0 — 8.08:1  AAA
-       dark  #0a0a0b on #af97ff — 8.19:1  AAA
+    /* --blocks-accent-on on --blocks-accent — the pair shadcn designs to sit
+       together (--primary-foreground on --primary), and the only pair this kit
+       permits on an accent fill:
+       light #fafafa on #171717 — 17.18:1  AAA
+       dark  #171717 on #e5e5e5 — 14.23:1  AAA
+       The fill itself against the card is 17.93:1 light / 14.23:1 dark, so the
+       control's boundary clears WCAG 1.4.11's 3:1 several times over with no
+       outline of its own: with the accent now the palette's deepest ink rather
+       than a mid-lightness violet, this is the loudest object on the card in
+       either theme, which is what it should be.
        A consumer who retints this pair owes their own measurement; the token
        names are the per-instance API, not an invitation to skip the arithmetic. */
     background-color: var(--blocks-call-to-action-action-bg, var(--blocks-accent, ButtonFace));
@@ -261,9 +299,11 @@
   }
 
   /* The hover/focus channel is a decoration, not a hue: it survives forced
-     colours, greyscale, and a consumer retinting the pair above. Drawn in
-     currentColor — the same ink measured at 8.08:1 light · 8.19:1 dark on the
-     fill — so it clears the 3:1 non-text bar with room to spare. */
+     colours, greyscale, and a consumer retinting the pair above — and with a
+     monochrome accent it is the ONLY channel this control has left, which is
+     the reason it was written as a shape in the first place. Drawn in
+     currentColor — the same ink measured at 17.18:1 light · 14.23:1 dark on
+     the fill — so it clears the 3:1 non-text bar with room to spare. */
   .blocks-call-to-action__action:hover .blocks-call-to-action__label,
   .blocks-call-to-action__action:focus-visible .blocks-call-to-action__label {
     text-decoration-line: underline;
@@ -273,9 +313,13 @@
 
   /*
     WHERE IT GOES, inside the control, visible to everyone. A step down in
-    size and NOT a step down in ink: the same colour as the label, because
-    dimming it would trade a measured 8:1 for a quieter line that says the
-    one thing a reader most needs before they commit.
+    size and NOT a step down in ink: the same colour as the label — the
+    --blocks-accent-on / --blocks-accent pair at 17.18:1 light · 14.23:1 dark
+    — because dimming it would trade that for a quieter line that says the one
+    thing a reader most needs before they commit. There is also nothing to dim
+    it TO: the ramp's quieter steps are measured against the kit's planes, not
+    against an accent fill, and this control is the one place in the card
+    where only that one pair has a number.
 
     It wraps rather than truncating. link-list ellipses its host because its
     rows are fixed-height; here there is no such constraint, and truncation
@@ -306,24 +350,26 @@
     .blocks-call-to-action {
       break-inside: avoid;
       /* Most engines strip backgrounds on paper, so the raised plane is
-         declared away rather than left to the printer's mood — the body pair
-         only improves for it (light --blocks-ink-2 #3b3b42 on white:
-         11.11:1, up from 9.82:1 on the plane it left). */
+         declared away rather than left to the printer's mood. The body pair
+         cannot lose by it: in the light theme the plane it leaves is already
+         white, so --blocks-ink-2 #292929 measures 14.55:1 on the card and
+         14.55:1 on the sheet — the same number, which is the point of
+         declaring it rather than hoping. */
       background-color: transparent;
     }
 
     /*
       THE FILL MUST GO, and this is the one print rule that is a correctness
       fix rather than an economy. The control's ink is --blocks-accent-on,
-      which resolves to the GROUND plane — near-white in the light theme. With
-      the accent fill stripped by the printer, near-white ink would print on
-      white paper as nothing at all: the card's only action, invisible. So the
-      control prints as an outlined box in full ink instead (light
-      --blocks-ink #16161a on white: 18.04:1).
+      which bridges shadcn's --primary-foreground and defaults to #fafafa in
+      the light theme — near-white, and measured at 1.04:1 on white paper.
+      With the accent fill stripped by the printer that is the card's only
+      action, invisible. So the control prints as an outlined box in full ink
+      instead (light --blocks-ink #0a0a0a on white: 19.80:1).
 
       Known limit, stated rather than papered over: a page pinned to the dark
       theme prints its dark-theme token values, where --blocks-ink is
-      near-white and lands at 1.17:1 on white paper. That is a page-level
+      near-white and lands at 1.04:1 on white paper. That is a page-level
       concern — a consumer who prints dark pages pins `color-scheme: light`
       in their own print stylesheet — and it is true of every component in the
       kit, not a decision taken here.

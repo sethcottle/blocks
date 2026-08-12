@@ -328,16 +328,35 @@ Anatomy). Style by part, not by class:
 }
 ```
 
-Global tokens consumed, with measured ratios (WCAG 2.x relative luminance,
-restated at each consumption site in `carousel.css`): `--blocks-ink-dim`
-(captions and step glyphs, 7.13:1 light · 7.69:1 dark on ground; hover lifts
-to `--blocks-ink` 15.95:1/15.30:1 on raised), `--blocks-ink-faint` (count
-5.10:1/5.19:1 AA at meta size; dot rings — ≥ 3:1 non-text), `--blocks-accent`
-(selected thumb border and dot fill, 8.08:1/8.19:1 — ≥ 3:1 non-text with
-room), `--blocks-bg-ground` (edge fades, decorative), `--blocks-bg-raised`,
+Global tokens consumed, with measured ratios (WCAG 2.x relative luminance
+against the kit's default palette, restated at each consumption site in
+`carousel.css`): `--blocks-ink-dim` (captions and step glyphs, 8.45:1 light ·
+10.65:1 dark on ground; hover lifts to `--blocks-ink` on the hover plane,
+18.16:1/14.50:1), `--blocks-ink-faint` (count 4.95:1/7.66:1 AA at meta size;
+dot rings — ≥ 3:1 non-text), `--blocks-accent` (selected thumb border and dot
+fill, 17.93:1/15.72:1 — ≥ 3:1 non-text with room), `--blocks-bg-ground` (edge
+fades, decorative), `--blocks-bg-row`, `--blocks-bg-raised`,
 `--blocks-rule`/`-strong` (furniture), plus spacing/type/radius/
-motion-composite tokens. Disabled steps composite to ≈1.74:1/≈1.88:1 —
+motion-composite tokens. Disabled steps composite to 1.80:1/2.20:1 —
 inactive-control exemption, recorded not estimated.
+
+**A step button hovers onto `--blocks-bg-row`, not onto `--blocks-bg-raised`,
+and that is a correction rather than a preference.** On the kit's default
+palette the raised plane and the ground plane are the same pure white in light
+mode (1.00:1), so raising a control onto it changed nothing a reader could see.
+`--blocks-bg-row` is the token whose documented role is exactly this surface,
+and it restores the plane at 1.09:1 light · 1.31:1 dark. The plane was never
+the only channel — the glyph also steps `--blocks-ink-dim` → `--blocks-ink` and
+the border `--blocks-rule` → `--blocks-rule-strong` — but a hover state should
+not be silently one channel short.
+
+**The dot picker leans harder on shape in dark.** The selected fill against a
+resting ring — `--blocks-accent` against `--blocks-ink-faint` — is 3.62:1 light
+but 2.05:1 dark, because the kit's default palette is neutral end to end and a
+chosen dot and an unchosen one are close in tone there. It is not colour alone
+(WCAG 1.4.1): the resting mark is a 0.625rem hollow ring and the selected mark
+is a solid 1.375rem pill — 2.2× the width, filled versus hollow, both of which
+survive greyscale and forced colors.
 
 ## Accessibility
 
@@ -410,6 +429,27 @@ helps nobody.
 | Filmstrip (focused strip) | `←` / `→` | Native scrolling (the tab stop exists so a strip of non-focusable figures is keyboard-reachable at all — WCAG 2.1.1). |
 | Filmstrip | `Home` / `End` | Jump to the ends (script — they are block-axis keys the browser would hand to the page). Left alone when the strip cannot scroll. |
 | Everywhere | `↑` / `↓` | Deliberately untouched — the page keeps scrolling from inside the component. |
+
+**Right-to-left.** Every horizontal affordance here is direction-aware, and
+each reads the direction from its own element's computed style at the moment
+of use rather than from a cached value or from the document. The tablist and
+stage arrows swap (`←` moves to the *next* image in an RTL strip); `Home` and
+`End` do not, because they are the ends of the sequence; the step buttons and
+the swipe follow the strip's visual axis; the carets rotate under `:dir(rtl)`
+so they point along the axis they move; and the edge fades keep their logical
+sides while their gradients flip. Measured in Chrome on a `dir="rtl"` fixture:
+thumbnails painted at x = 261 / 164 / 66, and `ArrowRight` from the middle one
+moved focus to x = 261 — the one on the right. The filmstrip's step buttons
+asked for −940 px on *next* and +940 px on *back* against a scroll range of
+−377…0, and `Home`/`End` asked for 0 and −1398; the `data-overflow-start` /
+`-end` hooks were absent/present at scroll offset 0, both present in the
+middle, and present/absent at −room, so a fade only ever appears at an end
+with genuinely more content. **One caveat, not yet fixed:** the visible
+`1 / 6` counter is `aria-hidden` decoration whose two numbers are bidi-reordered
+in an RTL paragraph (measured: the total painted 18 px to the left of the
+current, so it reads `6 / 1`). Translators can supply an RTL-safe
+`strings.count`; a page keeping the English default in an RTL document should
+override the counter's `direction`.
 
 **Touch.** On the stage a horizontal swipe (touch/pen; 48px, and it must
 dominate the vertical axis) steps the set. `touch-action: pan-y pinch-zoom`

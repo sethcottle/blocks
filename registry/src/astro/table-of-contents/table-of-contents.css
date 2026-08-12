@@ -131,8 +131,8 @@
        row text below it (see THE CURRENT SECTION for what the gutter is). */
     padding-inline-start: var(--blocks-table-of-contents-mark-gutter, var(--blocks-space-3, 0.75rem));
     /* --blocks-ink-dim, measured (WCAG 2.x relative luminance):
-       light #55555d — ground 7.13:1 · raised 6.53:1   AAA on ground
-       dark  #a1a1a6 — ground 7.69:1 · raised 6.95:1   AAA on ground */
+       light #4d4d4d — ground 8.45:1 · raised 8.45:1   AAA on both
+       dark  #bebebe — ground 10.65:1 · raised 9.65:1  AAA on both */
     color: var(--blocks-ink-dim, CanvasText);
     font-family: var(--blocks-font-text);
     font-size: var(--blocks-fs-micro, 0.6875rem);
@@ -207,8 +207,8 @@
 
   .blocks-table-of-contents__link:hover {
     /* --blocks-ink, measured:
-       light #16161a — ground 17.43:1 · raised 15.95:1   AAA
-       dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
+       light #0a0a0a — ground 19.80:1 · raised 19.80:1   AAA
+       dark  #fafafa — ground 18.97:1 · raised 17.18:1   AAA */
     color: var(--blocks-ink, CanvasText);
   }
 
@@ -227,8 +227,8 @@
   */
   .blocks-table-of-contents__index {
     /* --blocks-ink-faint, measured:
-       light #6b6b74 — ground 5.10:1 · raised 4.66:1   AA at this size
-       dark  #82828a — ground 5.19:1 · raised 4.69:1   AA at this size */
+       light #707070 — ground 4.95:1 · raised 4.95:1   AA at this size
+       dark  #a1a1a1 — ground 7.66:1 · raised 6.94:1   AA at this size */
     color: var(--blocks-ink-faint, CanvasText);
     font-size: var(--blocks-fs-meta, 0.75rem);
     font-variant-numeric: tabular-nums;
@@ -252,6 +252,19 @@
      current never reflows the row, which in a 13rem rail would otherwise
      change how the title wraps and make the list twitch as the page scrolls.
 
+     WHAT THE NEUTRAL PALETTE DID TO THE TWO COLOUR SIGNALS, measured, in
+     both directions because they moved in opposite ones. The index's lift,
+     ink-faint → accent, is now a 3.62:1 (light) / 2.05:1 (dark) LUMINANCE
+     step; under the old violet it was 1.59:1 / 1.58:1, i.e. a hue change
+     with next to no luminance in it, which is precisely the kind of signal
+     1.4.1 exists to distrust. So that signal got stronger for every reader
+     who does not separate hues. What was lost is the index reading as a
+     DIFFERENT COLOUR from the row's own label: --blocks-accent is 1.10:1
+     (light) / 1.21:1 (dark) against --blocks-ink, so a current row is now
+     one tone throughout. Nothing depended on that difference — the state is
+     "this row changed", not "this number is violet" — and the bar, which is
+     the channel that was doing the work all along, is untouched.
+
      THE BAR IS DRAWN INSIDE THE ROW'S OWN BOX, in the gutter every row
      reserves for it (--blocks-table-of-contents-mark-gutter, the padding-inline-start on
      .blocks-table-of-contents__link and .blocks-table-of-contents__label above). It used to hang 12px past
@@ -270,8 +283,8 @@
 
   .blocks-table-of-contents__link[aria-current="location"] .blocks-table-of-contents__index {
     /* --blocks-accent, measured:
-       light #6123c0 — ground 8.08:1 · raised 7.39:1   AAA, text-safe
-       dark  #af97ff — ground 8.19:1 · raised 7.41:1   AAA, text-safe */
+       light #171717 — ground 17.93:1 · raised 17.93:1   AAA, text-safe
+       dark  #e5e5e5 — ground 15.72:1 · raised 14.23:1   AAA, text-safe */
     color: var(--blocks-accent, Highlight);
   }
 
@@ -284,7 +297,8 @@
     border-radius: var(--blocks-radius-pill, 999px);
     /* The accent supplies the bar's colour and carries none of its meaning,
        and still clears the 3:1 non-text minimum of WCAG 1.4.11 with room to
-       spare (8.08:1 light, 8.19:1 dark on the ground plane). */
+       spare (17.93:1 light, 15.72:1 dark on the ground plane; 17.93:1 and
+       14.23:1 on the raised plane the disclosure variant paints). */
     background-color: var(--blocks-accent, Highlight);
   }
 
@@ -561,7 +575,7 @@
     inset-block-start: calc(50% - var(--blocks-table-of-contents-caret-box) / 2);
     inline-size: var(--blocks-table-of-contents-caret-box);
     block-size: var(--blocks-table-of-contents-caret-box);
-    /* --blocks-ink-dim on the raised plane: light 6.53:1 · dark 6.95:1 — far
+    /* --blocks-ink-dim on the raised plane: light 8.45:1 · dark 9.65:1 — far
        past the 3:1 a non-text indicator owes (WCAG 1.4.11). CanvasText
        fallback because a failed border shorthand resets border-style to `none`
        and the affordance disappears entirely. */

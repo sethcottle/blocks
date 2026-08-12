@@ -63,6 +63,14 @@
      would crop anything whose real shape disagreed. The raised plane shows
      while the poster decodes and letterboxes a poster whose shape differs
      from the file's.
+
+     NO TEXT SITS ON THAT PLANE, so it owes no ratio — but it is worth
+     recording that it stopped being visible in one theme. shadcn's light
+     theme gives --background and --card the same pure white, so
+     raised-on-ground is #ffffff on #ffffff, 1.00:1 (dark keeps #171717 on
+     #0a0a0a, 1.10:1). In light mode the letterbox bars and the
+     pre-decode box are therefore the page itself. Drawing an edge is a
+     geometry change and belongs to the visual pass.
      ======================================================================== */
 
   .blocks-video__media {
@@ -75,11 +83,12 @@
 
   /* Shown only by a browser that cannot play the file at all — the last
      thing between the reader and nothing. --blocks-ink-dim on the raised
-     plane, measured: light #55555d on #f1f1ee — 6.53:1 · dark #a1a1a6 on
-     #17171a — 6.95:1. AAA at this size's requirement (AA large is 3:1;
-     body-size AAA is 7:1 — this is small text, 4.5:1 required, cleared with
-     room). The link inside inherits the consumer's link styling and the
-     underline rule below. */
+     plane, measured: light #4d4d4d on #ffffff — 8.45:1 · dark #bebebe on
+     #171717 — 9.65:1. This is small text, so 4.5:1 is what is required and
+     both themes clear 7:1 as well. (The light figure equals the ground
+     figure because shadcn's light --card IS --background; see the note on
+     .blocks-video__media.) The link inside inherits the consumer's link
+     styling and the underline rule below. */
   .blocks-video__fallback {
     margin: 0;
     padding: var(--blocks-space-4, 1rem);
@@ -109,9 +118,11 @@
      ground-coloured fill inside an ink-coloured ring cannot, because the
      two are the far ends of the theme's own scale, so whichever one the
      frame happens to match, the other separates the control from it.
-     Mutual contrast of the pair, measured: light #16161a against #fbfbfa —
-     17.43:1 · dark #ededef against #0a0a0b — 16.93:1. The glyph and text
-     are the same ink on the same ground: 17.43:1 / 16.93:1, AAA.
+     Mutual contrast of the pair, measured: light #0a0a0a against #ffffff —
+     19.80:1 · dark #fafafa against #0a0a0a — 18.97:1. The glyph and text
+     are the same ink on the same ground: 19.80:1 / 18.97:1, AAA. The
+     neutral palette pushed both ends further apart than the previous one
+     managed, so the two-tone guarantee is stronger than it was.
      ======================================================================== */
 
   .blocks-video__toggle {
@@ -133,13 +144,34 @@
       color var(--blocks-transition-quick);
   }
 
-  /* Hover/focus: --blocks-accent-on on --blocks-accent, measured in
-     tokens.css: light 8.08:1 · dark 8.19:1 — AAA. The focus RING is the
-     kit-wide one from base.css, never replaced here; the fill change is a
-     supplement. */
+  /* Hover/focus: --blocks-accent-on on --blocks-accent — light #fafafa on
+     #171717 17.18:1 · dark #171717 on #e5e5e5 14.23:1, AAA. On a neutral
+     accent the response is an inversion rather than a tint: the fill
+     travels ground → accent, 17.93:1 light · 15.72:1 dark from where it
+     started, and the glyph travels the same distance back. A swing that
+     size reads in greyscale, so the state does not depend on hue
+     perception. The focus RING is the kit-wide one from base.css, never
+     replaced here; the fill change is a supplement.
+
+     THE HAIRLINE INVERTS WITH THE FILL RATHER THAN JOINING IT, and that is
+     the one line the neutral palette forced. This rule used to set the
+     border to --blocks-accent as well, making the hovered pill a single
+     solid colour: harmless while the accent was a mid-luminance violet,
+     fatal now that the accent is the deepest ink the palette has, because
+     it spent the two-tone guarantee above at exactly the moment the reader
+     was pointing at the control. Measured over the worst frame a video can
+     hold, the solid version was fill 1.17:1 and border 1.17:1 in light over
+     black (dark over white: 1.26:1) — the pill stopped existing, leaving
+     the glyph floating. With the border on --blocks-accent-on the pairing
+     survives the hover: border-to-fill 17.18:1 / 14.23:1, worst corner
+     20.12:1 light-over-black / 17.93:1 dark-over-white, over 1.4.11's 3:1
+     for the first time in either palette (the violet reached 2.51:1 /
+     2.42:1). No hue was reintroduced — both values are achromatic, and
+     --blocks-accent-on is the one token allowed on an accent fill
+     (DECISIONS 20.4). Forced colors overrides all of it below. */
   .blocks-video__toggle:hover,
   .blocks-video__toggle:focus-visible {
-    border-color: var(--blocks-accent, Highlight);
+    border-color: var(--blocks-accent-on, HighlightText);
     background-color: var(--blocks-accent, Highlight);
     color: var(--blocks-accent-on, HighlightText);
   }
@@ -152,7 +184,7 @@
 
   /* The visible-label option (toggle-label="visible"): the action as
      visible text beside the glyph — the audit's fix for a lone icon over
-     moving picture. Same ink/ground pair as the glyph: 17.43:1 / 16.93:1.
+     moving picture. Same ink/ground pair as the glyph: 19.80:1 / 18.97:1.
      The grid gains a column; the pill keeps its 44px block size and grows
      inline to fit its words. */
   .blocks-video__toggle--labeled {
@@ -175,8 +207,18 @@
      left to the consumer's link policy, because the kit cannot assume one
      exists and colour alone may never identify a control (WCAG 1.4.1 —
      conventions §5's two-channel rule). --blocks-accent on the ground
-     plane, measured in tokens.css: light #6123c0 on #fbfbfa — 8.08:1 ·
-     dark #af97ff on #0a0a0b — 8.19:1. AAA.
+     plane, measured: light #171717 on #ffffff — 17.93:1 · dark #e5e5e5 on
+     #0a0a0a — 15.72:1. AAA.
+
+     THE UNDERLINE IS NOW THE WHOLE OF THE SECOND CHANNEL, which is the
+     reason it was never left to the consumer's link policy. Against the
+     caption beside it (--blocks-ink-dim) the link used to differ by hue and
+     by nothing a greyscale reader could use — the violet measured 1.13:1
+     light / 1.06:1 dark against that text. Neutral accent against neutral
+     caption is 2.12:1 light / 1.48:1 dark: a real luminance step, in the
+     direction a reader expects (darker than its neighbours in light,
+     brighter in dark), and larger than what the hue was covering for. Still
+     nowhere near enough to identify a link on its own, which it never was.
      ======================================================================== */
 
   .blocks-video__described {
@@ -194,8 +236,9 @@
   /* ========================================================================
      CAPTION
 
-     --blocks-ink-dim on the ground plane, measured: light 7.13:1 · dark
-     7.69:1 — AAA. The measure cap keeps a wide video's caption from running
+     --blocks-ink-dim on the ground plane, measured: light #4d4d4d on
+     #ffffff — 8.45:1 · dark #bebebe on #0a0a0a — 10.65:1 — AAA. The measure
+     cap keeps a wide video's caption from running
      to a 175-character line (the token's own rationale).
      ======================================================================== */
 
@@ -212,11 +255,18 @@
 
      A native <details>, so the disclosure is the platform's: keyboard,
      announcement, and find-in-page behaviour all come from the element.
-     Summary text: --blocks-ink-2 on ground, measured: light 10.73:1 · dark
-     11.75:1 — AAA. The marker is the platform's disclosure triangle — a
+     Summary text: --blocks-ink-2 on ground, measured: light #292929 on
+     #ffffff — 14.55:1 · dark #dbdbdb on #0a0a0a — 14.30:1 — AAA. The
+     marker is the platform's disclosure triangle — a
      state channel that is shape, not colour, so no second cue is owed. The
      body's prose styling belongs to the consumer's flow (a kit cannot name
      it); only the indent is drawn here.
+
+     The rule above the summary is a decorative divider and has no contrast
+     floor (conventions §2): --blocks-rule on ground, light #e5e5e5 on
+     #ffffff — 1.26:1 · dark #232323 on #0a0a0a — 1.26:1. Nothing is
+     identified by it; the summary's own text and the platform's triangle
+     carry the disclosure.
      ======================================================================== */
 
   .blocks-video__transcript {

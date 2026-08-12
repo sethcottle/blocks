@@ -235,10 +235,25 @@ drift bug cannot occur.
 | Key | Behavior |
 | --- | --- |
 | `Tab` / `Shift+Tab` | Enters/leaves the tab row (one stop — roving tabindex), then moves into the visible panel's content. |
-| `ArrowRight` / `ArrowLeft` | Move to next/previous tab, wrapping at the ends, and show its panel. |
-| `Home` / `End` | First / last tab (page scroll suppressed only for handled keys). |
+| `ArrowRight` / `ArrowLeft` | Move to the tab on the right/left, wrapping at the ends, and show its panel. In a right-to-left row the two swap (see **Right-to-left** below). |
+| `Home` / `End` | First / last tab in the sequence — the same tabs in either writing direction (page scroll suppressed only for handled keys). |
 | `Enter` / `Space` | Native button click — a no-op, since the focused tab is already selected. |
 | `ArrowUp` / `ArrowDown` | Deliberately untouched: the row is horizontal, and swallowing vertical keys would stop page scrolling from inside an article. |
+
+**Right-to-left.** The arrows name a place on the screen, so they swap: in a
+row laid out right-to-left, `ArrowRight` moves to the *previous* tab and
+`ArrowLeft` to the next, which is APG's rule for a horizontal tablist and the
+mapping the platform already uses for every inline control it owns. `Home` and
+`End` do **not** swap — they mean first and last in the sequence, which is
+reading order in both directions, so `Home` is the rightmost tab in an RTL row.
+The direction is read from the tab row's own computed style at the moment of
+the keypress, never cached and never taken from the document, so a set inside a
+quoted passage in the other direction gets its own answer. Verified in Chrome
+on a `dir="rtl"` fixture: with tabs painted at x = 294 / 203 / 136 (iOS,
+Android, Web), a real `ArrowRight` press on *Android* moved focus and selection
+to *iOS* at x = 294 — the tab to the right. Nothing else in the widget is
+direction-sensitive: the row, the selected-tab underline and the panels are
+laid out with logical properties and mirror on their own.
 
 **Screen-reader behavior.** On arrival at the row: the tablist's name (the
 question), then the focused tab with its selected state and position. Arrowing
