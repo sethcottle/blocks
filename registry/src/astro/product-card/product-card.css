@@ -184,14 +184,29 @@
      deliberately NOT smaller than the reason it sits above.
      ========================================================================== */
 
+  /*
+    A LINE, NOT A BANNER. This used to be a full-width bar with its own
+    plane and a rule under it, which made the card's most legally-loaded
+    sentence also its loudest object — a reader met the chrome before the
+    product. Nothing about the obligation asked for that: FTC-style
+    "clear and conspicuous" is about PROXIMITY and unavoidability, which the
+    DOM order already guarantees (first child, before the picture and the
+    name, wired to the link with aria-describedby). None of that is being
+    softened here; only the paint is.
+
+    So it is a quiet meta-type line sitting above the content, in the same
+    ink as the card's other secondary text. --blocks-ink-dim on the card,
+    8.45:1 light · 9.65:1 dark — AAA at a size that owes 4.5:1, which is the
+    thing that actually matters for a sentence a reader has to be able to
+    take in.
+  */
   .blocks-product-card__disclosure {
     margin: 0;
-    padding: var(--blocks-space-2, 0.5rem)
-      var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
-    border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule-strong, ButtonBorder);
-    background-color: var(--blocks-bg-ground, Canvas);
-    color: var(--blocks-ink-2, CanvasText);
-    font-size: var(--blocks-fs-small, 0.8125rem);
+    padding: var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem))
+      var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem)) 0;
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta);
     line-height: var(--blocks-lh-normal, 1.5);
     text-wrap: pretty;
   }
@@ -329,6 +344,57 @@
   /* The destination, spoken as well as shown: this span is INSIDE the link,
      so it is part of the accessible name (see ProductCard.astro). Smaller and
      dimmer than the name, never hidden from anything. */
+  /*
+    THE WHOLE CARD IS THE TARGET, and the accessible name is still just the
+    product.
+
+    A card whose clickable area is the six words of its title is a card that
+    ignores where people aim, so the link's ::after is stretched over the
+    body. What it is NOT is the whole-card-<a> the audit caught in the source
+    component, where the anchor wrapped everything and the accessible name
+    came out as name + reason + host + "opens in a new tab" — one unusable
+    string a screen reader had to sit through to learn where the link went.
+    The anchor still wraps the title alone; only its shadow grows. Name and
+    target area are decoupled, which is the entire trick.
+
+    The overlay carries no ink and no border — it is a hit area and paints
+    nothing — and the focus ring stays on the anchor itself, which is still
+    the size of the title: a ring around the whole card would say the card
+    was the control rather than the link inside it.
+
+    It sits ABOVE the card's static text, and that is not a detail to tidy
+    away. An earlier pass lifted the reason and the price to keep them
+    selectable, which put them over the overlay and took the hit area back
+    out of the card — measured: a press in the bottom corner landed on the
+    availability line and did nothing. You get one or the other; the pattern
+    is the target area, and the prop is how you choose the other.
+
+    THE COST, stated because it is real: an overlay intercepts pointer
+    events, so the reason and the price cannot be selected with a mouse
+    drag. That is the standard trade for this pattern and the reason it is a
+    prop rather than a fact — `wholeCard={false}` returns the target to the
+    title, and a card whose text a reader is meant to copy should set it.
+  */
+  .blocks-product-card[data-blocks-whole-card] .blocks-product-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* The trailing external mark, the same one link-list draws and for the
+     same reasons: decoration in an aria-hidden wrapper, adding no word to
+     the name, because the host beside it already says the destination in
+     text and the new-tab note says the rest. currentColor so it follows the
+     link's ink through every state. */
+  .blocks-product-card__external {
+    flex: none;
+    inline-size: var(--blocks-product-card-external-size, 0.9em);
+    block-size: var(--blocks-product-card-external-size, 0.9em);
+    fill: currentColor;
+    translate: 0 0.05em;
+  }
+
   .blocks-product-card__host {
     display: block;
     color: var(--blocks-ink-dim, CanvasText);
@@ -354,8 +420,14 @@
     */
   }
 
-  /* Pushed to the bottom edge so prices line up across a shelf whose reasons
-     run to different lengths. */
+  /*
+    Pushed to the bottom edge so prices line up across a shelf whose reasons
+    run to different lengths — and ONLY there. On a lone inline card the
+    text column is as tall as the picture beside it, so the same push turned
+    every unused pixel into a gap between the sentence and the price: the
+    card read as three things adrift rather than one block of facts. The
+    inline layout below cancels it.
+  */
   .blocks-product-card__facts {
     margin-block-start: auto;
     padding-block-start: var(--blocks-space-2, 0.5rem);
@@ -418,13 +490,35 @@
     grid-column: 1 / -1;
   }
 
+  /*
+    THE PLATE SITS INSIDE THE CARD, not against its edge. Full bleed is the
+    right answer for the stacked shape — a photograph across the top of a
+    card is a card — and the wrong one here: beside a paragraph the picture
+    became a slab welded to the border, with the card's own padding visible
+    everywhere except around the thing the eye lands on first. So the inline
+    plate is inset by the card's own padding token and takes the card's
+    radius, which also makes the divider unnecessary: an object with air
+    around it does not need a line to say where it ends.
+  */
   .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__plate {
-    border-block-end: 0;
-    border-inline-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
+    border: 0;
+    border-radius: var(--blocks-radius-2, 4px);
+    margin-block: var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
+    margin-inline-start: var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
   }
 
   .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__image {
     padding: var(--blocks-space-2, 0.5rem);
+  }
+
+  /*
+    The facts stop being pushed to the floor here — see the note on
+    .blocks-product-card__facts. A lone card's text column is as tall as the
+    picture beside it, and pushing turned the leftover height into a gap
+    between the sentence and the price.
+  */
+  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__facts {
+    margin-block-start: 0;
   }
 
   .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__monogram {

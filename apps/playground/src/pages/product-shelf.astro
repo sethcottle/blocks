@@ -153,7 +153,7 @@ const power = [
       focus: focus it, then narrow the window, and the demotion waits for you to leave.
     </p>
 
-    <ProductShelf heading="Bags" headingLevel={2}>
+    <ProductShelf heading="Bags" headingLevel={2} disclosure>
       <ProductCard
         as="li"
         headingLevel={3}
@@ -161,6 +161,7 @@ const power = [
         url="https://example.com/travel-pack-3"
         reason="Carry-on sized, and it opens flat."
         relationship="affiliate"
+        disclosedBy="shelf"
       />
       <ProductCard
         as="li"
@@ -169,7 +170,18 @@ const power = [
         url="https://example.com/totepack"
         reason="The one that does not look like a camera bag."
         relationship="affiliate"
+        disclosedBy="shelf"
       />
     </ProductShelf>
+
+    <p class="demo-note">
+      One sentence above the row rather than one per card. Six copies of the same disclosure is
+      noise, and noise is what stops a disclosure being read — but it is a
+      <em>declaration of where the sentence lives</em>, not a mute switch. Drop
+      <code>disclosure</code> from the shelf while the cards still point at it and the build
+      fails, naming both ways out. The half a build cannot see — a lone card claiming shelf
+      coverage with no shelf at all — is a typed claim like <code>&lt;Video&gt;</code>'s
+      <code>silent</code>, and the guard says so where it accepts it.
+    </p>
   </section>
 </Demo>

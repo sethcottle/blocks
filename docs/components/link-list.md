@@ -260,8 +260,8 @@ illustrates already reaches assistive technology in text — the host when
 *only* signal that a link leaves the site would be the colour-alone failure in
 another medium.
 
-Sizes are knobs: `--blocks-link-list-icon-size` (default `1em`) and
-`--blocks-link-list-external-size` (default `0.75em`), both in `em` so they
+Sizes are knobs: `--blocks-link-list-icon-size` (default `1.35em`) and
+`--blocks-link-list-external-size` (default `0.9em`), both in `em` so they
 track the row's type.
 
 ## Accessibility

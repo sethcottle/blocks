@@ -121,7 +121,7 @@ call `assertProductCardMarkup(entry.body, file)` from the content loader (see
         <a class="blocks-product-card__link" data-blocks-part="product-card-link"
            href="https://example.com/anker-737-power-bank" rel="sponsored"
            aria-describedby="card-1-disclosure">
-          <span class="blocks-product-card__title" data-blocks-part="product-card-title">Anker 737 Power Bank</span> <span class="blocks-product-card__host" data-blocks-part="product-card-host">example.com</span>
+          <span class="blocks-product-card__title" data-blocks-part="product-card-title">Anker 737 Power Bank</span> <span class="blocks-product-card__host" data-blocks-part="product-card-host">example.com</span> <svg class="blocks-product-card__external" data-blocks-part="product-card-external" aria-hidden="true">…</svg>
         </a>
       </h3>
       <p class="blocks-product-card__reason" data-blocks-part="product-card-reason">24,000 mAh with a 140W USB-C port.</p>
@@ -218,6 +218,8 @@ card prints the moment.
 | `reason` | `string` | — | One sentence on why it is here. Rendered in full; there is no clamp. |
 | `relationship` | `"affiliate" \| "sponsored" \| "gifted"` | — | The material connection. Setting it requires a disclosure (there is a default for each). `affiliate` on a card with no `url` is a build error. |
 | `disclosure` | `string` | the relationship's default | Your wording for the disclosure. Cannot be empty; cannot be a bare label. Requires `relationship`. |
+| `disclosedBy` | `"self" \| "shelf"` | `"self"` | `"shelf"` says this card's disclosure is the one printed above a `<ProductShelf disclosure>`, so the card prints none of its own. A declaration of where the sentence lives, not a mute switch — see Accessibility. |
+| `wholeCard` | `boolean` | `true` | Stretches the link's hit area over the whole card. The accessible name is unaffected: the anchor still wraps the title alone and only its `::after` grows. Set `false` where the card's text should be selectable with a mouse — an overlay intercepts pointer events, which is the honest cost. |
 | `host` | `"show" \| "off"` | `"show"` | `"show"` renders the destination host inside the link, where it joins the accessible name. `"off"` renders it for nobody. There is no third mode. |
 | `newTab` | `boolean` | `false` | Opens the link in a new tab (WCAG G200: off by default). When on, the link announces it and carries `rel="noopener noreferrer"`. |
 | `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6 \| "none"` | `3` | The heading element the name is rendered as. `"none"` renders a `<p>` and contributes nothing to the outline. |
@@ -265,6 +267,7 @@ article.blocks-product-card                 [data-blocks-part="product-card"]
       │  └─ a.blocks-product-card__link     [product-card-link]   aria-describedby → disclosure
       │     ├─ span.…__title                [product-card-title]
       │     ├─ span.…__host                 [product-card-host]      (host="show")
+      │     ├─ svg.…__external             [product-card-external]  (external url; aria-hidden)
       │     └─ span.…__new-tab              [product-card-new-tab]   (newTab, visually hidden)
       ├─ p.blocks-product-card__reason      [product-card-reason]
       └─ div.blocks-product-card__facts     [product-card-facts]
@@ -317,6 +320,31 @@ These ratios describe the **defaults the kit ships**. Every colour above
 bridges a shadcn variable (`--foreground`, `--muted-foreground`, `--primary`,
 `--card`, `--background`, `--border`), so a page that defines those paints its
 own palette and owns the ratios that result.
+
+### One disclosure for a shelf
+
+Six affiliate cards in a row printed the same sentence six times, which is
+noise — and noise is what stops a disclosure being read. A shelf can print it
+once instead:
+
+```mdx
+<ProductShelf heading="Bags" disclosure>
+  <ProductCard … relationship="affiliate" disclosedBy="shelf" />
+  <ProductCard … relationship="affiliate" disclosedBy="shelf" />
+</ProductShelf>
+```
+
+Every link the sentence covers comes after it in the DOM and on screen, which
+is the proximity the obligation is actually about.
+
+**`disclosedBy="shelf"` is a declaration of where the sentence lives, not a
+way to have none.** Drop `disclosure` from the shelf while its cards still
+point at it and the build fails, naming both ways out — that half of the claim
+the shelf can see, because it scans its own rendered members. The half nothing
+can see is a lone card claiming shelf coverage with no shelf at all; that makes
+this a typed claim of exactly the kind `<Video>`'s `silent` is — deliberate,
+unverifiable from the component, and a real defect when it is false. The guard
+says so at the point it accepts it.
 
 ## Accessibility
 

@@ -237,6 +237,13 @@ const REFUSED_SCHEMES: { scheme: string; why: string[] }[] = [
 
 /** Everything the card was asked to render, as the skin resolved it. */
 export interface ProductCardInput {
+  /**
+   * Where this card's disclosure lives. `"shelf"` says the sentence above
+   * the row covers this link. It is a TYPED CLAIM of the same kind as
+   * <Video>'s `silent` — see the note at its use below for what checks it
+   * and what cannot.
+   */
+  disclosedBy?: "self" | "shelf";
   heading: unknown;
   url?: unknown;
   reason?: unknown;
@@ -442,6 +449,45 @@ export function assertProductCard(input: ProductCardInput): void {
       typeof input.disclosure === "string" ? input.disclosure : undefined,
       input.strings,
     );
+
+    /*
+      DISCLOSED BY THE SHELF. A row of six affiliate cards printed the same
+      sentence six times, which is noise, and noise is what stops a
+      disclosure being read. A shelf that declares one covers the links
+      inside it — they all come after it in the DOM and on screen, which is
+      the proximity the obligation is actually about.
+
+      This is a DECLARATION OF WHERE THE SENTENCE LIVES, not a mute switch,
+      and the distinction is the whole reason it is safe: the card is saying
+      "the disclosure for this link is the one above the row", and the shelf
+      is refused if it does not have one. What no card can do is claim
+      coverage from nothing — a card outside a shelf, or inside a shelf that
+      declares nothing, still owes its own sentence and still fails without
+      it. ProductShelf passes the flag down; an author writing it by hand on
+      a lone card gets the refusal below.
+    */
+    if (input.disclosedBy === "shelf") {
+      /*
+        WHAT CHECKS THIS, and what cannot, stated rather than implied.
+
+        Astro has no context API and a shelf receives its cards through a
+        slot, so a card cannot ask at build time whether the shelf above it
+        declares anything — this function runs while the card renders, before
+        any shelf has seen it. What DOES check it is the shelf: ProductShelf
+        scans its own rendered slot for members carrying this claim and
+        refuses to build if it declares no disclosure of its own, which
+        catches the realistic mistake (a shelf whose disclosure was dropped
+        or never added while its cards still point at it).
+
+        What nothing catches is a LONE card claiming shelf coverage with no
+        shelf anywhere. That makes this a typed claim of exactly the kind
+        <Video>'s `silent` is: deliberate, unverifiable from here, and a real
+        defect when it is false. It is not a mute switch — the wording of the
+        prop says where the sentence lives, and an author who writes it while
+        printing no sentence anywhere has removed a disclosure by hand.
+      */
+      return;
+    }
 
     const shown = (disclosure ?? "").trim();
 

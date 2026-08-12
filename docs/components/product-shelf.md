@@ -101,6 +101,7 @@ Pipelines with no components hand-write the markup and call
   <div class="blocks-product-shelf__head" data-blocks-part="product-shelf-head">
     <h2 id="shelf-power" class="blocks-product-shelf__heading" data-blocks-part="product-shelf-heading">Power</h2>
   </div>
+  <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">Paid links: if you buy through them, we earn a commission.</p>
   <div class="blocks-product-shelf__scroller" data-blocks-part="product-shelf-scroller">
     <div class="blocks-product-shelf__viewport" data-blocks-part="product-shelf-viewport"
          data-blocks-scroller role="group" tabindex="0"
@@ -155,6 +156,7 @@ true. The text comes from the document, so a translator owns it.
 | `heading` | `string` | — | The shelf's name, rendered visibly as a real heading. Required unless `label` is passed. |
 | `label` | `string` | — | The same heading element, visually hidden, for a shelf the prose above already names. Cannot be combined with `heading`. |
 | `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | The heading element to render. There is deliberately no `"none"`. |
+| `disclosure` | `string \| boolean` | — | One disclosure for the whole row, printed above it. `true` takes the kit's group wording; a string is your own; empty is a build error. Member cards then set `disclosedBy="shelf"` — see [product-card](./product-card.md#one-disclosure-for-a-shelf). A shelf carrying such cards while declaring nothing fails the build. |
 | `strings` | `Partial<ProductShelfStrings>` | English defaults | See below. |
 | `class` | `string` | — | Added to the root element. |
 
@@ -178,6 +180,7 @@ blocks-product-shelf.blocks-product-shelf        [data-blocks-part="product-shel
 │  data-scrollable          (there is somewhere to go)
 │  data-overflow-start / data-overflow-end
 ├─ div.blocks-product-shelf__head                [product-shelf-head]
+├─ p.blocks-product-shelf__disclosure           [product-shelf-disclosure]  (disclosure set)
 │  ├─ h2.blocks-product-shelf__heading           [product-shelf-heading]   id → labelledby
 │  └─ div.blocks-product-shelf__nav              [product-shelf-nav]       aria-hidden
 │     └─ button.blocks-product-shelf__step ×2    [product-shelf-step]      tabindex="-1", disabled

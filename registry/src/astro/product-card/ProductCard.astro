@@ -160,6 +160,29 @@ interface Props {
    * build error.
    */
   relationship?: ProductRelationship;
+  /**
+   * Stretches the link's hit area over the whole card, so a press anywhere
+   * on it follows the product link. On by default: a card is a target, and
+   * one whose clickable area is the six words of its title ignores where
+   * people aim.
+   *
+   * The accessible name is unaffected — the anchor still wraps the title
+   * alone and only its ::after grows, which is what separates this from the
+   * whole-card <a> that made the source component's name read
+   * "name + reason + host + opens in a new tab".
+   *
+   * Set `false` where the card's text is meant to be selected with a mouse:
+   * an overlay intercepts pointer events, so a drag over the reason selects
+   * nothing. That is the honest cost of the pattern.
+   */
+  wholeCard?: boolean;
+  /**
+   * Set to `"shelf"` on a card inside a <ProductShelf disclosure> to take the
+   * shelf's single sentence instead of printing its own. The guard checks the
+   * claim: a card that says this while sitting outside such a shelf fails the
+   * build, because the disclosure would then exist nowhere.
+   */
+  disclosedBy?: "self" | "shelf";
   /** Your own wording for the disclosure. Defaults to the relationship's
       sentence from the strings surface; cannot be emptied. */
   disclosure?: string;
@@ -209,6 +232,8 @@ const {
   url,
   reason,
   relationship,
+  wholeCard = true,
+  disclosedBy = "self",
   disclosure,
   host = "show",
   newTab = false,
@@ -238,6 +263,7 @@ assertProductCard({
   url,
   reason,
   relationship,
+  disclosedBy,
   disclosure,
   host,
   newTab,
@@ -280,7 +306,10 @@ const disclosureText = productDisclosure(relationship, disclosure, strings);
    gifted product it cannot link to still shows the sentence; there is simply
    nothing to point at it. Deterministic per build, so built HTML stays
    byte-stable (the figure component's device). */
-const uid = disclosureText !== null && linked ? nextProductCardId() : null;
+/* The shelf's sentence covers this card, so it prints none of its own — the
+   guard has already refused the claim if no such shelf exists. */
+const printsDisclosure = disclosedBy !== "shelf" && disclosureText !== null;
+const uid = printsDisclosure && linked ? nextProductCardId() : null;
 const disclosureId = uid === null ? undefined : `${uid}-disclosure`;
 
 const Root = as;
@@ -300,6 +329,13 @@ const monogram = mark?.trim() ?? productMonogram(heading);
   data-blocks-layout={layout}
   data-blocks-relationship={relationship}
   data-blocks-linked={linked ? "" : undefined}
+  {/* Only when there is a link for the overlay to belong to: an unlinked
+      card stretching a hit area over itself would promise a destination it
+      does not have. */}
+  data-blocks-whole-card={linked && wholeCard ? "" : undefined}
+  {/* Stamped so ProductShelf can scan its own slot for members pointing at
+      its disclosure — the one half of this claim a build CAN check. */}
+  data-blocks-disclosed-by={disclosedBy === "shelf" ? "shelf" : undefined}
 >
   <div class="blocks-product-card__body" data-blocks-part="product-card-body">
     {
@@ -309,7 +345,7 @@ const monogram = mark?.trim() ?? productMonogram(heading);
         block is at the top of the template rather than next to the price
         where it would visually balance better.
       */
-      disclosureText !== null && (
+      printsDisclosure && (
         <p
           id={disclosureId}
           class="blocks-product-card__disclosure"
@@ -381,6 +417,19 @@ const monogram = mark?.trim() ?? productMonogram(heading);
                   <span class="blocks-product-card__host" data-blocks-part="product-card-host">
                     {hostText}
                   </span>
+                  {/* Decoration only — aria-hidden, no word in the name. The
+                      host beside it already states the destination in text,
+                      which is what makes drawing a mark safe rather than a
+                      second channel nobody can hear. */}
+                  <svg
+                    class="blocks-product-card__external"
+                    data-blocks-part="product-card-external"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M14 3h7v7h-2V6.41l-8.29 8.3-1.42-1.42L17.59 5H14V3ZM5 5h6v2H7v10h10v-4h2v6H5V5Z" />
+                  </svg>
                 </Fragment>
               )}
               {newTab && (

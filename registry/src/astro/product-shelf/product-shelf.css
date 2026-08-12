@@ -539,4 +539,25 @@
       display: none;
     }
   }
+
+  /*
+    THE GROUP'S DISCLOSURE — one line above the row, in the same quiet meta
+    tier the card's own disclosure now uses, because it is the same sentence
+    doing the same job for more links. --blocks-ink-dim on the ground plane,
+    8.45:1 light · 10.65:1 dark — AAA at a size that owes 4.5:1.
+
+    Above the scroller and outside it, deliberately: a disclosure inside a
+    horizontally scrolling region could be scrolled out of sight, and a
+    sentence a reader has to go looking for is not conspicuous.
+  */
+  .blocks-product-shelf__disclosure {
+    margin: 0 0 var(--blocks-space-3, 0.75rem);
+    color: var(--blocks-ink-dim, CanvasText);
+    font-size: var(--blocks-fs-meta, 0.75rem);
+    letter-spacing: var(--blocks-tracking-meta);
+    line-height: var(--blocks-lh-normal, 1.5);
+    text-wrap: pretty;
+  }
+
 }
+

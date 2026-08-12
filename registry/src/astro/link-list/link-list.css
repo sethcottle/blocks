@@ -440,8 +440,8 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    inline-size: var(--blocks-link-list-icon-size, 1em);
-    block-size: var(--blocks-link-list-icon-size, 1em);
+    inline-size: var(--blocks-link-list-icon-size, 1.35em);
+    block-size: var(--blocks-link-list-icon-size, 1.35em);
     color: currentColor;
   }
 
@@ -455,8 +455,8 @@
     flex: none;
     /* Smaller than the leading mark on purpose: this one is a footnote to
        the row, not a label for it. */
-    inline-size: var(--blocks-link-list-external-size, 0.75em);
-    block-size: var(--blocks-link-list-external-size, 0.75em);
+    inline-size: var(--blocks-link-list-external-size, 0.9em);
+    block-size: var(--blocks-link-list-external-size, 0.9em);
     fill: currentColor;
     /* Optically lifted to sit with the x-height rather than the baseline,
        the same treatment the host text beside it already gets from the

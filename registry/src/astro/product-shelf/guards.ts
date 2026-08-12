@@ -57,11 +57,19 @@ export interface ProductShelfStrings {
    * attribute rather than held in the bundle, so it translates with the page.
    */
   scrollKeys: string;
+  /**
+   * The shelf's own disclosure, used when `disclosure` is passed as `true`
+   * rather than as a sentence. Deliberately worded for a GROUP — a shelf of
+   * links, not one link — because the card-level default speaks about a
+   * single product and would read as a mistake above a row of six.
+   */
+  disclosure: string;
 }
 
 export const PRODUCT_SHELF_STRINGS: ProductShelfStrings = {
   scrollHint: "Scrolls sideways. While it is focused, the arrow keys scroll it.",
   scrollKeys: "Home and End jump to its ends.",
+  disclosure: "Paid links: if you buy through them, we earn a commission.",
 };
 
 /**
@@ -397,4 +405,49 @@ export function assertProductShelfMarkup(
       );
     }
   }
+}
+
+/**
+ * The shelf's own disclosure sentence, when the author writes one rather
+ * than taking the default.
+ *
+ * Blank is the one shape refused rather than rendered, and it is refused
+ * here for the same reason the card refuses it: an empty disclosure is
+ * exactly the failure the feature exists to prevent, so the group-level
+ * route must not become the way around the card-level rule.
+ */
+export function assertShelfDisclosure(value: string): string {
+  if (value.trim() === "") {
+    fail("disclosure", [
+      "the shelf sets disclosure to an empty string.",
+      "A shelf-level disclosure is what its member cards point at when they set disclosedBy=\"shelf\", so an empty one leaves every affiliate link in the row disclosed by nothing.",
+      'Pass the sentence you want, or pass `disclosure` (bare, or ={true}) to take the kit\'s wording.',
+    ]);
+  }
+
+  return value;
+}
+
+/**
+ * A shelf whose members point at a disclosure it does not have.
+ *
+ * ProductCard stamps `data-blocks-disclosed-by="shelf"` when an author sets
+ * `disclosedBy="shelf"` on it, which is that card saying "the sentence for
+ * this link is the one above the row". If the row prints none, every such
+ * link is disclosed by nothing — so the shelf refuses rather than shipping
+ * it, and the message names the two ways out.
+ *
+ * This is the half of that claim a build can see. The other half — a lone
+ * card claiming shelf coverage with no shelf at all — is unverifiable from
+ * anywhere, and ProductCard's guard says so where the claim is accepted.
+ */
+export function assertShelfCoverage(members: string, disclosure: string | null): void {
+  if (disclosure !== null) return;
+  if (!/data-blocks-disclosed-by="shelf"/.test(members)) return;
+
+  fail("disclosure", [
+    'a card in this shelf sets disclosedBy="shelf", but the shelf declares no disclosure.',
+    "That card is pointing at a sentence this shelf does not print, which leaves a paid, placed, or gifted recommendation disclosed by nothing at all.",
+    "Add `disclosure` to the shelf (bare for the kit's wording, or with your own sentence), or drop disclosedBy from the card so it prints its own.",
+  ]);
 }

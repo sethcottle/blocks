@@ -105,6 +105,8 @@
 
 import {
   assertProductShelf,
+  assertShelfCoverage,
+  assertShelfDisclosure,
   mergeProductShelfStrings,
   nextProductShelfId,
   type ProductShelfHeadingLevel,
@@ -125,6 +127,24 @@ interface Props {
   /** The heading element to render. A shelf must not dictate the page
       outline, so this is yours. Default 2. */
   headingLevel?: ProductShelfHeadingLevel;
+  /**
+   * ONE DISCLOSURE FOR THE WHOLE SHELF, printed once above the row.
+   *
+   * A shelf of six affiliate cards was six copies of the same sentence, which
+   * is noise rather than diligence — and noise is the thing that stops a
+   * disclosure being read. FTC-style "clear and conspicuous" asks for a
+   * disclosure a reader cannot miss BEFORE the links it covers; one line
+   * immediately above the row satisfies that for every card in it, and reads
+   * as a statement about the shelf, which is what it is.
+   *
+   * Pass the sentence, or `true` for the kit's default wording. Member cards
+   * then set `disclosedBy="shelf"` to suppress their own copy — which is a
+   * DECLARATION, not a mute switch: the card's guard still refuses a
+   * relationship with no disclosure anywhere, it just accepts this one as
+   * the place it lives. A card that claims the shelf covers it while sitting
+   * in a shelf that declares nothing is a build error.
+   */
+  disclosure?: string | boolean;
   /** Overrides for the component's own text (conventions §6). */
   strings?: Partial<ProductShelfStrings>;
   class?: string;
@@ -134,6 +154,7 @@ const {
   heading,
   label,
   headingLevel = 2,
+  disclosure,
   strings: stringOverrides,
   class: className,
 }: Props = Astro.props;
@@ -146,6 +167,10 @@ const text = mergeProductShelfStrings(stringOverrides);
 /* Prop shapes fail here, at the file that set them (conventions §8). */
 assertProductShelf({ heading, label, headingLevel, strings: text });
 
+/* Rendered once and reused below: rendering a slot twice runs its children
+   twice, which would double every id the member cards mint. */
+const members = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
+
 /* Ids from the deterministic per-build sequence, so built HTML stays
    byte-stable between builds (the figure component's nextFigureId device). */
 const uid = nextProductShelfId();
@@ -155,6 +180,27 @@ const hintId = `${uid}-hint`;
 /* One of the two exists — assertProductShelf has already refused the case
    where neither does. */
 const name = heading ?? label ?? "";
+
+/* `true` takes the kit's group wording; a string is the author's own. An
+   empty string is the one shape that is refused rather than rendered — a
+   blank disclosure is the failure this whole feature exists to prevent, and
+   it must not be reachable through the shelf either. */
+/*
+  THE SLOT IS RENDERED ONCE, HERE, so it can be scanned before it is printed.
+  A card that points at this shelf's disclosure stamps
+  data-blocks-disclosed-by="shelf", and a shelf that declares none while
+  carrying such a card would leave those links disclosed by nothing — the one
+  half of that claim a build can actually check (the card cannot: it renders
+  first, and Astro has no context to ask through).
+*/
+const shelfDisclosure =
+  disclosure === true
+    ? text.disclosure
+    : typeof disclosure === "string"
+      ? assertShelfDisclosure(disclosure)
+      : null;
+
+assertShelfCoverage(members, shelfDisclosure);
 const Heading = `h${headingLevel}` as "h2";
 ---
 
@@ -244,6 +290,20 @@ const Heading = `h${headingLevel}` as "h2";
 
   {/* The wrapper exists to hold the two edge fades, which have to be painted
       OUTSIDE the scroll container so they do not travel with its content. */}
+  {
+    /*
+      BEFORE THE ROW, which is the whole point: every link this sentence
+      covers comes after it in the DOM and on the screen, so a reader meets
+      the disclosure on the way to the first card rather than after the sixth.
+      One line for the group, where six identical lines were noise.
+    */
+    shelfDisclosure !== null && (
+      <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">
+        {shelfDisclosure}
+      </p>
+    )
+  }
+
   <div class="blocks-product-shelf__scroller" data-blocks-part="product-shelf-scroller">
     <div
       class="blocks-product-shelf__viewport"
@@ -260,7 +320,7 @@ const Heading = `h${headingLevel}` as "h2";
         role="list"
         data-blocks-shelf-track
       >
-        <slot />
+        <Fragment set:html={members} />
       </ul>
     </div>
   </div>
