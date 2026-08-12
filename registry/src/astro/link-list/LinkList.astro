@@ -81,6 +81,7 @@
 */
 
 import {
+  assertLinkIconSlot,
   assertLinkList,
   displayHost,
   type LinkListHost,
@@ -143,14 +144,48 @@ assertLinkList(links, { newTab, host, labelledBy, strings });
    reshuffle the rest. A list with no primary rows is untouched. */
 const ordered = [...links].sort((a, b) => Number(b.primary ?? false) - Number(a.primary ?? false));
 
-const rows = ordered.map((link) => ({
+/*
+  THE LEADING MARK is author-supplied through a named slot, the shape
+  meta-list settled on: the kit ships no icon set (a set is a dependency and,
+  for the platform glyphs this exists to carry, a trademark question), and a
+  raw-SVG string prop would be an injection point in a component that parses
+  and re-emits everything else. Rendered once here rather than per use.
+*/
+const drawn = await Promise.all(
+  ordered.map(async (link) => {
+    if (link.icon === undefined) return { link, icon: undefined };
+
+    const icon = Astro.slots.has(link.icon) ? await Astro.slots.render(link.icon) : undefined;
+    assertLinkIconSlot(link.label, link.icon, icon);
+
+    return { link, icon };
+  }),
+);
+
+const rows = drawn.map(({ link, icon }) => ({
   link,
+  icon,
   /* Derived from the URL, never authored, so the host cannot disagree with
      where the link goes. Null for anything that is not http(s) — a mailto:
      row renders as its label alone rather than as a label and a confusing
      hostname. */
   host: host === "show" ? displayHost(link.url.trim()) : null,
   newTab: link.newTab ?? newTab,
+  /*
+    THE TRAILING MARK. Drawn on rows that leave the page, which for this
+    component is any http(s) URL — the same test displayHost already applies,
+    so the mark and the hostname beside it can never disagree about whether a
+    row is external.
+
+    It is DECORATION and nothing else: aria-hidden, and it adds no word to the
+    accessible name. That is the whole reason it is safe to draw. The fact it
+    illustrates already reaches assistive technology in text — the host when
+    `host="show"`, and the new-tab announcement when the row opens one — so
+    this is a second channel for sighted readers rather than a first channel
+    for anyone. A row whose only signal of leaving the site was an icon would
+    be exactly the colour-alone failure in another medium.
+  */
+  external: displayHost(link.url.trim()) !== null,
 }));
 ---
 
@@ -180,6 +215,18 @@ const rows = ordered.map((link) => ({
             target={row.newTab ? "_blank" : undefined}
             rel={row.newTab ? "noopener noreferrer" : undefined}
           >
+            {row.icon && (
+              /* aria-hidden: the label beside it is the row's name, and the
+                 mark repeats it in pixels. set:html because the slot was
+                 rendered to a string above; the guard has already refused
+                 anything focusable inside it. */
+              <span
+                class="blocks-link-list__icon"
+                data-blocks-part="link-list-icon"
+                aria-hidden="true"
+                set:html={row.icon}
+              />
+            )}
             <span class="blocks-link-list__label" data-blocks-part="link-list-label">
               {row.link.label}
             </span>
@@ -194,6 +241,23 @@ const rows = ordered.map((link) => ({
                   {row.host}
                 </span>
               </Fragment>
+            )}
+            {row.external && (
+              /* The trailing mark: decoration, aria-hidden, contributing no
+                 word to the name (see `external` above for why that is what
+                 makes it safe). Inline rather than an icon dependency, and
+                 the shape is the platform convention — a box with an arrow
+                 leaving it. currentColor, so it follows the row's own ink
+                 through hover and focus without a rule of its own. */
+              <svg
+                class="blocks-link-list__external"
+                data-blocks-part="link-list-external"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M14 3h7v7h-2V6.41l-8.29 8.3-1.42-1.42L17.59 5H14V3ZM5 5h6v2H7v10h10v-4h2v6H5V5Z" />
+              </svg>
             )}
             {row.newTab && (
               /* Document text, not aria-label: it composes into the

@@ -158,4 +158,42 @@ import Demo from "../layouts/Demo.astro";
 
     <LinkList links={[]} />
   </section>
+  <section class="demo-section" aria-labelledby="marks-heading">
+    <h2 id="marks-heading">The two marks</h2>
+    <p class="demo-note">
+      A leading mark the author slots in, and a trailing one the component draws on every row
+      that leaves the page. Both are decoration in <code>aria-hidden</code> wrappers: the row's
+      name is its label, and the fact the trailing arrow illustrates already reaches assistive
+      technology in text — the host on the right, and the new-tab announcement when a row opens
+      one. A row whose only signal of leaving the site was an icon would be the colour-alone
+      failure in another medium.
+    </p>
+    <p class="demo-note">
+      The kit ships no icon set and never will — an icon set is a dependency, and for the
+      platform glyphs this exists to carry it is a trademark question — so the glyph is yours,
+      passed as slotted markup. Asking for a slot and filling it with nothing is a build error.
+    </p>
+
+    <LinkList
+      links={[
+        { label: "Download for macOS", url: "https://example.com/mac", icon: "mac", primary: true },
+        { label: "Download for Windows", url: "https://example.com/win", icon: "win" },
+        { label: "Install from the terminal", url: "/docs/cli/", icon: "cli" },
+      ]}
+    >
+      {/* Neutral geometric marks, not anyone's logo: this is a demo of the
+          slot, and shipping a trademark to make that point would be the
+          wrong trade. */}
+      <svg slot="mac" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /></svg>
+      <svg slot="win" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
+      <svg slot="cli" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm3 4 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </LinkList>
+
+    <p class="demo-note">
+      The third row is root-relative, so it stays on the site and takes no trailing arrow — the
+      mark is derived from the URL by the same test that decides whether a hostname is shown, so
+      the two can never disagree about whether a row is external.
+    </p>
+  </section>
+
 </Demo>

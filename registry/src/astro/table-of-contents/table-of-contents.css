@@ -162,7 +162,23 @@
      is visible must be programmatic. The marker bar hangs off each row's own
      inline-start, so it stays aligned with the level it belongs to. */
   .blocks-table-of-contents__list .blocks-table-of-contents__list {
-    padding-inline-start: var(--blocks-table-of-contents-indent, var(--blocks-space-4, 1rem));
+    /*
+      THE INDENT IS THE ORDINAL GUTTER, not a round number that looked about
+      right. A parent row is [padding][ordinal][gap][label], so its label
+      starts one ordinal-plus-gap in from the row's edge; a child row is
+      [padding][label]. Indenting the child list by exactly ordinal + gap
+      therefore lands the child's label on the parent's label, and a
+      sub-section reads as being under the title it belongs to rather than
+      under its number. Measured after: parent label and child label both
+      start at 60px, where the child used to start at 48 and the parent at 59.
+    */
+    padding-inline-start: var(
+      --blocks-table-of-contents-indent,
+      calc(
+        var(--blocks-table-of-contents-index-size, var(--blocks-space-4, 1rem)) +
+          var(--blocks-space-3, 0.75rem)
+      )
+    );
   }
 
   .blocks-table-of-contents__link {
@@ -226,6 +242,18 @@
     is noise, and the <ol> already conveys the ordering it was standing in for.
   */
   .blocks-table-of-contents__index {
+    /*
+      A NAMED GUTTER, because the nesting below is derived from it. The
+      ordinal is content-sized by default, which makes "how far in does a
+      child row start" an accident of how many digits the section number
+      happens to have — and it showed: a child row was landing 11px to the
+      LEFT of its parent's own label, so a sub-section read as a sibling of
+      the number rather than as something under the title.
+      min-inline-size rather than a fixed one, so a three-digit ordinal
+      grows the gutter instead of being clipped by it; alignment then
+      follows the widest row, which is the honest thing for it to follow.
+    */
+    min-inline-size: var(--blocks-table-of-contents-index-size, var(--blocks-space-4, 1rem));
     /* --blocks-ink-faint, measured:
        light #707070 — ground 4.95:1 · raised 4.95:1   AA at this size
        dark  #a1a1a1 — ground 7.66:1 · raised 6.94:1   AA at this size */

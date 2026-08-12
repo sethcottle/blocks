@@ -197,6 +197,18 @@
   }
 
   .blocks-link-list__label {
+    /*
+      TAKES THE FREE SPACE, which `justify-content: space-between` alone
+      cannot be trusted to do once a row has a leading mark. With
+      [label][host] the split put the label at the start; with
+      [mark][label] and no host — a root-relative row with an icon — it put
+      the label at the END, hard against the right edge with a gap where the
+      text should be. The row's shape is "everything hugs the start except
+      the host and the external mark, which hug the end", and this is the
+      declaration that says so rather than leaving it to how many children
+      happen to be present.
+    */
+    margin-inline-end: auto;
     /* Allowed to wrap; the host is what truncates. */
     text-wrap: pretty;
     /* The rest-state decoration knob lives HERE rather than on the row (see
@@ -406,4 +418,50 @@
       text-decoration-color: LinkText;
     }
   }
+
+  /* ========================================================================
+     THE TWO MARKS
+
+     A leading one the author slots in (a platform glyph beside "Download for
+     macOS") and a trailing one the component draws on rows that leave the
+     page. Both are decoration inside aria-hidden wrappers: the row's meaning
+     is its label, and the fact the trailing mark illustrates already reaches
+     assistive technology as text (the host, or the new-tab announcement).
+
+     Sized in em so they track the row's type rather than the root, and
+     `flex: none` so a long label cannot squeeze either into a sliver.
+     currentColor throughout, so both follow the row's ink through hover and
+     focus without a rule of their own — which is also what keeps them
+     legible in forced colours, where currentColor becomes the system text
+     colour and a fill would have been repainted away.
+     ======================================================================== */
+
+  .blocks-link-list__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    inline-size: var(--blocks-link-list-icon-size, 1em);
+    block-size: var(--blocks-link-list-icon-size, 1em);
+    color: currentColor;
+  }
+
+  .blocks-link-list__icon :is(svg, img) {
+    inline-size: 100%;
+    block-size: 100%;
+    fill: currentColor;
+  }
+
+  .blocks-link-list__external {
+    flex: none;
+    /* Smaller than the leading mark on purpose: this one is a footnote to
+       the row, not a label for it. */
+    inline-size: var(--blocks-link-list-external-size, 0.75em);
+    block-size: var(--blocks-link-list-external-size, 0.75em);
+    fill: currentColor;
+    /* Optically lifted to sit with the x-height rather than the baseline,
+       the same treatment the host text beside it already gets from the
+       row's baseline alignment. */
+    translate: 0 0.05em;
+  }
+
 }

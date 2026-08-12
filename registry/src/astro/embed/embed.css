@@ -225,11 +225,38 @@
     display: none;
   }
 
-  /* The play triangle's bounding box is symmetric but its mass is not, so
-     centring it geometrically leaves it looking left of centre. Only the
-     media adapters render this glyph; the open-arrow is balanced. */
+  /*
+    NO OPTICAL NUDGE HERE, and that is a correction rather than an omission.
+    A play triangle does need one — its bounding box is symmetric while its
+    mass is not, so a geometrically centred triangle reads as sitting left
+    (the argument is written out in narration.css, which nudges its own
+    glyph 1px) — but THIS triangle already carries it in the path. The
+    shape runs (8, 5.14) → (20.66, 12) → (8, 18.86) in a 24-unit box, so its
+    bounding box is centred on 14.33 where the box's centre is 12: the
+    correction is drawn in, 2.33 units of it.
+
+    A `margin-inline-start: 0.15em` used to sit here on top of that, and two
+    corrections for one problem over-shot it: measured on the built page the
+    triangle's centroid landed 1.49px RIGHT of the disc's centre, which is
+    the same defect mirrored. With the margin gone the centroid sits 1.06px
+    left of centre and the bounding box 1.05px right of it — the disc's
+    centre falls between the two, which is what centred looks like.
+
+    What is left is a pull the other way, and it is sized from the glyph the
+    author already called correct. narration.css leaves its triangle's
+    centroid 1.33px left of centre in a 16px glyph — 8.3% of the glyph — and
+    that is the treatment being matched here rather than re-derived: with the
+    margin gone this centroid sat 0.22px RIGHT of centre, so 9% of the glyph
+    brings it to 1.94px left, or 8.1%. The same look at a different size.
+
+    A PERCENTAGE and not an em: `translate` percentages resolve against the
+    element's own box, so the nudge tracks the glyph if a consumer resizes
+    it, where an em would track the font and drift. Not composed with
+    --blocks-motion-scale — this is a position, not a travel (the rule
+    narration.css states at length).
+  */
   .blocks-embed__glyph svg.blocks-embed__glyph--play {
-    margin-inline-start: 0.15em;
+    translate: -9% 0;
   }
 
   /* ========================================================================

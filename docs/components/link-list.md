@@ -154,6 +154,7 @@ assertLinkListMarkup(entry.body, `src/content/projects/${entry.id}.mdx`, 'mdx');
 | `url`     | `string`  | — (required) | Where it goes. Absolute, root-relative, or a fragment. Empty is a build error; `javascript:` and `data:` are refused outright. |
 | `primary` | `boolean` | `false`      | Sorts the row to the top and gives it the full ink at medium weight. Order is the channel every reader shares. |
 | `newTab`  | `boolean` | list default | Overrides the list's `newTab` for this row only.                          |
+| `icon`    | `string`  | `undefined`  | The name of a slot holding a mark for the row's leading edge — a platform glyph beside "Download for macOS". Decoration, rendered `aria-hidden`; the label still carries the meaning. Asking for a slot and leaving it empty, or putting anything focusable in it, is a build error. |
 
 **Strings** (conventions §6 — every human-readable string the component
 contributes is overridable, with an English default):
@@ -223,6 +224,45 @@ underline, safely:
   font-variant-numeric: tabular-nums;
 }
 ```
+
+### The two marks
+
+A leading mark you supply, and a trailing one the component draws on every row
+that leaves the page:
+
+```mdx
+<LinkList
+  links={[
+    { label: "Download for macOS", url: "https://example.com/mac", icon: "mac" },
+    { label: "Install from the terminal", url: "/docs/cli/", icon: "cli" },
+  ]}
+>
+  <svg slot="mac" viewBox="0 0 24 24" aria-hidden="true">…</svg>
+  <svg slot="cli" viewBox="0 0 24 24" aria-hidden="true">…</svg>
+</LinkList>
+```
+
+The kit ships **no icon set**, and will not: a set is a dependency, and for the
+platform glyphs this feature exists to carry it is a trademark question. The
+glyph is passed as slotted markup, which is also what keeps it out of the
+injection surface — every other style-bound value in this component is parsed
+and re-emitted rather than passed through.
+
+The trailing external mark is automatic and derived from the URL by the same
+test that decides whether a hostname is shown, so the arrow and the host can
+never disagree about whether a row leaves the site. A root-relative row gets
+no arrow.
+
+**Both marks are decoration** (`aria-hidden`, contributing no word to the
+accessible name), and that is what makes drawing them safe. The fact the arrow
+illustrates already reaches assistive technology in text — the host when
+`host="show"`, the new-tab announcement when the row opens one. An icon as the
+*only* signal that a link leaves the site would be the colour-alone failure in
+another medium.
+
+Sizes are knobs: `--blocks-link-list-icon-size` (default `1em`) and
+`--blocks-link-list-external-size` (default `0.75em`), both in `em` so they
+track the row's type.
 
 ## Accessibility
 

@@ -64,6 +64,21 @@ export interface LinkListItem {
   primary?: boolean;
   /** Overrides the list's `newTab` for this row only. */
   newTab?: boolean;
+  /**
+   * The name of a slot holding a mark to draw at the row's leading edge — a
+   * platform glyph beside "Download for macOS", a product mark beside a
+   * store link. The kit ships no icon set and never will (an icon set is a
+   * dependency and a trademark question), so the author passes the SVG:
+   *
+   *   links={[{ label: "Download for macOS", url: "…", icon: "macos" }]}
+   *   <svg slot="macos" …>…</svg>
+   *
+   * The mark is DECORATION and is rendered aria-hidden: the row's meaning
+   * is its label, which already says the platform. A glyph with no word
+   * beside it is not a legal shape here — the guard refuses a row whose
+   * icon slot is empty, exactly as meta-list does.
+   */
+  icon?: string;
 }
 
 /** Every human-readable string the component contributes (conventions §6). */
@@ -568,5 +583,47 @@ export function assertLinkListMarkup(
         'Write it as rel="noopener noreferrer".',
       ].join(" "),
     );
+  }
+}
+
+/* --------------------------------------------------------------------------
+   THE ROW'S LEADING MARK
+
+   Mirrors meta-list's assertIconSlot rather than inventing a second shape:
+   the same two failures matter here for the same two reasons, so the same
+   two refusals are written. An empty slot is a row whose author asked for a
+   glyph and shipped nothing; a focusable element inside the slot is a tab
+   stop with no accessible name, because the wrapper is aria-hidden (the
+   label is the row's name and the glyph repeats it in pixels).
+   -------------------------------------------------------------------------- */
+
+const ICON_FOCUSABLE: Array<{ test: RegExp; what: string }> = [
+  { test: /<a\b[^>]*\bhref\b/i, what: "a link" },
+  { test: /<(?:button|select|textarea)\b/i, what: "a form control" },
+  { test: /<input\b/i, what: "an input" },
+  { test: /\btabindex\s*=\s*["']?-?\d/i, what: "a tabindex" },
+];
+
+export function assertLinkIconSlot(label: string, name: string, html: string | undefined): void {
+  const subject = `label: ${label}`;
+
+  if (html === undefined || html.trim() === "") {
+    fail(subject, [
+      `this row asks for icon: "${name}", but nothing was passed in that slot.`,
+      "The row would render a gap where its mark should be, which reads as a broken image rather than as a row with no icon.",
+      `Pass the glyph as slotted markup — <svg slot="${name}" aria-hidden="true" …/> — or drop the icon field; the label already names the destination.`,
+    ]);
+  }
+
+  const scannable = (html ?? "").replace(/<!--[\s\S]*?-->/g, "");
+
+  for (const pattern of ICON_FOCUSABLE) {
+    if (!pattern.test.test(scannable)) continue;
+
+    fail(subject, [
+      `the "${name}" icon slot contains ${pattern.what}.`,
+      'The mark is decoration inside an aria-hidden wrapper, and a focusable element in an aria-hidden subtree is reachable by Tab while absent from the accessibility tree — a tab stop with no name (WCAG 4.1.2).',
+      "The row is already a link; put nothing else focusable inside it.",
+    ]);
   }
 }

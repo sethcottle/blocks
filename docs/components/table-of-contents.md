@@ -346,7 +346,8 @@ added — so a view-transition router moves a served-complete component.
 | `--blocks-table-of-contents-gap` | `var(--blocks-space-10)` | The gap between the reading column and the rail. |
 | `--blocks-table-of-contents-pin-top` | `var(--blocks-space-10)` | The pinned panel's sticky offset from the top of the viewport. |
 | `--blocks-table-of-contents-row-pad` | `var(--blocks-space-2)` (rail) · `var(--blocks-space-3)` (disclosure) | Row padding, which is the target-size knob. See the arithmetic in [Accessibility](#accessibility) before lowering it. |
-| `--blocks-table-of-contents-indent` | `var(--blocks-space-4)` | Indentation per nested level. |
+| `--blocks-table-of-contents-index-size` | `var(--blocks-space-4)` | Minimum width of the ordinal gutter. A `min-inline-size`, so a three-digit ordinal grows it rather than being clipped. |
+| `--blocks-table-of-contents-indent` | ordinal gutter + `var(--blocks-space-3)` | Indentation per nested level. Defaults to the ordinal gutter plus the row's gap, which lands a child row's label exactly on its parent's label — a sub-section reads as sitting under the title it belongs to rather than under its number. Set it to a flat value if you would rather the levels step by a fixed amount. |
 | `--blocks-table-of-contents-mark` | `2px` | The current-row marker's width. |
 | `--blocks-table-of-contents-mark-gutter` | `var(--blocks-space-3)` | The strip at the inline start of every row (and of the label) that the marker bar is drawn in. It is inside the row's box on purpose — see [Accessibility](#accessibility). Setting it to `0` puts the bar under the text. |
 | `--blocks-table-of-contents-summary-min` | `2.75rem` | The disclosure summary's minimum row height — 44px at a 16px root, and the reason that control clears WCAG 2.5.5. See [Target sizes](#target-sizes) before lowering it. |
