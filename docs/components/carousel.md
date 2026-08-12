@@ -206,6 +206,7 @@ under.
 | `label` | `string` | — (required) | The set's accessible name ("Screens from the onboarding flow"). Rendered as visually hidden document text. Blank fails the build. |
 | `variant` | `"thumbnails" \| "dots" \| "filmstrip"` | `"thumbnails"` | The layout. Every variant keeps the full accessible-name graph; an unrecognized value fails the build. |
 | `start` | `number` | `1` | Which image shows first, counting from 1. Outside `1..slides.length` fails the build. Ignored by the filmstrip. |
+| `wrap` | `boolean` | `false` | Join the ends: Previous on the first image goes to the last, Next on the last returns to the first, and neither step button ever takes the refusal state. Off by default — see below. Not autoplay. Ignored by the filmstrip. |
 | `aspect` | `string` | `"3 / 2"` | The miniatures' uniform shape (thumbnail strip and filmstrip figures): `"4 / 3"`, `"16 / 9"`, `"1"`. Parsed and re-emitted, never passed through (injection guard). |
 | `priority` | `boolean` | `false` | Loads the starting slide eagerly at high priority. Correct for at most one image per page. |
 | `strings` | `Partial<CarouselStrings>` | English | Overrides for every human-readable string. See below. |
@@ -400,6 +401,20 @@ afterwards. This is the mirror of `<blocks-tabs>`' automatic activation
 (nothing announces there); do not "fix" either to match the other. Arrows do
 not wrap: the set is ordered, so "nothing before the first image" is
 information, and Home/End cover the long jump.
+
+**Wrapping is opt-in (`wrap`), and the default is the refusal.** Left alone,
+Previous on the first image and Next on the last are `aria-disabled`: the set
+is a sequence, it has a first and a last, and a control that silently
+teleports a reader from one end to the other takes away the only cue they had
+that they reached the end. `wrap` is for sets that are a CYCLE rather than a
+sequence — colour ways, rotations, variants with no natural first — where the
+ends are an accident of source order and refusing at them is the surprise.
+With it set no step is ever spent, and the live region does the work of
+saying where the reader landed ("Image 1 of 6" after Next on the last).
+
+It is not autoplay and does not lead there: nothing in this component
+advances on a timer, ever (WCAG 2.2.2). The reader presses a button for every
+step; `wrap` only changes where the last one lands.
 
 **`aria-disabled`, not `disabled`, on the picker step buttons**: pressing
 next repeatedly to the end of the set would otherwise disable the button

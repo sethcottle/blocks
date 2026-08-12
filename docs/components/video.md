@@ -170,8 +170,9 @@ runtime upgrades it into an in-place swap.
 | `poster` | `string` | — (required) | A frame exported from the video. Missing fails the build (empty rectangle until first decode). |
 | `width` / `height` | `number` | — (required) | Intrinsic pixel dimensions, not display sizes. Zero or missing fails the build. |
 | `label` | `string` | — (required) | The video's accessible name (visually hidden document text + `aria-labelledby`), and the demo toggle's name. Blank fails the build — a caption sits *next to* the element and names nothing. |
-| `captions` | `string \| VideoTrack \| VideoTrack[]` | `undefined` | WebVTT captions. Root-relative required (build-guarded — see Accessibility). Exactly one of `captions` / `silent` must hold. |
+| `captions` | `string \| VideoTrack \| VideoTrack[]` | `undefined` | WebVTT captions. Root-relative required (build-guarded — see Accessibility). Exactly one of `captions` / `silent` / `nonSpeechAudio` must hold. |
 | `silent` | `boolean` | `false` | The typed claim that the file has no meaningful audio. Requires `caption`, `description`, or a transcript slot (SC 1.2.1). Probed with ffprobe when available. |
+| `nonSpeechAudio` | `boolean` | `false` | The typed claim that the file HAS audio and none of it is speech — music, room tone, interface sounds. Requires `caption`, `description`, or a transcript, and that text should name the audio. Excludes `silent` and `captions`. |
 | `demo` | `boolean` | `false` | Muted looping interface demo. Requires `silent`; excludes `describedSrc`. Playback is script-opted-in after a **live** `prefers-reduced-motion` read. |
 | `toggleLabel` | `"hidden" \| "visible"` | `"hidden"` | The demo toggle's label mode: 44px icon with hidden text + tooltip, or visible text beside the glyph. |
 | `caption` | `string` | `undefined` | Visible line under the video. |
@@ -298,12 +299,26 @@ work with a screen reader, a switch, a keyboard, and a caption menu — and
 the component exists to make the failures that usually ship impossible to
 build:
 
-**Exactly two legal caption states** (SC 1.2.2 / 1.2.1). A real
-`<track kind="captions">`, or `silent` — a typed claim that the file has no
-meaningful audio, which then REQUIRES a text equivalent (`caption`,
-`description`, or a filled transcript slot). No third state, no warning
-tier, only a failed build. Setting both contradicts and fails. And the
-claim is **probed**: when `ffprobe` is on PATH and the file is on disk, a
+**Exactly three legal caption states** (SC 1.2.2 / 1.2.1), each of which
+tells a deaf viewer what the audio contains. A real
+`<track kind="captions">`; `silent` — a typed claim that the file has no
+meaningful audio; or `nonSpeechAudio` — a typed claim that it HAS audio and
+none of it is speech. Both claims REQUIRE a text equivalent (`caption`,
+`description`, or a filled transcript slot). No warning tier, only a failed
+build, and any two of the three set together contradict and fail.
+
+The third state exists because the first two left a real case with no legal
+move: a video carrying a music bed, room tone or interface sounds cannot use
+`silent` — that claim is false of the file, and the probe below catches it —
+while a caption track for music alone is a track with nothing to say. What
+`nonSpeechAudio` does NOT do is end the obligation. A deaf viewer still
+cannot tell music they are not missing from dialogue they are, so the text
+equivalent is still required and should NAME the audio:
+`caption="Ambient music, no speech"` is enough. Prefer a real caption track
+whenever one can be written — captions carry non-speech sound too, and
+`[gentle music]` says more than a prop does.
+
+The `silent` claim is **probed**: when `ffprobe` is on PATH and the file is on disk, a
 `silent` video whose container carries an audio stream fails the build,
 with the fix printed (drop the claim and caption it; or strip the track
 with `ffmpeg -c copy -an`; or `probe="off"` for genuine digital silence —

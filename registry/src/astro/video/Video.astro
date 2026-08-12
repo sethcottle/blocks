@@ -110,6 +110,24 @@ interface Props {
    */
   silent?: boolean;
   /**
+   * Asserts the file HAS audio and none of it is speech — music, room tone,
+   * interface sounds. The third legal state beside captions and `silent`,
+   * for the case neither covers: `silent` is false of a file with a music
+   * bed (and ffprobe catches it), while a caption track for music alone
+   * would be a track with nothing to say.
+   *
+   * It does not end the obligation, it moves it: a deaf viewer still has to
+   * be told what the audio is, or they cannot tell music they are not
+   * missing from dialogue they are. So this requires a caption,
+   * description, or transcript, and the text should NAME the audio —
+   * `caption="Ambient music, no speech"` is enough.
+   *
+   * Prefer a real caption track whenever one can be written: captions carry
+   * non-speech sound too, and "[gentle music]" tells a viewer more than a
+   * prop does. Setting both is a build error.
+   */
+  nonSpeechAudio?: boolean;
+  /**
    * Muted, looping, no controls, for a short interface demo. Requires
    * `silent`. Under prefers-reduced-motion — read live by the runtime — it
    * does not play and keeps its native controls; the reader's explicit
@@ -179,6 +197,7 @@ const {
   label,
   captions,
   silent = false,
+  nonSpeechAudio = false,
   demo = false,
   toggleLabel = "hidden",
   caption,
@@ -203,6 +222,7 @@ assertPoster("Video", src, poster);
 assertCaptions("Video", src, {
   tracks: captionTracks,
   silent,
+  nonSpeechAudio,
   caption,
   description,
   hasTranscript,
@@ -314,6 +334,7 @@ const stringsAttr =
         muted={demo}
         loop={demo}
         data-silent={silent ? "" : undefined}
+        data-non-speech-audio={nonSpeechAudio ? "" : undefined}
         aria-labelledby={labelId}
         aria-describedby={describedBy}
         aria-details={transcriptId}

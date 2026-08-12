@@ -781,7 +781,7 @@ export class BlocksCarousel extends BaseElement {
              the press does nothing, instead of the button dying under the
              reader's focus at the end of the set. */
           if (button.getAttribute("aria-disabled") === "true") return;
-          show(this.current + Number(button.dataset.step));
+          show(this.stepTarget(Number(button.dataset.step)));
         },
         { signal },
       );
@@ -932,6 +932,48 @@ export class BlocksCarousel extends BaseElement {
     if (viewport !== null && startTab !== undefined) revealInline(viewport, startTab, false);
   }
 
+  /**
+   * WRAPPING, off by default and opt-in per instance through the `wrap`
+   * attribute.
+   *
+   * The default refuses at the ends: Previous on the first image and Next
+   * on the last are aria-disabled, which keeps the button focusable and
+   * announces why nothing happened (see the aria-disabled note in the
+   * header). That default is the honest one for a SET — an image set has a
+   * first and a last, and a control that silently teleports a reader from
+   * the end back to the beginning takes away the only cue they had that
+   * they reached the end.
+   *
+   * `wrap` is for the cases where the set is a cycle rather than a
+   * sequence: a colour way, a rotation, a set of variants with no natural
+   * first. There the ends are an accident of source order and refusing at
+   * them is the surprise. Wrapping is NOT autoplay and does not open the
+   * door to it: nothing advances on a timer, ever (the no-autoplay policy
+   * in the header stands), the reader presses a button for every step.
+   *
+   * With `wrap` set, no step is ever spent, so the buttons never take the
+   * refusal state and the live region does the work of saying where the
+   * reader landed ("Image 1 of 6" after Next on the last).
+   */
+  private get wraps(): boolean {
+    return this.hasAttribute("wrap");
+  }
+
+  /**
+   * Where a step button lands. Without `wrap` this is plain addition and
+   * show() clamps it by refusing an out-of-range index — the aria-disabled
+   * guard has already stopped the click, so this is the second of two
+   * defences rather than the only one. With `wrap` the ends join up:
+   * modulo, written so a negative step from index 0 lands on the last
+   * member rather than on -1 (JavaScript's % keeps the sign of the
+   * dividend, which is the bug this shape avoids).
+   */
+  private stepTarget(step: number): number {
+    const next = this.current + step;
+    if (!this.wraps) return next;
+    return ((next % this.total) + this.total) % this.total;
+  }
+
   /** The step buttons' refusal state and the visible count, from one
       writer, so the two cannot disagree with `current`. */
   private paintNav(ui: TablistUi): void {
@@ -940,7 +982,7 @@ export class BlocksCarousel extends BaseElement {
     }
     for (const button of ui.steps) {
       const back = button.dataset.step === "-1";
-      const spent = back ? this.current === 0 : this.current === this.total - 1;
+      const spent = this.wraps ? false : back ? this.current === 0 : this.current === this.total - 1;
       button.setAttribute("aria-disabled", String(spent));
     }
   }

@@ -192,12 +192,56 @@ export function assertCaptions(
   options: {
     tracks: VideoTrack[];
     silent: boolean;
+    nonSpeechAudio: boolean;
     caption: string | undefined;
     description: string | undefined;
     hasTranscript: boolean;
   },
 ): void {
-  const { tracks, silent, caption, description, hasTranscript } = options;
+  const { tracks, silent, nonSpeechAudio, caption, description, hasTranscript } = options;
+
+  /*
+    THE THIRD STATE, and the gap it closes. `silent` is a claim that the
+    FILE has no meaningful audio, and where ffprobe is available the build
+    checks it against the file — so a video carrying a music bed, room tone
+    or interface sounds cannot use it without the probe catching the lie.
+    That left one real case with no legal move: audio that exists and
+    carries no speech. Captions for it would be a track saying nothing, and
+    `silent` for it would be false.
+
+    `nonSpeechAudio` is that move, and it is a claim of the same kind as
+    `silent` and `noAudioDescription`: typed, deliberate, unverifiable, and
+    a real defect when it is false. What it does NOT do is end the
+    obligation. A deaf viewer still has to be told what the audio is doing,
+    or they cannot know whether they are missing anything — so the same
+    text alternative the silent path owes is owed here, and the doc asks
+    for it to name the audio ("Ambient music, no speech"). The one thing
+    this state must never become is a way past the captions rule for a
+    video that does have speech.
+  */
+  if (silent && nonSpeechAudio) {
+    fail(component, `src: ${src}`, [
+      "silent and nonSpeechAudio were both set, and they claim different things about the same file.",
+      "silent says there is no meaningful audio at all; nonSpeechAudio says there IS audio and none of it is speech.",
+      "Pick the one that is true of the file: silent for a video with no audio track worth hearing, nonSpeechAudio for music, room tone, or interface sounds.",
+    ]);
+  }
+
+  if (nonSpeechAudio && tracks.length > 0) {
+    fail(component, `src: ${src}`, [
+      "nonSpeechAudio and captions were both set.",
+      "A caption track is the better answer whenever it can be written: captions carry non-speech sound too, and \"[gentle music]\" tells a deaf viewer more than a claim on the component does.",
+      "Drop nonSpeechAudio and keep the captions, or drop the captions if there is genuinely nothing for them to say.",
+    ]);
+  }
+
+  if (nonSpeechAudio && !caption && !description && !hasTranscript) {
+    fail(component, `src: ${src}`, [
+      "nonSpeechAudio is set, but the video carries no caption, no description, and no transcript.",
+      "The claim says the audio has no speech; it does not say what the audio IS, and a deaf viewer cannot tell the difference between music they are not missing and dialogue they are.",
+      'Pass caption="..." naming the audio (a line like "Ambient music, no speech" is enough), or description="..." for a visually hidden one, or fill the transcript slot.',
+    ]);
+  }
 
   if (silent && tracks.length > 0) {
     fail(component, `src: ${src}`, [
@@ -207,11 +251,11 @@ export function assertCaptions(
     ]);
   }
 
-  if (!silent && tracks.length === 0) {
+  if (!silent && !nonSpeechAudio && tracks.length === 0) {
     fail(component, `src: ${src}`, [
-      "this video has no captions and does not claim to be silent.",
+      "this video has no captions and claims neither silent nor nonSpeechAudio.",
       "A video with speech and no caption track is unreadable to a deaf viewer, and it is the requirement that gets skipped precisely because the page looks finished without it.",
-      'Pass captions="/path/to/file.vtt" with a real WebVTT track, or pass silent if the file genuinely has no meaningful audio.',
+      'Pass captions="/path/to/file.vtt" with a real WebVTT track; or silent if the file genuinely has no meaningful audio; or nonSpeechAudio if it has audio with no speech in it (music, room tone, interface sounds).',
       "silent is a claim about the file, not a way past this message: where ffprobe is available the build checks it, and everywhere else a false one ships as a real defect.",
     ]);
   }
@@ -739,6 +783,31 @@ export function assertVideoMarkup(
       (track) => (attr(track[0], "kind") ?? "subtitles").toLowerCase() === "captions",
     );
     const silent = hasFlag(tag, "data-silent") || attr(tag, "data-silent") !== null;
+    /* The third state's served spelling, for the same reason data-silent has
+       one: the claim stays visible in the built page, so a later audit can
+       find every video that said its audio carries no speech. */
+    const nonSpeech =
+      hasFlag(tag, "data-non-speech-audio") || attr(tag, "data-non-speech-audio") !== null;
+
+
+
+
+
+    if (silent && nonSpeech) {
+      refuse(
+        "this <video> carries both data-silent and data-non-speech-audio, and they claim different things about the same file.",
+        "data-silent says there is no meaningful audio at all; data-non-speech-audio says there IS audio and none of it is speech.",
+        "Keep whichever is true of the file.",
+      );
+    }
+
+    if (nonSpeech && captionTracks.length > 0) {
+      refuse(
+        "this <video> carries both data-non-speech-audio and a caption track.",
+        'A caption track is the better answer whenever one can be written: captions carry non-speech sound too, and "[gentle music]" tells a deaf viewer more than an attribute does.',
+        "Drop data-non-speech-audio and keep the track, or drop the track if there is genuinely nothing for it to say.",
+      );
+    }
 
     if (silent && captionTracks.length > 0) {
       refuse(
@@ -748,11 +817,11 @@ export function assertVideoMarkup(
       );
     }
 
-    if (!silent && captionTracks.length === 0) {
+    if (!silent && !nonSpeech && captionTracks.length === 0) {
       refuse(
-        'this <video> has no <track kind="captions"> and does not claim to be silent.',
+        'this <video> has no <track kind="captions"> and claims neither data-silent nor data-non-speech-audio.',
         "A video with speech and no caption track is unreadable to a deaf viewer, and it is the requirement that gets skipped precisely because the page looks finished without it.",
-        '<track kind="captions" src="/captions/name.vtt" srclang="en" label="English" default /> — or, if the file genuinely has no meaningful audio, data-silent on the <video> plus a text equivalent.',
+        '<track kind="captions" src="/captions/name.vtt" srclang="en" label="English" default /> — or, if the file genuinely has no meaningful audio, data-silent on the <video> plus a text equivalent; or data-non-speech-audio if it has audio with no speech in it (music, room tone, interface sounds), also plus a text equivalent naming the audio.',
         "data-silent is a claim about the file, not a way past this message: on the component path the build probes it with ffprobe, and here nothing does.",
       );
     }

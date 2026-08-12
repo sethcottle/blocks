@@ -157,6 +157,20 @@ const slides = [
     <Carousel label="The same six screens, on a rail" variant="filmstrip" slides={slides} />
   </section>
 
+  <section class="demo-section" aria-labelledby="wrap-heading">
+    <h2 id="wrap-heading">Wrapping, which is opt-in</h2>
+    <p class="demo-note">
+      <code>wrap</code> joins the ends: Previous on the first image goes to the last, Next on
+      the last returns to the first, and neither step button ever takes the refusal state. The
+      default above is the opposite, and deliberately so — a set has a first and a last, and
+      teleporting a reader from one end to the other removes the only cue they had that they
+      reached the end. Turn it on when the set is a <em>cycle</em> rather than a sequence.
+      It is not autoplay and does not lead there: nothing here advances on a timer, ever.
+    </p>
+
+    <Carousel label="The onboarding flow, as a cycle" slides={slides} wrap />
+  </section>
+
   <section class="demo-section" aria-labelledby="served-heading">
     <h2 id="served-heading">The served state</h2>
     <p class="demo-note">

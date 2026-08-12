@@ -92,6 +92,22 @@ interface Props {
   /** Which image is shown first, counting from 1. Default 1. Ignored by the
       filmstrip, which shows the set from its start. */
   start?: number;
+  /**
+   * Join the ends: Previous on the first image goes to the last, Next on
+   * the last goes back to the first, and neither step button ever takes the
+   * refusal state. Off by default, deliberately — an image set has a first
+   * and a last, and silently teleporting a reader from one end to the other
+   * removes the only cue they had that they reached the end. Turn it on
+   * when the set is a CYCLE rather than a sequence (colour ways, rotations,
+   * variants with no natural first), where the ends are an accident of
+   * source order.
+   *
+   * Not autoplay, and it does not lead there: nothing advances on a timer
+   * in this component, ever. The reader presses a button for every step;
+   * `wrap` only changes where the last one lands. Ignored by the filmstrip,
+   * which has no step buttons to wrap.
+   */
+  wrap?: boolean;
   /** The miniatures' uniform shape — the thumbnail strip and the filmstrip
       figures: `"4 / 3"`, `"16 / 9"`, `"1"`. Default `3 / 2`. Parsed and
       re-emitted (never passed through) so the style attribute cannot become
@@ -114,6 +130,7 @@ const {
   label,
   variant = "thumbnails",
   start = 1,
+  wrap = false,
   aspect = "3 / 2",
   priority = false,
   strings,
@@ -196,6 +213,7 @@ const isFilmstrip = variant === "filmstrip";
   aria-labelledby={labelId}
   variant={variant}
   start={!isFilmstrip && start !== 1 ? start : undefined}
+  wrap={!isFilmstrip && wrap ? "" : undefined}
   strings={stringsAttr}
   style={`--blocks-carousel-aspect: ${thumbAspect};`}
 >
