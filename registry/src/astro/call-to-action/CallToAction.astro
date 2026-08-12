@@ -81,7 +81,7 @@ import {
   assertCallToAction,
   type CallToActionAction,
   type CallToActionDestination,
-  type CallToActionLevel,
+  type CallToActionHeadingLevel,
   type CallToActionStrings,
   displayHost,
   formatDestination,
@@ -90,7 +90,12 @@ import {
 
 import "./call-to-action.css";
 
-export type { CallToActionAction, CallToActionDestination, CallToActionLevel, CallToActionStrings };
+export type {
+  CallToActionAction,
+  CallToActionDestination,
+  CallToActionHeadingLevel,
+  CallToActionStrings,
+};
 
 interface Props {
   /** The card's heading. Its only entry in the document outline. */
@@ -98,8 +103,11 @@ interface Props {
   /**
    * The heading level. The page's choice, not the card's: pick one step below
    * the section the card sits in. 2–6; there is no h1.
+   *
+   * `headingLevel`, not `level`: one name for one concept across the kit
+   * (product-card, product-shelf, subscribe, tabs, table-of-contents).
    */
-  level?: CallToActionLevel;
+  headingLevel?: CallToActionHeadingLevel;
   /**
    * One sentence saying what taking the action does. Required, and a plain
    * string rather than a slot: a sentence with a link in it would be a second
@@ -127,7 +135,7 @@ interface Props {
 
 const {
   heading,
-  level = 3,
+  headingLevel = 3,
   description,
   badge,
   action,
@@ -148,12 +156,21 @@ const host =
   destination === "show" && typeof action?.to === "string" ? displayHost(action.to.trim()) : null;
 
 /* Prop shapes fail here, at the file that set them (conventions §8). */
-assertCallToAction({ heading, level, description, badge, action, destination, strings, host });
+assertCallToAction({
+  heading,
+  headingLevel,
+  description,
+  badge,
+  action,
+  destination,
+  strings,
+  host,
+});
 
 /* A lookup rather than a template string, so the value is a literal union and
    the dynamic tag stays typed (the tabs skin's shape). */
 const HEADINGS = { 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
-const Heading = HEADINGS[level];
+const Heading = HEADINGS[headingLevel];
 
 const newTab = action.newTab === true;
 const destinationText = host === null ? null : formatDestination(strings.destination, host);

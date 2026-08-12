@@ -167,7 +167,15 @@ export interface EmbedStrings {
       link-shaped activation control until enhancement (once the intercept
       attaches, that control loads the frame in place instead, so the
       stylesheet hides its copy under [data-blocks-ready]). A link that
-      opens a new tab must say so. */
+      opens a new tab must say so.
+
+      THE LEADING SPACE IS LOAD BEARING and must survive translation: the
+      accessible name is the concatenation of the anchor's text nodes,
+      several engines historically inserted no separator, and without it a
+      reader hears "example.com(opens in a new tab)" as one word. It lives
+      here rather than in the skin's markup, so one localized string is
+      correct in every component that announces a new tab (the contract is
+      written out in registry/src/astro/prose/strings.ts). */
   newTab: string;
   /** The control's name once the intercept is attached — what it now does.
       {title} {provider} */
@@ -185,7 +193,7 @@ export const defaultEmbedStrings: EmbedStrings = {
   openName: "Open {title} on {provider}",
   note: "Hosted by {provider}. Nothing is requested from {provider} until you load it; once loaded, keyboard behaviour inside the frame is {provider}'s, and the close control and this link stay outside it.",
   escapeLabel: "Open {title} on {provider}",
-  newTab: "(opens in a new tab)",
+  newTab: " (opens in a new tab)",
   loadName: "Load {title} on this page",
   closeLabel: "Close {title}",
   /* "just after the frame": the frame precedes the close control in DOM

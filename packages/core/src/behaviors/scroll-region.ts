@@ -3,17 +3,35 @@
   arithmetic, and the promote/demote of a scroll container's tab stop and its
   accessible name.
 
-  WHY THIS FILE EXISTS AS A FILE. Three components in the kit put content in a
+  WHY THIS FILE EXISTS AS A FILE. Four components in the kit put content in a
   native scroll container and then have to answer the same two questions about
   it — is there anything to scroll right now, and if not, should this still be
   a tab stop. prose (tables, code fences) answered them first;
-  product-shelf answers them identically. Two copies of scroll arithmetic in
-  one kit drift, and when they drift the one that is wrong is invisible: an
-  off-by-one in a fractional-device-pixel comparison shows up as an edge fade
-  painted over a scroller with nothing left to reveal, months later, in one
-  component. So the arithmetic and the state machine live here once and the
-  components subclass, exactly as carousel.ts and prose.ts already share the
-  rules recorded in their headers.
+  product-shelf answers them identically; the carousel's filmstrip answers
+  them from the other direction (see ADDITIVE below). Two copies of scroll
+  arithmetic in one kit drift, and when they drift the one that is wrong is
+  invisible: an off-by-one in a fractional-device-pixel comparison shows up as
+  an edge fade painted over a scroller with nothing left to reveal, months
+  later, in one component. So the arithmetic and the state machine live here
+  once.
+
+  IT IS A FUNCTION FIRST AND A BASE CLASS SECOND, and that split is what the
+  fourth consumer forced. `attachScrollRegion()` is the whole machine —
+  measurement, the four observation triggers, the promote/demote of the stop
+  and its naming, the restore. `BlocksScrollRegion` is a custom element that
+  calls it and nothing more, so prose and product-shelf keep subclassing.
+  The carousel CANNOT subclass: one class is registered under one tag name,
+  and <blocks-carousel> is also two tablist variants that are not scroll
+  regions at all. Before this split it hand-rolled the machine around the
+  arithmetic and drifted six measurable ways — a missing MutationObserver, a
+  missing content-child ResizeObserver, no fonts.ready re-measure, two
+  attribute writes per scroll frame with no change guard, an operating hint
+  that was never hidden, and a second group nested inside the root carrying
+  the root's own name. None of that is possible against a shared machine,
+  which is the point of having one. (DECISIONS.md entry 17 recorded the
+  relationship as "the shared base class carousel, prose and product-shelf now
+  extend"; only two of the three ever did, and this is the file that makes the
+  sentence true by another route.)
 
   WHAT THIS FILE DOES IS SUBTRACT, and that inversion is the whole design.
 
@@ -43,6 +61,37 @@
   can only remove an affordance cannot leave a reader worse off than the
   document did. (DECISIONS.md entry 16.)
 
+  ADDITIVE (`additive: true`) IS THE ONE SHAPE THAT INVERTS SAFELY, and it is
+  not an escape hatch from the paragraph above — it is the case where that
+  paragraph's premise is absent. The carousel's filmstrip serves a plain
+  vertical figure list and only BECOMES a scroll container under
+  `[data-blocks-ready]` (carousel.css gates `overflow: auto hidden` on it), so
+  the served document has no overflow to be unreachable, no scrollport, and
+  nothing for a stop to do. Minting one when the strip overflows adds an
+  affordance to a document that had none rather than removing one it had, and
+  the served state stays exactly the complete figure list it was. What
+  `additive` changes here is precisely two things: the operating hint is
+  SERVED HIDDEN and revealed on promotion (the sentence it holds is false
+  until both the script and the overflow exist — the subtractive rule below,
+  "markup that shipped its hint hidden keeps it hidden", is the document's
+  answer about ITS OWN content and would be the wrong answer about a sentence
+  the document never got to make true), and the stop, the group and the name
+  are `mint`ed rather than read off the served element. Demotion, the
+  never-under-focus rule, the observers and the restore are the same code for
+  both, which is the entire reason for sharing it.
+
+  NEVER TWO GROUPS WITH ONE NAME (`handover`). A component whose ROOT is
+  already the served named group — the carousel again: `<blocks-carousel
+  role="group" aria-labelledby>` is what names the figure list before any
+  script runs — cannot simply mint a second `role="group"` with the same
+  `aria-labelledby` on the scroller inside it. That is one set of content
+  inside two groups with one name, announced twice, permanently. So the
+  naming is HANDED OVER instead: while the scroller is the tab stop it carries
+  the role and the name, and the root stands down; the moment it stops being a
+  tab stop the root takes them back. Exactly one named group in every state,
+  and it is always the element a reader can actually land on — which is the
+  lockstep rule below, not an exception to it.
+
   THE NAME, THE STOP, AND THE OPERATING INSTRUCTIONS TRAVEL TOGETHER.
   `role="group"` plus an `aria-labelledby` pointing at document text that
   already names the content, plus an `aria-describedby` pointing at the
@@ -66,7 +115,11 @@
   when the served markup had it out to begin with. Markup that shipped its
   hint hidden keeps it hidden through every promotion, and gets that answer
   back on teardown: this file SUBTRACTS, and revealing content the document
-  chose to hide is the one direction conventions §1 forbids. A NAME span is
+  chose to hide is the one direction conventions §1 forbids. (The `additive`
+  regions above are the stated exception and the reason the option exists at
+  all: there the hidden hint is not the document's answer about its own
+  content but a sentence the document could not make true, and teardown puts
+  it back behind `[hidden]` where it was found.) A NAME span is
   deliberately NOT toggled by this file: "Rust code", "Power banks" is true of
   that content whether or not it scrolls.
 
@@ -104,7 +157,10 @@
   the body, a module runs once per document, and connectedCallback is the only
   re-init mechanism that cannot be forgotten. disconnectedCallback restores
   the served attributes wholesale, so an element a router lifts out and
-  re-inserts passes back through served-complete.
+  re-inserts passes back through served-complete. A consumer that already has
+  its own element (the carousel) gets the same guarantee from
+  `attachScrollRegion`'s handle: `destroy()` is the identical restore, called
+  from that element's own disconnectedCallback.
 
   NOTHING IS REGISTERED HERE. This module defines no custom element name and
   runs no code at import time, which is why it does NOT appear in core's
@@ -231,50 +287,378 @@ export function revealInline(viewport: HTMLElement, element: HTMLElement, smooth
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
-/** Everything teardown needs, and the served state it has to put back. */
-interface Attached {
+/* ==========================================================================
+   THE MACHINE
+
+   One function, four observation triggers, one writer. Everything below the
+   header's arguments is implemented here exactly once; the custom element at
+   the foot of this file and <blocks-carousel>'s filmstrip are both callers.
+   ========================================================================== */
+
+/** What a caller hands the machine. */
+export interface ScrollRegionInit {
+  /**
+   * The element that carries the state hooks (`data-scrollable`,
+   * `data-overflow-start`, `data-overflow-end`) — the component root a
+   * stylesheet selects on, not the scroller.
+   */
+  root: HTMLElement;
+  /** The measured scroll container: the box whose `scrollWidth` exceeds its
+      `clientWidth`, and the element that becomes the tab stop. */
   scroller: HTMLElement;
-  /** The operating-hint span, when the markup served one. */
-  hint: HTMLElement | null;
-  /** Whether the hint shipped hidden, so teardown restores the document's
-      own answer rather than this file's. */
-  servedHintHidden: boolean;
-  /** The toggled attributes that were present in the served HTML, with their
-      served values. Only these are ever re-applied: the behaviour restores
-      the document, it does not invent one. */
-  served: Map<string, string>;
-  /** The served `tabindex`, or null when the markup shipped without one —
-      the hand-written case, where a stop is minted while the content
-      overflows and removed again with everything else. */
-  servedTabIndex: string | null;
-  /** Whether the stop and its naming are currently applied, so a scroll
-      event that changes nothing writes nothing. `null` until the first
-      measurement, which always writes: the served state may or may not
-      already be the right one. */
-  promoted: boolean | null;
-  aborter: AbortController;
-  resizeObserver: ResizeObserver;
-  contentObserver: MutationObserver;
+  /** The operating-hint span, when the markup has one. Toggled behind
+      `[hidden]` in lockstep with the stop; never invented here. */
+  hint?: HTMLElement | null;
+  /**
+   * Attributes enhancement MINTS on the scroller on top of whatever the
+   * served markup already carried — the additive case's `role`, name and
+   * `aria-describedby`. `aria-describedby` is a token list, so a minted id is
+   * appended to a served description rather than replacing it; every other
+   * attribute is an override.
+   *
+   * The served-superset callers (prose, product-shelf) mint nothing: their
+   * markup ships the whole set and this file only ever takes it away.
+   */
+  mint?: Readonly<Record<string, string>>;
+  /**
+   * The element that holds this region's naming while the region is NOT a tab
+   * stop — a component root the served document already named.
+   *
+   * Every attribute in {@link mint} that this element also carries is handed
+   * to the scroller for exactly as long as the scroller is the tab stop, and
+   * handed back on demotion and on teardown. Without it, a root that is
+   * already `role="group" aria-labelledby="…"` would end up wrapping a second
+   * group with an identical accessible name: one set of content, two groups,
+   * announced twice, forever. See the header.
+   */
+  handover?: HTMLElement | null;
+  /**
+   * The region's stop, naming and hint are enhancement's rather than the
+   * document's, because the served markup was not a scroll container at all
+   * (the carousel's filmstrip; see the header). Promotion then reveals a hint
+   * the document served hidden, and teardown puts it back behind `[hidden]`.
+   */
+  additive?: boolean;
+  /**
+   * Hook: react to a fresh measurement. Runs on EVERY update — scroll, resize,
+   * mutation, blur — before the promote/demote step returns early, so a caller
+   * syncing pointer controls from `atStart`/`atEnd` sees every change even when
+   * the tab stop's state did not move.
+   */
+  measured?: (state: ScrollRegionState) => void;
+  /**
+   * Hook: put back anything the caller changed in the document that this file
+   * does not know about. Runs inside {@link ScrollRegionHandle.destroy} after
+   * the listeners are released and BEFORE the served attributes go back on, so
+   * the scroller is still measurable here.
+   */
+  detach?: (scroller: HTMLElement) => void;
+}
+
+/** What the machine hands back. */
+export interface ScrollRegionHandle {
+  /** Aborted by {@link destroy}. A caller that hangs its own listeners off it
+      needs no teardown code of its own. */
+  readonly signal: AbortSignal;
+  /**
+   * Measure and write. The machine's own triggers call it; a caller calls it
+   * once when its own listeners are in place, so anything they derive from the
+   * first measurement (a step button's disabled state) is right on the first
+   * paint rather than one frame late.
+   */
+  update(): void;
+  /** Release everything and restore the served document. Idempotent. */
+  destroy(): void;
+}
+
+/** `aria-describedby` is a token list; two sources of ids merge into one. */
+function mergeIds(served: string, minted: string): string {
+  const ids = served.split(/\s+/).filter((id) => id !== "");
+  for (const id of minted.split(/\s+/)) {
+    if (id !== "" && !ids.includes(id)) ids.push(id);
+  }
+  return ids.join(" ");
 }
 
 /**
- * The shared implementation. Not registered under a tag name of its own;
+ * Attach the shared scroll-region state machine to `scroller`.
+ *
+ * Every argument for why it behaves the way it does is in this file's header;
+ * this function is that argument in code.
+ */
+export function attachScrollRegion(init: ScrollRegionInit): ScrollRegionHandle {
+  const { root, scroller, hint = null, handover = null, additive = false } = init;
+
+  /* The toggled attributes that were present in the SERVED HTML, with their
+     served values. Only these are ever re-applied on teardown: the behaviour
+     restores the document, it does not invent one. */
+  const served = new Map<string, string>();
+  for (const attribute of TOGGLED_ATTRIBUTES) {
+    const value = scroller.getAttribute(attribute);
+    if (value !== null) served.set(attribute, value);
+  }
+
+  /* What promotion writes: the served superset, plus whatever the caller
+     mints on top of it. */
+  const promotedAttributes = new Map(served);
+  for (const [attribute, value] of Object.entries(init.mint ?? {})) {
+    const existing = promotedAttributes.get(attribute);
+    promotedAttributes.set(
+      attribute,
+      attribute === "aria-describedby" && existing !== undefined
+        ? mergeIds(existing, value)
+        : value,
+    );
+  }
+
+  /* The naming the region takes over while it is the tab stop — see the
+     header's NEVER TWO GROUPS WITH ONE NAME. Read once, at attach, so the
+     values handed back are the document's own. */
+  const handedOver = new Map<string, string>();
+  if (handover !== null && handover !== scroller) {
+    for (const attribute of promotedAttributes.keys()) {
+      const value = handover.getAttribute(attribute);
+      if (value !== null) handedOver.set(attribute, value);
+    }
+  }
+
+  /* The served `tabindex`, or null when the markup shipped without one — the
+     additive and hand-written cases, where a stop is minted while the content
+     overflows and removed again with everything else. */
+  const servedTabIndex = scroller.getAttribute("tabindex");
+  /* Whether the hint shipped hidden, so teardown restores the document's own
+     answer rather than this file's. */
+  const servedHintHidden = hint?.hasAttribute("hidden") === true;
+  const hintId = hint?.id ?? "";
+
+  /* Whether the stop and its naming are currently applied, so a scroll event
+     that changes nothing writes nothing. `null` until the first measurement,
+     which always writes: the served state may or may not already be the right
+     one. */
+  let promoted: boolean | null = null;
+  let destroyed = false;
+
+  const update = (): void => {
+    if (destroyed) return;
+
+    const state = overflowState(scroller);
+
+    /* Theming hooks on the root, documented as public API: a consumer that
+       wants an edge fade or a "scroll for more" cue has the state without
+       writing any script of their own. They exist only while this behaviour
+       is attached, which is what makes anything hung off them ready-gated by
+       construction (conventions §1.2). */
+    root.toggleAttribute("data-scrollable", state.scrollable);
+    root.toggleAttribute("data-overflow-start", state.scrollable && !state.atStart);
+    root.toggleAttribute("data-overflow-end", state.scrollable && !state.atEnd);
+
+    init.measured?.(state);
+
+    /*
+      Every write below is guarded on a state CHANGE, which matters because
+      this function runs on every scroll event: `toggleAttribute` above is
+      already a no-op when the attribute is where it should be, but
+      `setAttribute` is not — it mutates, and a mutation per scroll frame
+      means a MutationObserver storm (not this file's, which watches children
+      and not attributes, but every one a consumer or an extension installed)
+      and an accessibility-tree recalculation for a region whose semantics
+      did not change. Reading layout in a scroll handler that writes nothing
+      is also cheap, because nothing has invalidated it.
+    */
+    if (state.scrollable) {
+      if (promoted === true) return;
+      promoted = true;
+
+      for (const [attribute, value] of promotedAttributes) {
+        scroller.setAttribute(attribute, value);
+      }
+      /* The served value wins where there is one; "0" is minted only for
+         markup that shipped no stop at all, and only while the content
+         genuinely overflows — a repair of the 2.1.1 failure, not an
+         invention. */
+      scroller.setAttribute("tabindex", servedTabIndex ?? "0");
+      /* One named group, and it is the thing the reader lands on. */
+      for (const attribute of handedOver.keys()) handover?.removeAttribute(attribute);
+      /*
+        The instructions are true again, so they are readable again — unless
+        the document served them hidden AND the document is the authority on
+        that (see `additive` and the header). This file SUBTRACTS: un-hiding a
+        hint the markup deliberately shipped behind `[hidden]` would be
+        enhancement revealing content, the one direction conventions §1
+        forbids, and it would do it on the very first update after attach.
+      */
+      if (additive || !servedHintHidden) hint?.removeAttribute("hidden");
+      return;
+    }
+
+    /* Nothing to scroll. The stop, the group, the description, and the
+       sentence describing how to drive it go together — but never out from
+       under the reader standing on them. */
+    if (document.activeElement === scroller) return;
+    if (promoted === false) return;
+    promoted = false;
+
+    for (const attribute of promotedAttributes.keys()) {
+      /*
+        `aria-describedby` is the one attribute this file does not
+        necessarily own outright: the skin appends the hint's id to a
+        description the pipeline may already have written on the same
+        element, and an additive caller mints its id beside one. Removing the
+        whole list would delete that description on every block that happens
+        to fit. Subtract the hint's id; keep the rest; remove the attribute
+        only when nothing else was in it.
+      */
+      if (attribute === "aria-describedby" && hintId !== "") {
+        const kept = (served.get(attribute) ?? "")
+          .split(/\s+/)
+          .filter((id) => id !== "" && id !== hintId);
+        if (kept.length > 0) {
+          scroller.setAttribute(attribute, kept.join(" "));
+          continue;
+        }
+      }
+      scroller.removeAttribute(attribute);
+    }
+    scroller.removeAttribute("tabindex");
+    for (const [attribute, value] of handedOver) handover?.setAttribute(attribute, value);
+    hint?.setAttribute("hidden", "");
+  };
+
+  const aborter = new AbortController();
+  const { signal } = aborter;
+
+  /* Scroll position decides the two edge attributes, not the tab stop, so
+     this listener is passive: it never calls preventDefault and must not
+     delay the scroll it is reporting on. */
+  scroller.addEventListener("scroll", update, { passive: true, signal });
+
+  /* The deferred demotion — see the header. `blur` does not bubble, so it is
+     bound on the scroller itself. */
+  scroller.addEventListener("blur", update, { signal });
+
+  /*
+    Both boxes, because either one can change the answer independently:
+    the scroller's own width is `clientWidth`, and the content's width is
+    `scrollWidth`. A table reflows its columns when the window changes, so
+    the content box moves on its own; a <pre> does not reflow at all, so
+    only the scrollport can change.
+  */
+  const resizeObserver = new ResizeObserver(update);
+  resizeObserver.observe(scroller);
+  const content = scroller.firstElementChild;
+  if (content !== null) resizeObserver.observe(content);
+
+  /*
+    AND A MUTATION OBSERVER, because the pair above has a hole with the
+    prose component's name on it. ResizeObserver reports boxes, and per its
+    specification it skips a non-replaced INLINE box entirely — which is
+    what a code block's <code> is. So for <blocks-prose-pre> the observed
+    child reports nothing, and the scroller itself is a block whose width
+    is its container's: content that grows inside it (client-side syntax
+    highlighting arriving after load — Prism, highlight.js, shiki-web, the
+    dominant markdown-pipeline setup — a highlighter stylesheet injected
+    after `document.fonts.ready` has already resolved, Firefox's "zoom text
+    only", a raised default font size) changes `scrollWidth` and NO
+    observed box at all.
+
+    Measured in Chrome against the compiled module, a 300px-wide <pre>
+    whose <code> was rewritten after enhancement. Without this observer:
+    demoted correctly on load (tabindex null, role null), then
+    scrollWidth 3131 against clientWidth 300 with the stop, the group and
+    the name STILL removed — the exact WCAG 2.1.1 hole this file exists to
+    close, reinstated silently, with a pointer scroll as the only remaining
+    path back. With it: the same mutation re-promotes (tabindex 0, role
+    group, name and hint back). Watching the subtree closes the hole for
+    every source of the change at once, including hand-written markup whose
+    first child is a text node, a card list a client-side filter shortens,
+    and — for the carousel's filmstrip, whose slides are each a fraction of
+    the scrollport and so change no observed box when the set is filtered —
+    the whole strip.
+
+    Attributes are deliberately NOT observed: `update` writes attributes on
+    this very scroller, and observing them would feed its own writes back
+    into itself. childList/characterData records are batched per microtask,
+    so a highlighter that rewrites a whole block re-measures once.
+  */
+  const contentObserver = new MutationObserver(update);
+  contentObserver.observe(scroller, { childList: true, subtree: true, characterData: true });
+
+  /*
+    A webfont swap changes how wide the content is without changing any
+    observed box — the classic way a code block silently gains or loses
+    its overflow after the observers have already reported. One extra
+    measurement when the document's fonts settle costs nothing and cannot
+    fire against a torn-down region: `destroyed` is checked inside `update`.
+  */
+  if (typeof document !== "undefined" && document.fonts !== undefined) {
+    void document.fonts.ready.then(update);
+  }
+
+  const destroy = (): void => {
+    if (destroyed) return;
+    destroyed = true;
+
+    aborter.abort();
+    resizeObserver.disconnect();
+    contentObserver.disconnect();
+
+    /* The caller puts its own served state back first, while the scroller is
+       still in hand. */
+    init.detach?.(scroller);
+
+    /* The full inverse: every attribute this file minted off, every served
+       attribute back on, so the element leaves in the state the document
+       shipped it in and re-enhances cleanly if a router puts it back. */
+    for (const attribute of promotedAttributes.keys()) {
+      if (!served.has(attribute)) scroller.removeAttribute(attribute);
+    }
+    for (const [attribute, value] of served) {
+      scroller.setAttribute(attribute, value);
+    }
+    if (servedTabIndex === null) {
+      scroller.removeAttribute("tabindex");
+    } else {
+      scroller.setAttribute("tabindex", servedTabIndex);
+    }
+    for (const [attribute, value] of handedOver) handover?.setAttribute(attribute, value);
+    /* Including the hint's own visibility: the served document decides
+       whether its operating instructions are readable, not this file. */
+    hint?.toggleAttribute("hidden", servedHintHidden);
+
+    root.removeAttribute("data-scrollable");
+    root.removeAttribute("data-overflow-start");
+    root.removeAttribute("data-overflow-end");
+  };
+
+  return { signal, update, destroy };
+}
+
+/* ==========================================================================
+   THE ELEMENT
+
+   The served-superset consumers: prose (tables, code fences) and
+   product-shelf. Nothing here is a second implementation of anything above.
+   ========================================================================== */
+
+/**
+ * The shared base class. Not registered under a tag name of its own;
  * subclasses in prose.ts and product-shelf.ts are what documents contain.
  */
 export class BlocksScrollRegion extends BaseElement {
-  private attached: Attached | null = null;
+  private region: ScrollRegionHandle | null = null;
+  private scrollerElement: HTMLElement | null = null;
 
   /** The measured scroll container, or null while detached. Subclasses read
       it in their own listeners; nothing outside this file writes it. */
   protected get scroller(): HTMLElement | null {
-    return this.attached?.scroller ?? null;
+    return this.scrollerElement;
   }
 
   connectedCallback(): void {
     /* connectedCallback fires again whenever the element is moved in the
        DOM, and attaching twice would leave two observers writing the same
        attributes. */
-    if (this.attached !== null) return;
+    if (this.region !== null) return;
 
     const scroller = this.querySelector<HTMLElement>("[data-blocks-scroller]");
     /* No scroller, no behaviour, no complaint: the served markup is a
@@ -283,141 +667,37 @@ export class BlocksScrollRegion extends BaseElement {
        this shape at build time where they can see it. */
     if (scroller === null) return;
 
-    const served = new Map<string, string>();
-    for (const attribute of TOGGLED_ATTRIBUTES) {
-      const value = scroller.getAttribute(attribute);
-      if (value !== null) served.set(attribute, value);
-    }
-
-    const aborter = new AbortController();
-    const { signal } = aborter;
-    const update = (): void => {
-      this.update();
-    };
-
-    /* Scroll position decides the two edge attributes, not the tab stop, so
-       this listener is passive: it never calls preventDefault and must not
-       delay the scroll it is reporting on. */
-    scroller.addEventListener("scroll", update, { passive: true, signal });
-
-    /* The deferred demotion — see the header. `blur` does not bubble, so it
-       is bound on the scroller itself. */
-    scroller.addEventListener("blur", update, { signal });
-
-    /*
-      Both boxes, because either one can change the answer independently:
-      the scroller's own width is `clientWidth`, and the content's width is
-      `scrollWidth`. A table reflows its columns when the window changes, so
-      the content box moves on its own; a <pre> does not reflow at all, so
-      only the scrollport can change.
-    */
-    const resizeObserver = new ResizeObserver(update);
-    resizeObserver.observe(scroller);
-    const content = scroller.firstElementChild;
-    if (content !== null) resizeObserver.observe(content);
-
-    /*
-      AND A MUTATION OBSERVER, because the pair above has a hole with the
-      prose component's name on it. ResizeObserver reports boxes, and per its
-      specification it skips a non-replaced INLINE box entirely — which is
-      what a code block's <code> is. So for <blocks-prose-pre> the observed
-      child reports nothing, and the scroller itself is a block whose width
-      is its container's: content that grows inside it (client-side syntax
-      highlighting arriving after load — Prism, highlight.js, shiki-web, the
-      dominant markdown-pipeline setup — a highlighter stylesheet injected
-      after `document.fonts.ready` has already resolved, Firefox's "zoom text
-      only", a raised default font size) changes `scrollWidth` and NO
-      observed box at all.
-
-      Measured in Chrome against the compiled module, a 300px-wide <pre>
-      whose <code> was rewritten after enhancement. Without this observer:
-      demoted correctly on load (tabindex null, role null), then
-      scrollWidth 3131 against clientWidth 300 with the stop, the group and
-      the name STILL removed — the exact WCAG 2.1.1 hole this file exists to
-      close, reinstated silently, with a pointer scroll as the only remaining
-      path back. With it: the same mutation re-promotes (tabindex 0, role
-      group, name and hint back). Watching the subtree closes the hole for
-      every source of the change at once, including hand-written markup whose
-      first child is a text node, and — for the shelf — a card list a
-      client-side filter shortens.
-
-      Attributes are deliberately NOT observed: `update` writes attributes on
-      this very scroller, and observing them would feed its own writes back
-      into itself. childList/characterData records are batched per microtask,
-      so a highlighter that rewrites a whole block re-measures once.
-    */
-    const contentObserver = new MutationObserver(update);
-    contentObserver.observe(scroller, { childList: true, subtree: true, characterData: true });
-
-    const hint = this.querySelector<HTMLElement>("[data-blocks-scroll-hint]");
-
-    this.attached = {
+    this.scrollerElement = scroller;
+    const region = attachScrollRegion({
+      root: this,
       scroller,
-      hint,
-      servedHintHidden: hint?.hasAttribute("hidden") === true,
-      served,
-      servedTabIndex: scroller.getAttribute("tabindex"),
-      promoted: null,
-      aborter,
-      resizeObserver,
-      contentObserver,
-    };
+      hint: this.querySelector<HTMLElement>("[data-blocks-scroll-hint]"),
+      measured: (state) => {
+        this.measured(state);
+      },
+      detach: (element) => {
+        this.detach(element);
+      },
+    });
+    this.region = region;
 
     /* Subclass listeners go on BEFORE the first measurement, so anything
        they derive from it (a step button's disabled state) is right on the
        first paint rather than one frame late. */
-    this.attach(scroller, signal);
+    this.attach(scroller, region.signal);
 
     this.setAttribute("data-blocks-ready", "");
-    this.update();
-
-    /*
-      A webfont swap changes how wide the content is without changing any
-      observed box — the classic way a code block silently gains or loses
-      its overflow after the observers have already reported. One extra
-      measurement when the document's fonts settle costs nothing and cannot
-      fire against a torn-down element: the attached check runs inside the
-      callback.
-    */
-    if (typeof document !== "undefined" && document.fonts !== undefined) {
-      void document.fonts.ready.then(() => {
-        this.update();
-      });
-    }
+    region.update();
   }
 
   disconnectedCallback(): void {
-    const attached = this.attached;
-    if (attached === null) return;
-    this.attached = null;
+    const region = this.region;
+    if (region === null) return;
+    this.region = null;
+    this.scrollerElement = null;
 
-    attached.aborter.abort();
-    attached.resizeObserver.disconnect();
-    attached.contentObserver.disconnect();
-
-    /* Subclasses put their own served state back first, while the scroller
-       is still in hand. */
-    this.detach(attached.scroller);
-
-    /* The full inverse: every served attribute back on, every attribute this
-       file minted off, so the element leaves in the state the document
-       shipped it in and re-enhances cleanly if a router puts it back. */
-    for (const [attribute, value] of attached.served) {
-      attached.scroller.setAttribute(attribute, value);
-    }
-    if (attached.servedTabIndex === null) {
-      attached.scroller.removeAttribute("tabindex");
-    } else {
-      attached.scroller.setAttribute("tabindex", attached.servedTabIndex);
-    }
-    /* Including the hint's own visibility: the served document decides
-       whether its operating instructions are readable, not this file. */
-    attached.hint?.toggleAttribute("hidden", attached.servedHintHidden);
-
+    region.destroy();
     this.removeAttribute("data-blocks-ready");
-    this.removeAttribute("data-scrollable");
-    this.removeAttribute("data-overflow-start");
-    this.removeAttribute("data-overflow-end");
   }
 
   /**
@@ -446,97 +726,10 @@ export class BlocksScrollRegion extends BaseElement {
    */
   protected measured(_state: ScrollRegionState): void {}
 
-  /**
-   * The single writer of every state this behaviour owns.
-   *
-   * One pixel of slack at each comparison (see {@link overflowState}), and
-   * `Math.abs` on `scrollLeft` for RTL. Both facts are the carousel's, kept
-   * identical on purpose: two scroll-arithmetic implementations in one kit
-   * drift — which is why there is now one.
-   */
+  /** Re-measure and write. The machine's own triggers call this; a subclass
+      may call it after doing something that changes the content's width. */
   protected update(): void {
-    const attached = this.attached;
-    if (attached === null) return;
-
-    const { scroller } = attached;
-    const state = overflowState(scroller);
-
-    /* Theming hooks on the root, documented as public API: a consumer that
-       wants an edge fade or a "scroll for more" cue has the state without
-       writing any script of their own. They exist only while this behaviour
-       is attached, which is what makes anything hung off them
-       ready-gated by construction (conventions §1.2). */
-    this.toggleAttribute("data-scrollable", state.scrollable);
-    this.toggleAttribute("data-overflow-start", state.scrollable && !state.atStart);
-    this.toggleAttribute("data-overflow-end", state.scrollable && !state.atEnd);
-
-    this.measured(state);
-
-    /*
-      Every write below is guarded on a state CHANGE, which matters because
-      this function runs on every scroll event: `toggleAttribute` above is
-      already a no-op when the attribute is where it should be, but
-      `setAttribute` is not — it mutates, and a mutation per scroll frame
-      means a MutationObserver storm (not this file's, which watches children
-      and not attributes, but every one a consumer or an extension installed)
-      and an accessibility-tree recalculation for a region whose semantics
-      did not change. Reading layout in a scroll handler that writes nothing
-      is also cheap, because nothing has invalidated it.
-    */
-    if (state.scrollable) {
-      if (attached.promoted === true) return;
-      attached.promoted = true;
-
-      for (const [attribute, value] of attached.served) {
-        scroller.setAttribute(attribute, value);
-      }
-      /* The served value wins where there is one; "0" is minted only for
-         hand-written markup that shipped no stop at all, and only while the
-         content genuinely overflows — a repair of the 2.1.1 failure, not an
-         invention. */
-      scroller.setAttribute("tabindex", attached.servedTabIndex ?? "0");
-      /*
-        The instructions are true again, so they are readable again — unless
-        the document served them hidden, in which case they stay that way.
-        This file SUBTRACTS (see the header): un-hiding a hint the markup
-        deliberately shipped behind `[hidden]` would be enhancement revealing
-        content, the one direction conventions §1 forbids, and it would do it
-        on the very first update after attach. `servedHintHidden` is the
-        document's own answer, and it is the answer in both directions —
-        teardown restores it too.
-      */
-      if (!attached.servedHintHidden) attached.hint?.removeAttribute("hidden");
-      return;
-    }
-
-    /* Nothing to scroll. The stop, the group, the description, and the
-       sentence describing how to drive it go together — but never out from
-       under the reader standing on them. */
-    if (document.activeElement === scroller) return;
-    if (attached.promoted === false) return;
-    attached.promoted = false;
-
-    const hintId = attached.hint?.id ?? "";
-    for (const [attribute, value] of attached.served) {
-      /*
-        `aria-describedby` is the one attribute this file does not
-        necessarily own outright: the skin appends the hint's id to a
-        description the pipeline may already have written on the same
-        element. Removing the whole list would delete that description on
-        every block that happens to fit. Subtract the hint's id; keep the
-        rest; remove the attribute only when nothing else was in it.
-      */
-      if (attribute === "aria-describedby" && hintId !== "") {
-        const kept = value.split(/\s+/).filter((id) => id !== "" && id !== hintId);
-        if (kept.length > 0) {
-          scroller.setAttribute(attribute, kept.join(" "));
-          continue;
-        }
-      }
-      scroller.removeAttribute(attribute);
-    }
-    scroller.removeAttribute("tabindex");
-    attached.hint?.setAttribute("hidden", "");
+    this.region?.update();
   }
 }
 

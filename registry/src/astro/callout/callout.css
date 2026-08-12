@@ -28,15 +28,29 @@
   ratio quoted below was computed with the WCAG 2.x relative-luminance
   formula against the token hexes in @blocks-md/core tokens.css — measured,
   never estimated (conventions §2).
+
+  Fallbacks: every load-bearing token read here — the padding, the gap, the
+  label's margin, the border shorthand and the radius — carries the token's
+  own value inline (conventions §2). An unguarded var() is invalid at
+  computed-value time, so a consumer who copied this skin through the
+  registry without installing core's tokens.css would get padding reset to
+  0 and a border-style reset to `none`: text against the accent edge, in a
+  box that is not there. Inherited properties fail soft to the consumer's
+  own prose and carry none.
 */
 
 @layer blocks.components {
   .blocks-callout {
-    padding: var(--blocks-space-4) var(--blocks-space-5);
+    padding: var(--blocks-space-4, 1rem) var(--blocks-space-5, 1.25rem);
     /* The enclosing hairline is a non-informational line (tokens.css:
        --blocks-rule measures 1.24:1 light · 1.31:1 dark against the ground
-       plane). It separates; it never signifies — the icon and the word do. */
-    border: var(--blocks-hairline) solid var(--blocks-rule);
+       plane). It separates; it never signifies — the icon and the word do.
+       Both halves carry an inline fallback because a failed var() invalidates
+       the WHOLE shorthand and border-style resets to `none` — the box would
+       silently not be there. CanvasText is deliberately harsh for the same
+       reason disclosure.css gives: under partial token adoption a hard
+       border beats a vanished one. */
+    border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
     /* The third channel, and the weakest on purpose: if this rule vanished
        the three variants would still be three variants. --blocks-callout-edge
        is the component's per-instance API (conventions §2). The currentColor
@@ -44,7 +58,7 @@
        colours are non-text and owe no 4.5:1, but each variant's pair is
        measured below anyway. */
     border-inline-start: 2px solid var(--blocks-callout-edge, var(--blocks-rule-strong, currentColor));
-    border-radius: var(--blocks-radius-3);
+    border-radius: var(--blocks-radius-3, 8px);
     /* Body text — --blocks-ink-2 on --blocks-bg-raised:
        light #3b3b42 on #f1f1ee — 9.82:1   AAA
        dark  #c7c7cc on #17171a — 10.62:1  AAA
@@ -83,12 +97,12 @@
   .blocks-callout__label {
     display: flex;
     align-items: center;
-    gap: var(--blocks-space-2);
+    gap: var(--blocks-space-2, 0.5rem);
     /* The source site zeroed <p> margins in its prose reset. The kit's base
        layer deliberately ships no page typography (conventions §4), so the
        UA's 1em block margins are dealt with here — without the leading zero
        the label floats off the top of the box. */
-    margin-block: 0 var(--blocks-space-3);
+    margin-block: 0 var(--blocks-space-3, 0.75rem);
     /* Label — --blocks-ink on --blocks-bg-raised:
        light #16161a on #f1f1ee — 15.95:1  AAA
        dark  #ededef on #17171a — 15.30:1  AAA */

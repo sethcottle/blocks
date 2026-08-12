@@ -151,14 +151,17 @@
 
   /* Composed from --blocks-motion-scale rather than guarded by a media
      query, so reduced motion resolves this to scale(1) through the token
-     layer (conventions §3). Hover/focus fill: --blocks-accent-on on
-     --blocks-accent — light 8.08:1 · dark 8.19:1, AAA. */
+     layer (conventions §3). Inline fallback 0, not 1: with tokens.css absent
+     no reduced-motion signal reaches this file at all, so identity is the
+     only safe resolution — the kit's one motion-scale fallback, everywhere.
+     Hover/focus fill: --blocks-accent-on on --blocks-accent — light
+     8.08:1 · dark 8.19:1, AAA. */
   .blocks-embed__control:hover .blocks-embed__glyph,
   .blocks-embed__control:focus-visible .blocks-embed__glyph {
     border-color: var(--blocks-accent, Highlight);
     background-color: var(--blocks-accent, Highlight);
     color: var(--blocks-accent-on, HighlightText);
-    transform: scale(calc(1 + 0.06 * var(--blocks-motion-scale, 1)));
+    transform: scale(calc(1 + 0.06 * var(--blocks-motion-scale, 0)));
   }
 
   .blocks-embed__glyph svg {
@@ -168,7 +171,7 @@
   }
 
   /*
-    The link-shaped control's served name ends "…(opens in a new tab)",
+    The link-shaped control's served name ends "… (opens in a new tab)",
     because un-enhanced it does (target=_blank) and the name must say so —
     the same contract the escape link honours. Once the intercept is
     attached the control builds the frame in place and opens nothing, so
@@ -177,8 +180,14 @@
     router-moved element gets its served name back whole). display: none
     rather than a rename: the runtime owns the name span; this span is
     state the stylesheet can gate.
+
+    Scoped to the CONTROL. Both new-tab suffixes carry the same class and
+    the same data-blocks-part, because they are one role — but only the
+    control stops opening a new tab when the intercept attaches. The escape
+    link opens one in every state, so its suffix is true in every state and
+    must survive the ready attribute.
   */
-  blocks-embed[data-blocks-ready] .blocks-embed__newtab {
+  blocks-embed[data-blocks-ready] .blocks-embed__control .blocks-embed__new-tab {
     display: none;
   }
 

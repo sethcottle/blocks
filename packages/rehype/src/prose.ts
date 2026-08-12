@@ -535,7 +535,7 @@ function annotateLink(anchor: Element, config: Resolved, file: VFile): void {
         "span",
         {
           className: [config.visuallyHiddenClass],
-          "data-blocks-part": "prose-link-note",
+          "data-blocks-part": "prose-link-new-tab",
         },
         [{ type: "text", value: config.strings.newTab }],
       ),

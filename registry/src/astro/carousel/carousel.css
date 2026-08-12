@@ -685,6 +685,17 @@
     display: none;
   }
 
+  /* The filmstrip's operating hint is served `hidden` and un-hidden by the
+     behaviour only while the strip is a real, overflowing tab stop, so this
+     restatement is load bearing rather than a kit-wide belt: an author
+     `display` rule reaching a descendant would otherwise leave a visually
+     hidden sentence in the accessibility tree telling the reader that arrow
+     keys scroll a vertical figure list. (0,2,0), the same shape as the
+     controls rule above. */
+  .blocks-carousel__hint[hidden] {
+    display: none;
+  }
+
   /* ========================================================================
      FORCED COLORS (conventions §1)
 

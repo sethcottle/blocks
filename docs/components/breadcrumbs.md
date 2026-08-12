@@ -12,6 +12,12 @@ a11y_summary: The APG breadcrumb pattern with the kit's naming rule — landmark
 npx shadcn@latest add @blocks/breadcrumbs
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/breadcrumbs/` into your project
 (conventionally `src/components/blocks/breadcrumbs/`) — `Breadcrumbs.astro`,
 `breadcrumbs.css`, and `guards.ts` travel together. The component paints

@@ -648,7 +648,13 @@ function install(state: State): void {
 export default function footnotePreview(options: FootnotePreviewOptions = {}): void {
   if (typeof document === "undefined") return;
 
-  const registry = windowRegistry<string, State>("footnote-preview");
+  /* Namespaced, like every other registry key in the kit (conventions §5).
+     The registry root is a `Symbol.for()` entry shared with anything that
+     resolves the same symbol, so a bare `"footnote-preview"` was the one key
+     a future module could collide with — and the collision would silently
+     hand the newcomer this `State` and make the call below return early
+     believing the listeners were installed. */
+  const registry = windowRegistry<string, State>("blocks-footnote-preview/state");
   const existing = registry.get("state");
   if (existing) {
     /* Another copy (or an earlier call) already owns the listeners and the

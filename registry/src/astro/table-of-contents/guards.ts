@@ -47,7 +47,7 @@
  * structurally — but the type is the kit's, so the component is usable from a
  * CMS query, a hand-written array, or any other pipeline.
  */
-export interface TocHeading {
+export interface TableOfContentsHeading {
   /** The heading element's id, verbatim — not a URL fragment, no leading "#". */
   slug: string;
   /** The heading's text, which becomes the row's link text. */
@@ -57,24 +57,24 @@ export interface TocHeading {
 }
 
 /** A heading with the headings nested under it. Built by {@link buildTree}. */
-export interface TocNode extends TocHeading {
-  children: TocNode[];
+export interface TableOfContentsNode extends TableOfContentsHeading {
+  children: TableOfContentsNode[];
 }
 
 /** The layout. See docs/components/table-of-contents.md. */
-export type TocVariant = "rail" | "disclosure";
+export type TableOfContentsVariant = "rail" | "disclosure";
 
 /** Which breakpoint the rail pins at, or "never" for a list that stays in
     flow. Breakpoints cannot be custom properties (conventions §2), so the
     public API is this closed set plus the copyable media block in the
     stylesheet. */
-export type TocPin = "64rem" | "76rem" | "never";
+export type TableOfContentsPin = "64rem" | "76rem" | "never";
 
-/** How the label is rendered: a paragraph, or a heading of `labelLevel`. */
-export type TocLabelAs = "p" | "heading";
+/** How the label is rendered: a paragraph, or a heading of `headingLevel`. */
+export type TableOfContentsLabelAs = "p" | "heading";
 
-const VARIANTS: readonly TocVariant[] = ["rail", "disclosure"];
-const PINS: readonly TocPin[] = ["64rem", "76rem", "never"];
+const VARIANTS: readonly TableOfContentsVariant[] = ["rail", "disclosure"];
+const PINS: readonly TableOfContentsPin[] = ["64rem", "76rem", "never"];
 const HISTORY: readonly string[] = ["push", "hash", "none"];
 
 /* Frames a build failure so it names the component and prints the fix. One
@@ -105,7 +105,7 @@ export function assertLabel(component: string, label: unknown): void {
 /**
  * The label element, and the one combination that would be a silent no-op.
  *
- * `labelLevel` only means something when the label IS a heading. Passing it
+ * `headingLevel` only means something when the label IS a heading. Passing it
  * with the default paragraph label reads as if it had chosen an outline level
  * and does nothing at all, which is exactly the class of mistake this file
  * exists to make loud.
@@ -113,7 +113,7 @@ export function assertLabel(component: string, label: unknown): void {
 export function assertLabelElement(
   component: string,
   labelAs: unknown,
-  labelLevel: number | undefined,
+  headingLevel: number | undefined,
 ): void {
   if (labelAs !== "p" && labelAs !== "heading") {
     fail(component, `labelAs=${JSON.stringify(labelAs)}`, [
@@ -122,18 +122,18 @@ export function assertLabelElement(
     ]);
   }
 
-  if (labelLevel === undefined) return;
+  if (headingLevel === undefined) return;
 
   if (labelAs !== "heading") {
-    fail(component, `labelLevel={${String(labelLevel)}}`, [
-      'labelLevel only applies to labelAs="heading", so as written it would do nothing.',
-      'Add labelAs="heading", or drop labelLevel.',
+    fail(component, `headingLevel={${String(headingLevel)}}`, [
+      'headingLevel only applies to labelAs="heading", so as written it would do nothing.',
+      'Add labelAs="heading", or drop headingLevel.',
     ]);
   }
 
-  if (!Number.isInteger(labelLevel) || labelLevel < 2 || labelLevel > 6) {
-    fail(component, `labelLevel={${String(labelLevel)}}`, [
-      "labelLevel must be a whole number from 2 to 6.",
+  if (!Number.isInteger(headingLevel) || headingLevel < 2 || headingLevel > 6) {
+    fail(component, `headingLevel={${String(headingLevel)}}`, [
+      "headingLevel must be a whole number from 2 to 6.",
       "It has to sit one level below the page's own <h1> and above (or level with) the sections it lists, or the contents list captures the sections under it in the document outline.",
     ]);
   }
@@ -276,7 +276,7 @@ export function assertHeadings(component: string, headings: unknown): void {
       ]);
     }
 
-    const { depth } = heading as Partial<TocHeading>;
+    const { depth } = heading as Partial<TableOfContentsHeading>;
 
     if (typeof depth !== "number" || !Number.isInteger(depth) || depth < 1 || depth > 6) {
       fail(component, at, [
@@ -299,7 +299,7 @@ export function assertHeadings(component: string, headings: unknown): void {
  * two headings that share a slug but never appear together in the list cannot
  * race for anything.
  */
-export function assertSections(component: string, sections: TocHeading[]): void {
+export function assertSections(component: string, sections: TableOfContentsHeading[]): void {
   const seen = new Set<string>();
 
   for (const [index, heading] of sections.entries()) {
@@ -346,10 +346,10 @@ export function assertSections(component: string, sections: TocHeading[]): void 
  * {@link assertSections} then holds to the rules a rendered row owes.
  */
 export function selectSections(
-  headings: TocHeading[],
+  headings: TableOfContentsHeading[],
   minDepth: number,
   maxDepth: number,
-): TocHeading[] {
+): TableOfContentsHeading[] {
   return headings.filter((heading) => heading.depth >= minDepth && heading.depth <= maxDepth);
 }
 
@@ -364,12 +364,12 @@ export function selectSections(
  * range starting at 3 where the page opens with an h3 — simply starts the tree
  * at that depth.
  */
-export function buildTree(sections: TocHeading[]): TocNode[] {
-  const roots: TocNode[] = [];
-  const stack: TocNode[] = [];
+export function buildTree(sections: TableOfContentsHeading[]): TableOfContentsNode[] {
+  const roots: TableOfContentsNode[] = [];
+  const stack: TableOfContentsNode[] = [];
 
   for (const section of sections) {
-    const node: TocNode = { ...section, children: [] };
+    const node: TableOfContentsNode = { ...section, children: [] };
 
     while (stack.length > 0) {
       const top = stack[stack.length - 1];

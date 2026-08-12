@@ -121,6 +121,18 @@
   find-in-page loses nothing by not reaching them — and revealing one via
   until-found would print the same word twice, once as a control and once as
   structure.
+
+  ---------------------------------------------------------------------------
+  WHAT THIS FILE READS THAT IT DOES NOT OWN, which is the one thing a tab set
+  cannot answer alone: whether a panel's contents are already focusable. A
+  panel holds a whole slab of document — a code fence whose scroller
+  `scroll-region.ts` promotes and demotes with the viewport, a figure
+  `lightbox.ts` puts a trigger button inside — so the answer is a live fact
+  about other components' work, not a property of the markup. It is therefore
+  asked at every write (see wantsStop) and re-asked whenever the panels change
+  under this element (see the MutationObserver). It is never cached; the
+  version of this file that cached it shipped a shown panel with no tab stop
+  and no focusable descendant on the kit's own /markdown/ page.
 */
 
 import { windowRegistry } from "./shared";
@@ -136,6 +148,9 @@ import { windowRegistry } from "./shared";
   wrapping one does not need a second tab stop in front of it. `summary` is
   here because a <details> is focusable through its summary rather than as an
   element.
+
+  This selector is a cheap PRE-FILTER, not the answer — see `inTabOrder` below
+  for the half of the question a selector cannot ask.
 */
 const FOCUSABLE = [
   "a[href]",
@@ -153,6 +168,33 @@ const FOCUSABLE = [
   "[contenteditable]",
   "[tabindex]",
 ].join(",");
+
+/**
+ * Whether a matched element is actually IN THE TAB ORDER.
+ *
+ * The selector above cannot ask this, and the difference is not academic:
+ * `tabindex="-1"` means *programmatically focusable and deliberately out of
+ * the tab sequence*, and a bare `[tabindex]` matches it. APG's rule is about
+ * the tab sequence — "make the panel focusable when nothing inside it is
+ * already reachable by Tab" — so counting a `-1` as focusable withdraws the
+ * panel's own stop and leaves the reader with no way into it at all.
+ *
+ * The kit mints exactly that markup: `table-of-contents.ts` stamps
+ * `tabindex="-1"` on every heading it spies, anywhere in the document
+ * (conventions §11.4), so a TOC row pointing into a tab panel used to take
+ * that panel out of the keyboard order — the §11.5 composition, and the same
+ * page finding 2.1 is about. Markdown pipelines that make headings
+ * skip-link targets do the same thing, and so does any author writing
+ * `<h2 tabindex="-1">`.
+ *
+ * `HTMLElement.tabIndex` is the platform's own answer, so it also settles the
+ * cases a selector would need a second rule for: an invalid `tabindex=""`
+ * (reports -1, not tabbable) and a natively focusable control that was taken
+ * out of the order with `tabindex="-1"`.
+ */
+function inTabOrder(node: Element): boolean {
+  return node instanceof HTMLElement && node.tabIndex >= 0;
+}
 
 const TAG_NAME = "blocks-tabs";
 
@@ -284,17 +326,97 @@ export class BlocksTabs extends BaseElement {
     let current = 0;
 
     /*
-      WHICH PANELS GET A TAB STOP OF THEIR OWN, answered once for the life of
-      the widget. APG's rule is to make a panel focusable only when nothing
-      inside it already is (see FOCUSABLE above for what counts and why a
-      highlighted code fence is the case that motivates it), and the answer
-      cannot go stale here because a panel's contents do not change.
-
-      Computed up front rather than inline below, because select() needs the
-      same answer: the stop ROVES, and roving it means knowing which panels
-      were ever entitled to one.
+      WHICH PANELS THIS FILE MAY WRITE A TABINDEX ON, which is a different
+      question from whether one is wanted. The skin emits no panel tabindex at
+      all (DECISIONS 15), so one in the served markup is the author's own
+      answer for hand-written or pipeline-generated HTML, and overwriting it
+      would be this file editing a document it did not author. Asked once,
+      because it is a fact about the SERVED document and nothing here changes
+      it.
     */
-    const panelIsStop = panels.map((panel) => !panel.querySelector(FOCUSABLE));
+    const ownsStop = panels.map((panel) => !panel.hasAttribute("tabindex"));
+
+    /*
+      WHETHER A PANEL WANTS A TAB STOP OF ITS OWN — APG's rule: make a panel
+      focusable only when nothing inside it already is (see FOCUSABLE above for
+      what counts, and why a highlighted code fence is the case that motivates
+      it).
+
+      ASKED LIVE, EVERY TIME, and never cached. This used to be one
+      `panels.map()` at enhance time above a comment claiming "the answer
+      cannot go stale here because a panel's contents do not change". The
+      contents do not, but the ANSWER does, because two other behaviours in
+      this kit rewrite exactly the attribute FOCUSABLE tests for, milliseconds
+      after this element attaches and at any time afterwards:
+
+        - `scroll-region.ts` REMOVES the `tabindex` (and the role) a served
+          `<pre tabindex="0" role="group">` carries, the moment the fence has
+          nothing left to scroll — which is a fact about the reader's viewport,
+          font size and zoom, so it flips on resize while a panel is showing.
+        - `lightbox.ts` ADDS a `<button>` inside any
+          `.blocks-figure[data-zoom]` in the document when it enhances.
+
+      Both compositions ship on this kit's own /markdown/ page, where each of
+      three tab panels holds a `<blocks-prose-pre>` whose served `<pre>` is a
+      tab stop. Frozen, the demotion of that fence left the shown panel with no
+      stop of its own AND no focusable descendant — the state APG's rule exists
+      to prevent — and the lightbox direction left it with both, the "empty
+      stop in front of the thing the reader was tabbing towards" the comment in
+      the forEach below says it avoids. One querySelector, on a subtree the
+      browser is laying out anyway, buys the answer being true.
+    */
+    const wantsStop = (panel: HTMLElement): boolean => {
+      /* Bails at the first element that is genuinely in the tab order, which
+         in the case this rule exists for (a fence at tabindex="0") is the
+         first match. See inTabOrder for why the selector alone is the wrong
+         answer. */
+      for (const node of panel.querySelectorAll(FOCUSABLE)) {
+        if (inTabOrder(node)) return false;
+      }
+      return true;
+    };
+
+    /*
+      THE ONE WRITER of a panel's tabindex, so the stop cannot be left behind
+      on a panel that is no longer showing (DECISIONS 15) — the reason the rove
+      exists at all is that `hidden="until-found"` is not `display: none`: the
+      element still generates a box and stays focusable, so a panel left at
+      tabindex="0" while hidden is a live tab stop with a zero-height box and
+      nothing a reader can reach inside it. Measured before the rove existed,
+      Chrome 148 on the playground's tabs page: tabbing off the first tab row
+      landed on all three hidden panels (656x0 each) on the way down.
+
+      The two directions are deliberately NOT symmetrical. A stop is granted
+      only to a panel that is shown AND currently wants one; it is withdrawn
+      from every panel that is not both, whatever the predicate says now —
+      because the predicate may have flipped since the stop was granted, and a
+      stale `true` is the defect above.
+
+      NOTHING IS WRITTEN THAT IS ALREADY WRITTEN. Setting an attribute to the
+      value it already holds still produces a mutation record and still dirties
+      the accessibility tree, and the observer below reacts to mutations — an
+      unguarded write here would be a loop. It is the same guard, for the same
+      reason, that `scroll-region.ts` states above its own `promoted` check.
+    */
+    const setPanelStop = (index: number, shown: boolean): void => {
+      const panel = panels[index];
+      if (panel === undefined || ownsStop[index] !== true) return;
+
+      const held = panel.getAttribute("tabindex");
+
+      if (shown && wantsStop(panel)) {
+        if (held !== "0") panel.tabIndex = 0;
+        return;
+      }
+
+      /* Downgraded to -1 rather than removed outright: a reader can be focused
+         ON the panel at the moment it is put away (until-found leaves the
+         element itself focusable), and removing the attribute would drop them
+         to <body>. Only ever touches a stop this file wrote — the guard above
+         is the served document's, and a panel that never had one is left
+         exactly as served. */
+      if (held !== null && held !== "-1") panel.tabIndex = -1;
+    };
 
     const select = (index: number, moveFocus: boolean): void => {
       /*
@@ -325,23 +447,16 @@ export class BlocksTabs extends BaseElement {
              because the `hidden` IDL property can only write the boolean
              form. */
           prevPanel.setAttribute("hidden", "until-found");
-          /* THE PANEL STOP ROVES WITH THE SELECTION, and it must, because
-             until-found is not display: none. An until-found element's
-             CONTENTS are skipped (`content-visibility: hidden`), but the
-             element ITSELF still generates a box and stays focusable — so a
-             panel left at tabindex="0" while hidden is a live tab stop with a
-             zero-height box and nothing a reader can reach inside it.
-             Measured before this rove existed, Chrome 148 on the playground's
-             tabs page: tabbing off the first tab row landed on all three
-             hidden panels (656x0 each) on the way down. Only panels that
-             qualified above are touched; the rest never had a stop to move. */
-          if (panelIsStop[current]) prevPanel.tabIndex = -1;
+          /* THE PANEL STOP ROVES WITH THE SELECTION — see setPanelStop for
+             why hiding a panel is not enough to take it out of the tab
+             order. */
+          setPanelStop(current, false);
         }
 
         nextTab.setAttribute("aria-selected", "true");
         nextTab.tabIndex = 0;
         nextPanel.removeAttribute("hidden");
-        if (panelIsStop[index]) nextPanel.tabIndex = 0;
+        setPanelStop(index, true);
 
         current = index;
       }
@@ -363,16 +478,16 @@ export class BlocksTabs extends BaseElement {
 
       /*
         A tab stop on the panel ONLY when nothing inside it already has one
-        (panelIsStop above), and only on the panel currently SHOWN. The first
+        (wantsStop above), and only on the panel currently SHOWN. The first
         half is APG's rule, worth following exactly rather than applying
         unconditionally: a panel holding a code fence already has a tab stop
         (the fence's own, which exists so its scroller is reachable), and
         adding a second one in front of it puts an empty stop between the tabs
         and the thing the reader was tabbing towards. The second half is the
-        rove select() maintains — exactly one panel in this set is ever in the
-        tab order, for the reason recorded there.
+        rove setPanelStop maintains — exactly one panel in this set is ever in
+        the tab order, for the reason recorded there.
       */
-      if (panelIsStop[index]) panel.tabIndex = index === 0 ? 0 : -1;
+      setPanelStop(index, index === 0);
 
       if (index !== 0) panel.setAttribute("hidden", "until-found");
 
@@ -437,6 +552,56 @@ export class BlocksTabs extends BaseElement {
       if (index < 0) return;
 
       select(index, false);
+    });
+
+    /*
+      THE OTHER HALF OF THE LIVE PREDICATE: the changes that happen between tab
+      changes, which includes the most important one of all — the first frame.
+
+      A tab change re-asks the question by itself. Nothing else does, and the
+      answer moves without one:
+
+        - AT STARTUP. This element and the `<blocks-prose-pre>` inside its
+          panel both upgrade during the same parse, but scroll-region's first
+          measurement lands on a ResizeObserver callback, AFTER this
+          connectedCallback has returned. So a panel whose fence does not
+          overflow is measured as "already focusable" here and demoted a moment
+          later — and the panel every reader sees first is the one left with no
+          stop. Verified in Chrome on the /markdown/ fixture: the shown panel
+          reported `tabindex=null` with no focusable descendant at load.
+        - ON RESIZE, when a fence crosses its overflow threshold under a
+          reader's zoom or font size.
+        - ON A LATE ENHANCEMENT, when `lightbox.ts` puts a trigger button
+          inside a figure, or a consumer's island renders a control.
+
+      A MutationObserver rather than a cross-component event, and that is a
+      deliberate choice against the obvious one. An event would need every
+      neighbour to remember to dispatch it — a contract enforced by nothing,
+      which is how the frozen snapshot got written in the first place — and it
+      still could not fix the startup case without scroll-region choosing to
+      participate. Watching the panels answers all three from inside this file,
+      for any source of change, including a consumer's own script that this kit
+      will never know about.
+
+      Cheap by construction, and synchronous on purpose. The platform already
+      coalesces: a MutationObserver callback is delivered once per microtask
+      checkpoint with the whole batch of records, so a neighbour writing an
+      attribute every scroll frame costs one callback per frame, not one per
+      write — the same rate a requestAnimationFrame wrapper would give, without
+      making a correctness fix depend on the tab being painted (a background
+      tab does not run animation frames). Each callback is one query that bails
+      at the first element in the tab order, and setPanelStop writes only on a
+      real change, so the steady state produces no mutations at all — which is
+      what keeps this observer out of its own callback.
+    */
+    const observer = new MutationObserver(() => {
+      setPanelStop(current, true);
+    });
+    observer.observe(this, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["tabindex", "href", "contenteditable", "controls"],
     });
 
     /* Last, and the only thing the stylesheet reads. Until this line the

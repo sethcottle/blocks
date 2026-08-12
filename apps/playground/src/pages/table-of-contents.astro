@@ -10,7 +10,7 @@
   - the heading label option (labelAs="heading"), so heading navigation finds
     the contents list at all
   - both sentinel paths: the first article carries an explicit
-    [data-blocks-toc-end] element, the second lets the runtime create one. On a
+    [data-blocks-table-of-contents-end] element, the second lets the runtime create one. On a
     window this tall neither one FIRES, and that is the point of the guard on
     it — the sentinel forces the last row only when the last heading can never
     reach the reading line, which on these two articles it can. Make the window
@@ -36,13 +36,13 @@
 */
 
 import TableOfContents from "../../../../registry/src/astro/table-of-contents/TableOfContents.astro";
-import type { TocHeading } from "../../../../registry/src/astro/table-of-contents/guards";
+import type { TableOfContentsHeading } from "../../../../registry/src/astro/table-of-contents/guards";
 import Demo from "../layouts/Demo.astro";
 
 /* Written out as data rather than derived from the markup below, because that
    is exactly how a consumer receives it: a markdown pipeline hands over
    { slug, text, depth } and the ids in the document came from the same pass. */
-const railHeadings: TocHeading[] = [
+const railHeadings: TableOfContentsHeading[] = [
   { slug: "rail-brief", text: "The brief", depth: 3 },
   { slug: "rail-constraints", text: "Constraints we accepted", depth: 3 },
   { slug: "rail-constraints-budget", text: "Budget", depth: 4 },
@@ -52,7 +52,7 @@ const railHeadings: TocHeading[] = [
   { slug: "rail-result", text: "What shipped", depth: 3 },
 ];
 
-const hashHeadings: TocHeading[] = [
+const hashHeadings: TableOfContentsHeading[] = [
   { slug: "hash-intake", text: "Intake", depth: 3 },
   { slug: "hash-triage", text: "Triage", depth: 3 },
   { slug: "hash-handover", text: "Handover", depth: 3 },
@@ -78,13 +78,13 @@ const hashHeadings: TocHeading[] = [
       see where you are.
     </p>
 
-    <article class="demo-article blocks-toc-column">
+    <article class="demo-article blocks-table-of-contents-column">
       <TableOfContents
         headings={railHeadings}
         minDepth={3}
         maxDepth={4}
         labelAs="heading"
-        labelLevel={3}
+        headingLevel={3}
       />
 
       <h3 id="rail-brief">The brief</h3>
@@ -145,7 +145,7 @@ const hashHeadings: TocHeading[] = [
       {/* The explicit sentinel: placed by the consumer at the very bottom of the
           reading region. The second article below omits it, and the runtime
           creates its own — the same behaviour, one less contract to remember. */}
-      <div data-blocks-toc-end></div>
+      <div data-blocks-table-of-contents-end></div>
     </article>
   </section>
 
@@ -282,7 +282,7 @@ const hashHeadings: TocHeading[] = [
     one-rule answer a consumer with a global link policy needs, and it is
     written up in the component doc for exactly that reason.
   */
-  .demo-article .blocks-toc__link {
+  .demo-article .blocks-table-of-contents__link {
     color: revert-layer;
     text-decoration: revert-layer;
   }
@@ -290,14 +290,14 @@ const hashHeadings: TocHeading[] = [
   /*
     THE SHELL'S HEADING POLICY, OPTED OUT OF, for exactly the same reason and
     by exactly the same mechanism. The rail above uses labelAs="heading"
-    labelLevel={3}, and `.demo-article h3` two rules up is unlayered app CSS —
+    headingLevel={3}, and `.demo-article h3` two rules up is unlayered app CSS —
     so it beat the component's own label styling and rendered "ON THIS PAGE"
     at 28px with a 40px top margin, wrapped over two lines inside a 13rem
     rail. That is the cascade contract working (a consumer's type system
     wins), which is why the answer is a rule rather than a specificity fight
     inside the kit. Written up in the component doc beside the link recipe.
   */
-  .demo-article .blocks-toc__label {
+  .demo-article .blocks-table-of-contents__label {
     font: revert-layer;
     margin: revert-layer;
     color: revert-layer;

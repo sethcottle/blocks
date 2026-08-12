@@ -12,6 +12,12 @@ a11y_summary: Native <details>/<summary> does everything (keyboard, aria-expande
 npx shadcn@latest add @blocks/disclosure
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/disclosure/` (`Disclosure.astro`,
 `disclosure.css`, `guards.ts`) into your components directory, keeping the
 three files siblings — the skin imports the other two by relative path. Then
@@ -47,8 +53,9 @@ even another disclosure.
 </Disclosure>
 ```
 
-Plain markdown (no components available) hand-writes the identical markup —
-copy the whole block rather than trimming an existing one:
+Plain-markdown pipelines (no component layer) hand-write the identical
+markup. This is the canonical copy block — copy it whole; the guard below
+refuses a trimmed one:
 
 ```html
 <details class="blocks-disclosure" data-blocks-part="disclosure-root">
@@ -61,6 +68,16 @@ copy the whole block rather than trimming an existing one:
 
   </div>
 </details>
+```
+
+Wire the hand-written path into your build so a stripped disclosure refuses
+to build (see Accessibility → build guards):
+
+```ts
+import { assertDisclosureMarkup } from '@/components/blocks/disclosure/guards';
+
+// wherever you load content, e.g. per collection entry:
+assertDisclosureMarkup(entry.body, `src/content/posts/${entry.id}.md`);
 ```
 
 Open on arrival, for content that is the main line of the argument and only
@@ -175,13 +192,20 @@ hover cue to `Highlight` so it survives the palette swap.
 the caret prints at its open angle so the paper does not contradict itself.
 Engines too old for `::details-content` print the summary alone.
 
-**What the build guard enforces.** A blank or whitespace-only `summary`
+**What the build guards enforce.** A blank or whitespace-only `summary`
 prop fails the build with a corrective message (`guards.ts`): a `<details>`
 without a summary is labelled by the browser in the browser's language —
-Chrome announces "Details" on a page that is not about details. Sites
-rendering hand-written markdown should also refuse a
-`.blocks-disclosure` that lost its `<summary>` or its body wrapper at
-content-scan time (the source system did; see Anti-patterns).
+Chrome announces "Details" on a page that is not about details.
+
+**On the hand-written path**, `assertDisclosureMarkup(body, file)` refuses
+the three ways trimmed markup loses the component: a `.blocks-disclosure`
+that is not a `<details>` (a hand-rolled `<div>` + `<button>` loses
+find-in-page reveal, invisibly), one that lost its `<summary>` or whose
+summary is empty, and one that lost its body wrapper. Nested disclosures are
+counted correctly, and markup inside code fences is ignored, so a post that
+documents this very block does not fail on its own example. In `"mdx"` mode
+it refuses hand-written disclosure markup outright — MDX passes literal HTML
+through as JSX, where the blank-summary refusal never runs.
 
 **Support matrix.**
 

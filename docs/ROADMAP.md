@@ -559,7 +559,7 @@ Extraction requirements (audit gaps):
 - `history.pushState` does not fire `hashchange` — document, and offer a
   `location.hash` mode for consumers that listen for it.
 - Take headings as plain `{slug, text, depth}` data (drop the Astro
-  `MarkdownHeading` type); promote `--blocks-toc-rail/-gap` and the pinned
+  `MarkdownHeading` type); promote `--blocks-table-of-contents-rail/-gap` and the pinned
   breakpoint to the public API (source hard-derives 76rem from its own shell
   arithmetic).
 - Smooth panel reveal composed from motion tokens (audit nit: abrupt).

@@ -47,12 +47,17 @@ interface Props {
    * is usually written in. Set it to match the section the tab set actually
    * sits in: a heading that skips a level is a hole in the document outline,
    * and the outline is the whole of the no-script experience.
+   *
+   * `headingLevel`, not `level`: one name for one concept across the kit —
+   * call-to-action, product-card, product-shelf, subscribe and
+   * table-of-contents all take `headingLevel`, and `rehypeTabs` already
+   * called its option that.
    */
-  level?: 2 | 3 | 4 | 5 | 6;
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
   class?: string;
 }
 
-const { label, level = 3, class: className }: Props = Astro.props;
+const { label, headingLevel = 3, class: className }: Props = Astro.props;
 
 assertStructureText(
   "Tab",
@@ -60,12 +65,12 @@ assertStructureText(
   label,
   "It is the tab's visible text and, with no script running, the panel's heading. The runtime reads it out of the heading to build the button, so a blank one means no picker is built at all.",
 );
-assertHeadingLevel(label, level);
+assertHeadingLevel(label, headingLevel);
 
 /* A lookup rather than a template string, so the value is a literal union and
    the dynamic tag stays typed. */
 const HEADINGS = { 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
-const Heading = HEADINGS[level];
+const Heading = HEADINGS[headingLevel];
 ---
 
 <section class:list={["blocks-tabs__panel", className]} data-blocks-part="tabs-panel">

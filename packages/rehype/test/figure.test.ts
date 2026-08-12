@@ -297,7 +297,7 @@ test("a link another kit pass has annotated is still a standalone image", () => 
   const annotated =
     '<p><a href="https://other.test/full" class="blocks-prose-link" data-blocks-part="prose-link" target="_blank" rel="noreferrer">' +
     '<img src="/img/hero.png" alt="A">' +
-    '<span class="blocks-visually-hidden" data-blocks-part="prose-link-note"> (opens in a new tab)</span>' +
+    '<span class="blocks-visually-hidden" data-blocks-part="prose-link-new-tab"> (opens in a new tab)</span>' +
     '<svg class="blocks-prose-link__mark" data-blocks-part="prose-link-mark" aria-hidden="true"></svg>' +
     "</a></p>";
 
@@ -316,7 +316,7 @@ test("the dimensions refusal is reached through an annotated link too", () => {
   const annotated =
     '<p><a href="https://other.test/full" data-blocks-part="prose-link">' +
     '<img src="https://cdn.test/a.png" alt="A">' +
-    '<span data-blocks-part="prose-link-note"> (opens in a new tab)</span>' +
+    '<span data-blocks-part="prose-link-new-tab"> (opens in a new tab)</span>' +
     "</a></p>";
 
   assertRefusal(() => run(annotated), "blocks:figure:dimensions-required");

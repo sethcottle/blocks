@@ -22,7 +22,14 @@
 
   Nothing here hard-codes a colour or a duration. Load-bearing colour tokens
   carry system-colour fallbacks so partial token adoption degrades to the
-  forced-colours palette rather than to invisible text (conventions §2).
+  forced-colours palette rather than to invisible text (conventions §2), and
+  so does the GEOMETRY: every padding, margin, gap, border and radius that
+  reads a token carries the token's own literal beside it. An unguarded
+  var() is invalid at computed-value time, so on a page that installed the
+  skin without core's tokens.css the panel's padding would reset to 0 and
+  the note text would touch the popover's edge — the failure this rule
+  exists to prevent. Inherited properties (colour aside, which is answered
+  above) fail soft to the consumer's own prose and carry none.
 */
 
 @layer blocks.components {
@@ -66,7 +73,7 @@
     /* Coming back from a note should not land the reference hard against
        the viewport edge (or under a consumer's pinned header). The note list
        items get the same clearance below, so the round trip is symmetric. */
-    scroll-margin-block: var(--blocks-space-16);
+    scroll-margin-block: var(--blocks-space-16, 4rem);
   }
 
   /*
@@ -120,8 +127,8 @@
        does not own the consumer's flow system, so the margin is stated
        directly — an unlayered consumer flow rule wins over it by cascade
        layering if the page has its own rhythm. */
-    margin-block-start: var(--blocks-space-16);
-    padding-block-start: var(--blocks-space-6);
+    margin-block-start: var(--blocks-space-16, 4rem);
+    padding-block-start: var(--blocks-space-6, 1.5rem);
     border-block-start: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
   }
 
@@ -154,7 +161,7 @@
     position: static;
     width: auto;
     height: auto;
-    margin: 0 0 var(--blocks-space-4);
+    margin: 0 0 var(--blocks-space-4, 1rem);
     padding: 0;
     overflow: visible;
     clip: auto;
@@ -175,20 +182,20 @@
      apparatus, and the note a reader has jumped to is re-inked below. */
   section[data-footnotes] ol {
     margin: 0;
-    padding-inline-start: var(--blocks-space-6);
+    padding-inline-start: var(--blocks-space-6, 1.5rem);
     font-size: var(--blocks-fs-body);
     line-height: var(--blocks-lh-normal);
     color: var(--blocks-ink-dim, CanvasText);
   }
 
   section[data-footnotes] li + li {
-    margin-block-start: var(--blocks-space-3);
+    margin-block-start: var(--blocks-space-3, 0.75rem);
   }
 
   /* The paragraphs inside a note carry the list's rhythm, not the article's.
      A two paragraph note is a note, not a section. */
   section[data-footnotes] li > * + * {
-    margin-block-start: var(--blocks-space-2);
+    margin-block-start: var(--blocks-space-2, 0.5rem);
   }
 
   /*
@@ -203,7 +210,7 @@
     position: relative;
     /* Clears a consumer's pinned header and leaves the note comfortably
        inside the viewport rather than hard against its top edge. */
-    scroll-margin-block: var(--blocks-space-16);
+    scroll-margin-block: var(--blocks-space-16, 4rem);
   }
 
   /* --blocks-ink-2 on ground: light #3b3b42 10.73:1 · dark #c7c7cc 11.75:1 —
@@ -219,9 +226,9 @@
     content: "";
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(-1 * var(--blocks-space-4));
+    inset-inline-start: calc(-1 * var(--blocks-space-4, 1rem));
     inline-size: 2px;
-    border-radius: var(--blocks-radius-pill);
+    border-radius: var(--blocks-radius-pill, 999px);
     background-color: var(--blocks-accent, LinkText);
   }
 
@@ -264,14 +271,14 @@
     justify-content: center;
     min-inline-size: 1.5rem;
     min-block-size: 1.5rem;
-    margin-inline-start: var(--blocks-space-1);
+    margin-inline-start: var(--blocks-space-1, 0.25rem);
     /* Pulls the box back into the text rhythm so a note with a backref is
        the same height as one without. */
-    margin-block: calc(-1 * var(--blocks-space-2));
+    margin-block: calc(-1 * var(--blocks-space-2, 0.5rem));
     vertical-align: middle;
 
     border: var(--blocks-hairline, 1px) solid transparent;
-    border-radius: var(--blocks-radius-2);
+    border-radius: var(--blocks-radius-2, 4px);
     color: var(--blocks-ink-faint, CanvasText);
     font-size: var(--blocks-fs-small);
     line-height: 1;
@@ -354,10 +361,10 @@
     );
     max-block-size: var(--blocks-footnote-peek-max-block-size, 40vh);
     overflow-y: auto;
-    padding: var(--blocks-space-4) var(--blocks-space-5);
+    padding: var(--blocks-space-4, 1rem) var(--blocks-space-5, 1.25rem);
 
     border: var(--blocks-hairline, 1px) solid var(--blocks-ink-faint, CanvasText);
-    border-radius: var(--blocks-radius-3);
+    border-radius: var(--blocks-radius-3, 8px);
     background-color: var(--blocks-bg-raised, Canvas);
     color: var(--blocks-ink-2, CanvasText);
     font-family: var(--blocks-font-text, sans-serif);
@@ -397,7 +404,7 @@
      tokens.css). */
   .blocks-footnote-peek__index {
     display: block;
-    margin-block-end: var(--blocks-space-2);
+    margin-block-end: var(--blocks-space-2, 0.5rem);
     color: var(--blocks-ink-faint, CanvasText);
     font-size: var(--blocks-fs-micro);
     font-weight: var(--blocks-weight-medium);
@@ -407,7 +414,7 @@
   }
 
   .blocks-footnote-peek__body > * + * {
-    margin-block-start: var(--blocks-space-2);
+    margin-block-start: var(--blocks-space-2, 0.5rem);
   }
 
   /*

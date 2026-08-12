@@ -55,13 +55,16 @@ import { refuseBracketLabel } from "./callout.ts";
 import type { BlocksDirective } from "./nodes.ts";
 
 export const TABS_ATTRIBUTES = ["label"] as const;
-export const TAB_ATTRIBUTES = ["label", "level"] as const;
+export const TAB_ATTRIBUTES = ["label", "headingLevel"] as const;
 
 const TABS_RENAMED: Record<string, string> = { title: "label", name: "label", heading: "label" };
+/* `level` is the name this attribute used to have, and the one an author who
+   learned another kit will still reach for; it is kept as a guided rename so
+   the refusal names the canonical attribute rather than saying "unknown". */
 const TAB_RENAMED: Record<string, string> = {
   title: "label",
   name: "label",
-  headingLevel: "level",
+  level: "headingLevel",
 };
 
 /** The one sentence every "this is not a tab set" message ends with. */
@@ -87,7 +90,7 @@ export function readTab(
   file: VFile,
   node: BlocksDirective,
   attributes: Attributes = attributesOf(node),
-): { label: string; level: number; className: string | undefined; id: string | undefined } {
+): { label: string; headingLevel: number; className: string | undefined; id: string | undefined } {
   assertKnownAttributes(file, node, attributes, TAB_ATTRIBUTES, TAB_RENAMED);
 
   const label = requiredText(file, node, attributes, "label", [
@@ -96,12 +99,12 @@ export function readTab(
     'Write the fewest words that still distinguish this panel: `{label="iOS"}`.',
   ]);
 
-  const level = integerAttribute(file, node, attributes, "level", 2, 6, 3, [
+  const headingLevel = integerAttribute(file, node, attributes, "headingLevel", 2, 6, 3, [
     "It is the level of the heading this panel opens with when the tab strip is not there, so it should be one step below the section the tab set sits in.",
     "A heading that skips a level is a hole in the document outline, and the outline is the whole of the no-script experience.",
   ]);
 
-  return { label, level, className: attributes.class, id: attributes.id };
+  return { label, headingLevel, className: attributes.class, id: attributes.id };
 }
 
 /**
@@ -120,7 +123,7 @@ function compileTab(file: VFile, node: BlocksDirective): RootContent {
     ]);
   }
 
-  const { label, level, className, id } = readTab(file, node);
+  const { label, headingLevel, className, id } = readTab(file, node);
   const body = refuseBracketLabel(file, node, "label");
 
   const properties: Properties = {
@@ -132,9 +135,11 @@ function compileTab(file: VFile, node: BlocksDirective): RootContent {
   if (id !== undefined) properties.id = id;
 
   return element("section", properties, [
-    element(`h${level}`, { className: ["blocks-tabs__heading"], dataBlocksPart: "tabs-heading" }, [
-      text(label),
-    ]),
+    element(
+      `h${headingLevel}`,
+      { className: ["blocks-tabs__heading"], dataBlocksPart: "tabs-heading" },
+      [text(label)],
+    ),
     ...body,
   ]);
 }

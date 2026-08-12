@@ -12,8 +12,14 @@ a11y_summary: A named navigation landmark whose accessible name is its visible l
 npx shadcn@latest add @blocks/table-of-contents
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/table-of-contents/`
-(`TableOfContents.astro`, `TocList.astro`, `table-of-contents.css`,
+(`TableOfContents.astro`, `TableOfContentsList.astro`, `table-of-contents.css`,
 `guards.ts`) into `src/components/blocks/table-of-contents/` and install
 the package the behavior ships in:
 
@@ -41,13 +47,13 @@ import TableOfContents from "../components/blocks/table-of-contents/TableOfConte
 const { Content, headings } = await post.render();
 ---
 
-<article class="blocks-toc-column">
+<article class="blocks-table-of-contents-column">
   <TableOfContents headings={headings} />
   <Content />
 </article>
 ```
 
-That is the whole integration. `blocks-toc-column` on the element that
+That is the whole integration. `blocks-table-of-contents-column` on the element that
 holds both the list and the headings is the [column
 contract](#the-column-contract); without it the list stays in flow at
 every width, which is a complete layout rather than a broken one.
@@ -61,7 +67,7 @@ list at all:
   minDepth={2}
   maxDepth={3}
   labelAs="heading"
-  labelLevel={2}
+  headingLevel={2}
 />
 ```
 
@@ -91,30 +97,30 @@ element is plain HTML and the markup below is character-for-character
 what the component emits; add the runtime once per page:
 
 ```html
-<blocks-toc class="blocks-toc blocks-toc--rail blocks-toc--pin-76" data-blocks-part="toc">
+<blocks-table-of-contents class="blocks-table-of-contents blocks-table-of-contents--rail blocks-table-of-contents--pin-76" data-blocks-part="table-of-contents">
   <nav
-    class="blocks-toc__panel"
-    data-blocks-part="toc-panel"
-    id="toc"
-    aria-labelledby="toc-label"
-    data-blocks-toc-scroll
+    class="blocks-table-of-contents__panel"
+    data-blocks-part="table-of-contents-panel"
+    id="contents"
+    aria-labelledby="contents-label"
+    data-blocks-table-of-contents-scroll
   >
-    <p class="blocks-toc__label" data-blocks-part="toc-label" id="toc-label">On this page</p>
-    <ol class="blocks-toc__list" role="list" data-blocks-part="toc-list">
-      <li class="blocks-toc__item" data-blocks-part="toc-item">
+    <p class="blocks-table-of-contents__label" data-blocks-part="table-of-contents-label" id="contents-label">On this page</p>
+    <ol class="blocks-table-of-contents__list" role="list" data-blocks-part="table-of-contents-list">
+      <li class="blocks-table-of-contents__item" data-blocks-part="table-of-contents-item">
         <a
-          class="blocks-toc__link"
-          data-blocks-part="toc-link"
+          class="blocks-table-of-contents__link"
+          data-blocks-part="table-of-contents-link"
           href="#the-brief"
-          data-blocks-toc-target="the-brief"
+          data-blocks-table-of-contents-target="the-brief"
         >
-          <span class="blocks-toc__index blocks-tabular" data-blocks-part="toc-index" aria-hidden="true">01</span>The brief
+          <span class="blocks-table-of-contents__index blocks-tabular" data-blocks-part="table-of-contents-index" aria-hidden="true">01</span>The brief
         </a>
       </li>
       <!-- … -->
     </ol>
   </nav>
-</blocks-toc>
+</blocks-table-of-contents>
 
 <script type="module">
   import "@blocks-md/core/behaviors/table-of-contents";
@@ -137,7 +143,7 @@ component changes when it lands.
 | `headings` | `{ slug, text, depth }[]` | — | Required, in document order. `slug` is the heading element's id **verbatim** — no leading `#`, no whitespace. Blank slugs, duplicate slugs, blank text, and depths outside 1–6 all fail the build. |
 | `label` | `string` | `"On this page"` | The visible label **and** the landmark's accessible name — one string, so the two can never disagree. Blank fails the build. This is the component's entire human-readable string surface. |
 | `labelAs` | `"p" \| "heading"` | `"p"` | `"heading"` renders an `<h2>`–`<h6>` so heading navigation finds the list. The kit styles the two identically — the level is a decision about the document outline, not about type size — but an unlayered heading rule on your site wins over that; see [the label and your heading styles](#the-label-and-your-heading-styles). |
-| `labelLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | Only with `labelAs="heading"` — passing it with the paragraph label fails the build rather than doing nothing. |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | Only with `labelAs="heading"` — passing it with the paragraph label fails the build rather than doing nothing. |
 | `minDepth` | `number` | `2` | The shallowest heading level to list. |
 | `maxDepth` | `number` | `2` | The deepest. The default is one level: an h3 under an h2 is usually detail inside an argument, and listing them turns a five-line orientation aid into a second document. Raise it and deeper levels render as real nested lists. |
 | `minimum` | `number` | `3` | Sections required before the list renders at all. Below it the component renders **nothing** — a contents list over two entries is furniture. |
@@ -199,8 +205,8 @@ element this component does not render and cannot name. So the consumer
 marks it, and the TOC is a **direct child** of the marked element:
 
 ```html
-<article class="blocks-toc-column">
-  <blocks-toc class="blocks-toc blocks-toc--rail blocks-toc--pin-76">…</blocks-toc>
+<article class="blocks-table-of-contents-column">
+  <blocks-table-of-contents class="blocks-table-of-contents blocks-table-of-contents--rail blocks-table-of-contents--pin-76">…</blocks-table-of-contents>
   <h2 id="the-brief">The brief</h2>
   …
 </article>
@@ -218,8 +224,8 @@ because a kit cannot know your shell:
 column + gap + rail + 2 × gutter  ≤  breakpoint
 
 pin="76rem"   46 + 2.5 + 13 + 5   = 66.5rem ≤ 76rem   ✓ 9.5rem of slack
-pin="64rem"   46 + 2   + 10 + 5   = 63rem   ≤ 64rem   ✓ with --blocks-toc-rail: 10rem
-                                                        and --blocks-toc-gap: 2rem
+pin="64rem"   46 + 2   + 10 + 5   = 63rem   ≤ 64rem   ✓ with --blocks-table-of-contents-rail: 10rem
+                                                        and --blocks-table-of-contents-gap: 2rem
 ```
 
 The `64rem` class does **not** fit the default 13rem rail (66.5 > 64) —
@@ -251,7 +257,7 @@ your own when you want it somewhere else — below a prev/next pair, above
 a comments section:
 
 ```html
-<div data-blocks-toc-end></div>
+<div data-blocks-table-of-contents-end></div>
 ```
 
 The runtime uses the first sentinel that **follows** its own last
@@ -270,7 +276,7 @@ which no margin on the marker can cancel, and the page grows by one gap
 the moment the script runs. So the runtime looks for a box that appends
 for free (descending into last children until it finds one), and when
 there is none it creates nothing and prints a console note asking for an
-explicit `[data-blocks-toc-end]`. If your reading region is a `flex` or
+explicit `[data-blocks-table-of-contents-end]`. If your reading region is a `flex` or
 `grid` column with a gap, place the sentinel yourself and it costs
 nothing.
 
@@ -279,30 +285,43 @@ nothing.
 Rail variant (the served HTML, in full):
 
 ```text
-blocks-toc.blocks-toc.blocks-toc--rail.blocks-toc--pin-76   data-blocks-part="toc"
-└── nav.blocks-toc__panel[aria-labelledby][data-blocks-toc-scroll]
-                                                            data-blocks-part="toc-panel"
-    ├── p|h2-h6.blocks-toc__label#…-label                   data-blocks-part="toc-label"
-    └── ol.blocks-toc__list[role=list]                      data-blocks-part="toc-list"
-        └── li.blocks-toc__item                             data-blocks-part="toc-item"
-            ├── a.blocks-toc__link[href="#slug"][data-blocks-toc-target="slug"]
-            │                                               data-blocks-part="toc-link"
-            │   ├── span.blocks-toc__index[aria-hidden]     data-blocks-part="toc-index"
+blocks-table-of-contents
+  .blocks-table-of-contents.blocks-table-of-contents--rail.blocks-table-of-contents--pin-76
+                                             data-blocks-part="table-of-contents"
+└── nav.blocks-table-of-contents__panel[aria-labelledby][data-blocks-table-of-contents-scroll]
+                                             data-blocks-part="table-of-contents-panel"
+    ├── p|h2-h6.blocks-table-of-contents__label#…-label
+    │                                        data-blocks-part="table-of-contents-label"
+    └── ol.blocks-table-of-contents__list[role=list]
+                                             data-blocks-part="table-of-contents-list"
+        └── li.blocks-table-of-contents__item
+                                             data-blocks-part="table-of-contents-item"
+            ├── a.blocks-table-of-contents__link[href="#slug"][data-blocks-table-of-contents-target="slug"]
+            │                                data-blocks-part="table-of-contents-link"
+            │   ├── span.blocks-table-of-contents__index[aria-hidden]
+            │   │                            data-blocks-part="table-of-contents-index"
             │   └── (the heading's text, as a bare text node)
-            └── ol.blocks-toc__list                         (only when maxDepth > minDepth)
+            └── ol.blocks-table-of-contents__list      (only when maxDepth > minDepth)
 ```
 
 Disclosure variant — the landmark **wraps** the `<details>`, so landmark
 navigation finds the list whether the panel is open or closed:
 
 ```text
-blocks-toc.blocks-toc.blocks-toc--disclosure                data-blocks-part="toc"
-└── nav.blocks-toc__panel[aria-labelledby]                  data-blocks-part="toc-panel"
-    └── details.blocks-toc__disclosure                      data-blocks-part="toc-disclosure"
-        ├── summary.blocks-toc__summary                     data-blocks-part="toc-summary"
-        │   └── p|h2-h6.blocks-toc__label#…-label           data-blocks-part="toc-label"
-        └── div.blocks-toc__body[data-blocks-toc-scroll]    data-blocks-part="toc-body"
-            └── ol.blocks-toc__list … (as above)
+blocks-table-of-contents
+  .blocks-table-of-contents.blocks-table-of-contents--disclosure
+                                             data-blocks-part="table-of-contents"
+└── nav.blocks-table-of-contents__panel[aria-labelledby]
+                                             data-blocks-part="table-of-contents-panel"
+    └── details.blocks-table-of-contents__disclosure
+                                             data-blocks-part="table-of-contents-disclosure"
+        ├── summary.blocks-table-of-contents__summary
+        │                                    data-blocks-part="table-of-contents-summary"
+        │   └── p|h2-h6.blocks-table-of-contents__label#…-label
+        │                                    data-blocks-part="table-of-contents-label"
+        └── div.blocks-table-of-contents__body[data-blocks-table-of-contents-scroll]
+                                             data-blocks-part="table-of-contents-body"
+            └── ol.blocks-table-of-contents__list … (as above)
 ```
 
 Written by the runtime, and by nothing else:
@@ -312,8 +331,8 @@ Written by the runtime, and by nothing else:
 | the root | `data-blocks-ready` | once every observer is attached |
 | the current row | `aria-current="location"` | as the reader crosses the reading line |
 | every listed heading | `tabindex="-1"` | at attach, so a chosen row can move focus (and so the platform's own fragment navigation does in `hash` mode) |
-| every listed heading | `data-blocks-toc-heading` | at attach; the stylesheet's scroll-margin rule selects it |
-| the reading region | `<div data-blocks-toc-end>` | at attach, when the consumer placed none *and* there is a box it can be appended to for free — see [The end sentinel](#the-end-sentinel) |
+| every listed heading | `data-blocks-table-of-contents-heading` | at attach; the stylesheet's scroll-margin rule selects it |
+| the reading region | `<div data-blocks-table-of-contents-end>` | at attach, when the consumer placed none *and* there is a box it can be appended to for free — see [The end sentinel](#the-end-sentinel) |
 
 `disconnectedCallback` removes all five — and only the ones this instance
 added — so a view-transition router moves a served-complete component.
@@ -322,31 +341,31 @@ added — so a view-transition router moves a served-complete component.
 
 | Token | Default | Description |
 | --- | --- | --- |
-| `--blocks-toc-margin-block` | `var(--blocks-space-10)` | Block margin on the root in the flow layout. Collapses with consumer flow margins; set to `0` if your flow system uses padding or gap. |
-| `--blocks-toc-rail` | `13rem` | The pinned rail's width. Feeds the breakpoint arithmetic above. |
-| `--blocks-toc-gap` | `var(--blocks-space-10)` | The gap between the reading column and the rail. |
-| `--blocks-toc-pin-top` | `var(--blocks-space-10)` | The pinned panel's sticky offset from the top of the viewport. |
-| `--blocks-toc-row-pad` | `var(--blocks-space-2)` (rail) · `var(--blocks-space-3)` (disclosure) | Row padding, which is the target-size knob. See the arithmetic in [Accessibility](#accessibility) before lowering it. |
-| `--blocks-toc-indent` | `var(--blocks-space-4)` | Indentation per nested level. |
-| `--blocks-toc-mark` | `2px` | The current-row marker's width. |
-| `--blocks-toc-mark-gutter` | `var(--blocks-space-3)` | The strip at the inline start of every row (and of the label) that the marker bar is drawn in. It is inside the row's box on purpose — see [Accessibility](#accessibility). Setting it to `0` puts the bar under the text. |
-| `--blocks-toc-summary-min` | `2.75rem` | The disclosure summary's minimum row height — 44px at a 16px root, and the reason that control clears WCAG 2.5.5. See [Target sizes](#target-sizes) before lowering it. |
-| `--blocks-toc-scroll-margin` | `var(--blocks-space-8)` | How far below the viewport top a chosen heading lands. **Ceiling: 25svh** — above that the heading lands below the reading line and the row you just chose refuses to mark itself. |
-| `--blocks-toc-sticky-top` | `0px` | The disclosure bar's sticky offset. Raise it to clear a sticky site header. |
-| `--blocks-toc-sticky-z` | `20` | The disclosure bar's stacking index, for articles with positioned media in them. |
-| `--blocks-toc-panel-max` | `60svh` | The open disclosure panel's height cap; it scrolls past that. |
-| `--blocks-toc-reveal` | `var(--blocks-transition-base)` | The disclosure panel's open/close transition — a duration/easing composite, collapsed centrally under reduced motion. |
-| `--blocks-toc-caret` | `0.5rem` | The disclosure caret's size. |
+| `--blocks-table-of-contents-margin-block` | `var(--blocks-space-10)` | Block margin on the root in the flow layout. Collapses with consumer flow margins; set to `0` if your flow system uses padding or gap. |
+| `--blocks-table-of-contents-rail` | `13rem` | The pinned rail's width. Feeds the breakpoint arithmetic above. |
+| `--blocks-table-of-contents-gap` | `var(--blocks-space-10)` | The gap between the reading column and the rail. |
+| `--blocks-table-of-contents-pin-top` | `var(--blocks-space-10)` | The pinned panel's sticky offset from the top of the viewport. |
+| `--blocks-table-of-contents-row-pad` | `var(--blocks-space-2)` (rail) · `var(--blocks-space-3)` (disclosure) | Row padding, which is the target-size knob. See the arithmetic in [Accessibility](#accessibility) before lowering it. |
+| `--blocks-table-of-contents-indent` | `var(--blocks-space-4)` | Indentation per nested level. |
+| `--blocks-table-of-contents-mark` | `2px` | The current-row marker's width. |
+| `--blocks-table-of-contents-mark-gutter` | `var(--blocks-space-3)` | The strip at the inline start of every row (and of the label) that the marker bar is drawn in. It is inside the row's box on purpose — see [Accessibility](#accessibility). Setting it to `0` puts the bar under the text. |
+| `--blocks-table-of-contents-summary-min` | `2.75rem` | The disclosure summary's minimum row height — 44px at a 16px root, and the reason that control clears WCAG 2.5.5. See [Target sizes](#target-sizes) before lowering it. |
+| `--blocks-table-of-contents-scroll-margin` | `var(--blocks-space-8)` | How far below the viewport top a chosen heading lands. **Ceiling: 25svh** — above that the heading lands below the reading line and the row you just chose refuses to mark itself. |
+| `--blocks-table-of-contents-sticky-top` | `0px` | The disclosure bar's sticky offset. Raise it to clear a sticky site header. |
+| `--blocks-table-of-contents-sticky-z` | `20` | The disclosure bar's stacking index, for articles with positioned media in them. |
+| `--blocks-table-of-contents-panel-max` | `60svh` | The open disclosure panel's height cap; it scrolls past that. |
+| `--blocks-table-of-contents-reveal` | `var(--blocks-transition-base)` | The disclosure panel's open/close transition — a duration/easing composite, collapsed centrally under reduced motion. |
+| `--blocks-table-of-contents-caret` | `0.5rem` | The disclosure caret's size. |
 
 Style by part:
 
 ```css
-[data-blocks-part="toc-label"] {
+[data-blocks-part="table-of-contents-label"] {
   text-transform: none;
   font-size: var(--blocks-fs-small);
 }
 
-[data-blocks-part="toc-link"][aria-current="location"] {
+[data-blocks-part="table-of-contents-link"][aria-current="location"] {
   font-weight: var(--blocks-weight-medium);
 }
 ```
@@ -372,7 +391,7 @@ full ink and underlines it, which erases the rest state and leaves every
 row looking current. One rule opts the list out:
 
 ```css
-.blocks-toc__link {
+.blocks-table-of-contents__link {
   color: revert-layer;
   text-decoration: revert-layer;
 }
@@ -395,7 +414,7 @@ working as designed (conventions §2: your type system wins), not a bug,
 but it is not what you asked for either. The same one-rule opt-out:
 
 ```css
-.blocks-toc__label {
+.blocks-table-of-contents__label {
   font: revert-layer;
   margin: revert-layer;
   color: revert-layer;
@@ -405,7 +424,7 @@ but it is not what you asked for either. The same one-rule opt-out:
 ```
 
 Or scope your heading rule so it never reaches the component
-(`.prose > h3`, `h3:not(.blocks-toc__label)`). Either way the heading
+(`.prose > h3`, `h3:not(.blocks-table-of-contents__label)`). Either way the heading
 keeps its level, which is the part assistive technology reads.
 
 ## Accessibility
@@ -445,7 +464,7 @@ beside the row — a shape that is absent from every other row. Convert the
 page to greyscale and the bar is still there or still not there.
 
 The bar is drawn **inside the row's own box**, in a gutter every row
-reserves for it (`--blocks-toc-mark-gutter`, 12px). It used to hang past
+reserves for it (`--blocks-table-of-contents-mark-gutter`, 12px). It used to hang past
 the row's inline start instead, which put it outside the component's box
 in the flow layout — where any ancestor with `overflow: hidden` clipped
 it and left the current row distinguished by colour alone. A shape
@@ -495,7 +514,7 @@ not a row at body size — so its padding alone lands at 40.5px, which
 clears the kit's 36px floor and WCAG 2.5.8 but not the 44px of 2.5.5.
 Since it is the one control a thumb operates, and a mis-tap there costs
 the reader their place on the page, the row carries
-`min-block-size: var(--blocks-toc-summary-min, 2.75rem)` — 44px at a 16px
+`min-block-size: var(--blocks-table-of-contents-summary-min, 2.75rem)` — 44px at a 16px
 root, rising with the reader's own font size — and centres the label in
 it. A taller label (a translation that wraps, your own heading styles)
 grows the row past the floor rather than being clipped by it.
@@ -546,7 +565,7 @@ heading level) do apply to every entry, because the range filters on
 them.
 - **a blank `label`** — an unnamed navigation landmark on a page that
   usually has three.
-- **`labelLevel` without `labelAs="heading"`**, **`pin` with
+- **`headingLevel` without `labelAs="heading"`**, **`pin` with
   `variant="disclosure"`**, **`open` with `variant="rail"`** — settings
   that would read as decisions and do nothing.
 - **an unrecognized `variant`, `pin`, or `history`** — a typo that would
@@ -602,7 +621,7 @@ Re-measured in Chrome at 1400×900 and 820×900 after the end-sentinel fix
   always lying about the current section for readers of the other. The
   rail variant already answers both widths — it is in flow below the pin
   breakpoint and lifted above it, with one DOM instance.
-- **Do not set `--blocks-toc-scroll-margin` above a quarter of the
+- **Do not set `--blocks-table-of-contents-scroll-margin` above a quarter of the
   viewport.** A chosen heading would land below the scrollspy's reading
   line, and the row the reader just clicked would refuse to mark itself.
 - **Do not listen for `hashchange` — or style `:target` — with the default
@@ -612,8 +631,19 @@ Re-measured in Chrome at 1400×900 and 820×900 after the end-sentinel fix
   navigation matched, which is worse than pointing at nothing. Use
   `history="hash"` if your code (or another component on the page) needs
   either.
-- **Do not put the TOC inside a wrapper element and expect it to pin.**
-  The pinned rules require a direct child of `.blocks-toc-column`; a
+- **Do not assume a row into collapsed content is a special case you have
+  to avoid.** It is not: a row whose heading sits inside a hidden tab
+  panel (`hidden="until-found"`) or a closed `<details>` reveals it on
+  click, in every history mode. The runtime runs the platform's own two
+  reveal algorithms before it scrolls — `beforematch` then drop `hidden`,
+  and set `open` — so a tab set follows the reveal into its own state
+  machine exactly as it does for find-in-page. What you should NOT do is
+  reproduce this yourself by calling `preventDefault()` on the rows from
+  your own click handler and scrolling: `pushState` is not a navigation,
+  so nothing reveals, `scrollIntoView` has nowhere to go, `focus()` on
+  skipped contents is a no-op, and the address bar ends up naming a
+  section that is not on screen.
+  The pinned rules require a direct child of `.blocks-table-of-contents-column`; a
   wrapper silently fails soft to the flow layout.
 - **Do not give an ancestor `overflow: hidden`** and expect the pinned
   panel or the disclosure bar to stick. `position: sticky` cannot escape

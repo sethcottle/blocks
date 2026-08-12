@@ -27,8 +27,8 @@
      selection, and a keyboard user one stop where there appeared to be a
      document.
 
-  2. THE HEADING IS A REAL HEADING AT A LEVEL THE PAGE CHOSE. `level` is a
-     prop, guarded to 2–6, because a card dropped into someone else's article
+  2. THE HEADING IS A REAL HEADING AT A LEVEL THE PAGE CHOSE. `headingLevel`
+     is a prop, guarded to 2–6, because a card dropped into someone else's article
      cannot know what it sits under, and a heading that skips a level is a
      hole in the document outline. There is no h1: a card is never the
      document.
@@ -98,7 +98,7 @@
 export type CallToActionDestination = "show" | "off";
 
 /** The heading levels a card may open with. Never h1: a card is not the page. */
-export type CallToActionLevel = 2 | 3 | 4 | 5 | 6;
+export type CallToActionHeadingLevel = 2 | 3 | 4 | 5 | 6;
 
 /** A navigation: the reader goes somewhere. */
 export interface CallToActionLink {
@@ -358,7 +358,7 @@ function assertDestinationUrl(subject: string, field: string, raw: string): void
 /** Everything the card was asked to render, checked at the file that asked. */
 export interface CallToActionInput {
   heading: string;
-  level: number;
+  headingLevel: number;
   description: string;
   badge?: string | undefined;
   action: CallToActionAction;
@@ -378,7 +378,7 @@ export interface CallToActionInput {
  * with a broken card).
  */
 export function assertCallToAction(input: CallToActionInput): void {
-  const { heading, level, description, badge, action, destination, strings, host } = input;
+  const { heading, headingLevel, description, badge, action, destination, strings, host } = input;
 
   const named =
     typeof heading === "string" && heading.trim() !== "" ? `heading: ${heading}` : "card";
@@ -391,9 +391,9 @@ export function assertCallToAction(input: CallToActionInput): void {
     ]);
   }
 
-  if (!Number.isInteger(level) || level < 2 || level > 6) {
+  if (!Number.isInteger(headingLevel) || headingLevel < 2 || headingLevel > 6) {
     fail(named, [
-      `level={${String(level)}} is not a heading level for a card. Use a whole number from 2 to 6.`,
+      `headingLevel={${String(headingLevel)}} is not a heading level for a card. Use a whole number from 2 to 6.`,
       "The level is the page's to choose, not the card's: a card dropped into an article it knows nothing about must sit one step below the section that holds it, and a heading that skips a level is a hole in the document outline (WCAG 1.3.1).",
       "There is deliberately no h1 — a card is never the document.",
     ]);
@@ -792,7 +792,7 @@ function partsOf(region: CardRegion, className: string): ClassedTag[] {
  *
  * In `mdx`, hand-written card markup is refused outright, because the checks
  * above are the weaker half of the contract: only the component runs the
- * badge, level, refused-scheme, and GET-query rules, and an MDX file has the
+ * badge, headingLevel, refused-scheme, and GET-query rules, and an MDX file has the
  * component available.
  *
  * @param body   The raw source string (e.g. `entry.body`). Undefined/empty is

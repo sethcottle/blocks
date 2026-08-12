@@ -12,6 +12,12 @@ a11y_summary: Native dialog focus containment, focus returned on close, every zo
 npx shadcn@latest add @blocks/lightbox
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/lightbox/` (`Lightbox.astro`,
 `lightbox.css`, `guards.ts`) into `src/components/blocks/lightbox/` and
 install the behavior package the skin imports:
@@ -33,7 +39,10 @@ attribute/class contracts, documented from both sides.
 
 ## Usage
 
-Render **once per page**, anywhere — by convention after the content:
+Render **once per page**, anywhere — by convention after the content. The
+runtime enhances every `.blocks-figure[data-zoom]` in the whole document,
+wherever the element sits, so one is all a page needs (and see the
+anti-pattern below for what a second one does):
 
 ```mdx
 import Figure from "../components/blocks/figure/Figure.astro";
@@ -341,6 +350,16 @@ named pairing — see AGENTS.md):
 - **Do not remove the trigger chip's rest-state visibility** (hover-only
   reveals). Touch users and keyboard users sweep no pointer; they would
   discover the feature only by accident.
+- **Do not render more than one `<Lightbox />` on a page.** Ownership is
+  page-wide because the behavior is: this component enhances the whole
+  document, not its own subtree, so the first instance to connect claims
+  every opted-in figure and a second instance's `wheel`, `fit`, `step`,
+  `maxScale` and `strings` apply to nothing at all. The runtime prints a
+  console warning naming exactly that rather than failing silently, and a
+  standby takes the page over if the owner is ever removed — but the fix
+  is one instance with the options on it. The shape that trips this is an
+  article body assembled from MDX partials, each rendering its own copy:
+  put the component in the layout, not the partial.
 - **Do not render the dialog markup yourself or move it out of
   `<blocks-lightbox>`.** The element owns its dialog's lifecycle — a
   router swap closes and removes it through disconnection; a dialog

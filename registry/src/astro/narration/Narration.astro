@@ -197,7 +197,9 @@ const stringsAttr =
         <p class="blocks-narration__attribution" data-blocks-part="narration-attribution">
           <a href={attribution.href} target="_blank" rel="noopener noreferrer">
             {attribution.label}
-            <span class="blocks-visually-hidden">{text.newTabNote}</span>
+            <span
+              class="blocks-narration__new-tab blocks-visually-hidden"
+              data-blocks-part="narration-new-tab">{text.newTab}</span>
           </a>
         </p>
       )

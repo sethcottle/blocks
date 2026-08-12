@@ -12,6 +12,12 @@ a11y_summary: A real <form action method="post"> with a real <label>, type="emai
 npx shadcn@latest add @blocks/subscribe
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/subscribe/` into your project (conventionally
 `src/components/blocks/subscribe/`) — `Subscribe.astro`,
 `SubscribeRuntime.astro`, `subscribe.css`, and `guards.ts` travel together.
@@ -48,7 +54,7 @@ import Subscribe from '@/components/blocks/subscribe/Subscribe.astro';
 ---
 
 <Subscribe
-  title="The Tuesday letter"
+  heading="The Tuesday letter"
   description="One email a week about typography and the web."
   action="/api/subscribe"
 />
@@ -61,7 +67,7 @@ kit ships no endpoint and contacts nothing.
 
 ```astro
 <Subscribe
-  title="The Tuesday letter"
+  heading="The Tuesday letter"
   description="One email a week about typography and the web."
   action="/api/subscribe"
   consent="required"
@@ -85,7 +91,7 @@ const unlocked = Astro.cookies.get('subscriber')?.boolean() ?? false;
 <Subscribe
   variant="unlock"
   unlocked={unlocked}
-  title="Keep reading with a free subscription"
+  heading="Keep reading with a free subscription"
   description="The rest of this piece is for subscribers. It is free."
   action="/api/unlock"
 >
@@ -103,7 +109,7 @@ wrapper element, no "you are subscribed" badge.
 ```astro
 <Subscribe
   variant="download"
-  title="The 2026 accessible-components survey"
+  heading="The 2026 accessible-components survey"
   description="What 40 open-source kits actually ship for keyboard and screen-reader support."
   meta="PDF, 2.4 MB, 34 pages. Also available as HTML."
   action="/api/report"
@@ -131,7 +137,7 @@ registerSubscribeHandler('newsletter', async ({ values, signal }) => {
 ```
 
 ```astro
-<Subscribe title="…" action="/api/subscribe" handler="newsletter" />
+<Subscribe heading="…" action="/api/subscribe" handler="newsletter" />
 ```
 
 Plain-markdown pipelines (no component layer) hand-write the identical
@@ -179,7 +185,7 @@ assertSubscribeMarkup(entry.body, `src/content/posts/${entry.id}.mdx`, 'mdx');
 
 | Name           | Type                                | Default              | Description                                                             |
 | -------------- | ----------------------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `title`        | `string`                            | — (required)         | The block's heading, and with a gated variant the only thing telling a reader what is behind the gate. Empty is a build error. |
+| `heading`      | `string`                            | — (required)         | The block's heading, and with a gated variant the only thing telling a reader what is behind the gate. Empty is a build error. |
 | `action`       | `string`                            | — (required)         | Where the form POSTs. **This is the whole reason the component works with JavaScript disabled.** `javascript:`, `data:`, `mailto:`, `tel:` and a bare fragment are build errors. |
 | `variant`      | `'newsletter' \| 'unlock' \| 'download'` | `'newsletter'`  | Which offer this is. See Anatomy for what each renders.                 |
 | `description`  | `string`                            | —                    | One sentence under the heading. Document text, not a strings key: it is this instance's content. |
@@ -523,7 +529,7 @@ printing the fix — when:
 - `submit="async"` is paired with `variant="unlock"`;
 - `handler` is empty, or is paired with `submit="navigate"` (where it would
   never run);
-- `title` is missing or empty; `headingLevel` is outside 2–6; `id` is an
+- `heading` is missing or empty; `headingLevel` is outside 2–6; `id` is an
   empty string; `unlocked` is not a boolean;
 - `variant="unlock"` has no gated content, or another variant was given
   children (which it would silently drop) or `unlocked={true}` (which it

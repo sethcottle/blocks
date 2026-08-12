@@ -12,6 +12,12 @@ a11y_summary: Annotations are a real ordered list in reading order (never toolti
 npx shadcn@latest add @blocks/annotated-image
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/annotated-image/` (`AnnotatedImage.astro`,
 `AnnotatedImageRuntime.astro`, `annotated-image.css`, `guards.ts`) into
 `src/components/blocks/annotated-image/` and install the behavior package the

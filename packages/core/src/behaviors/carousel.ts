@@ -88,6 +88,17 @@
   `disabled`): they only scroll, a keyboard reader reaches every image
   without them, and aria-hidden must not contain anything tabbable.
 
+  ALL OF THAT IS THE SHARED MACHINE'S (./scroll-region), called rather than
+  copied — see the block above enhanceFilmstrip(). Three consequences worth
+  naming here because they are visible in the markup: the strip's stop is
+  ADDITIVE where prose's and the shelf's are subtractive (the served
+  filmstrip is not a scroll container at all, so there is no served overflow
+  to strand); the operating hint is SERVED `hidden` and revealed only when it
+  is true, because in the served document it describes keys that scroll
+  nothing; and the set's NAME is HANDED OVER from the root to the strip for
+  exactly as long as the strip is the tab stop, rather than copied onto it —
+  a copy is two groups with one name around one set of images.
+
   STAGE NAVIGATION is this port's addition over the source, closing its
   audit gap ("the large image is inert; changing image required reaching the
   thumbnail strip"): with a picker variant enhanced, the focused slide
@@ -126,7 +137,12 @@
   visible delay on every press.
 */
 
-import { overflowState, revealInline } from "./scroll-region";
+import {
+  attachScrollRegion,
+  overflowState,
+  revealInline,
+  type ScrollRegionHandle,
+} from "./scroll-region";
 import { prefersReducedMotion, windowRegistry } from "./shared";
 
 const TAG_NAME = "blocks-carousel";
@@ -292,15 +308,24 @@ function nextId(suffix: string): string {
 }
 
 /* ==========================================================================
-   SHARED STRIP ARITHMETIC — `overflowState` and `revealInline` are imported
-   from ./scroll-region, which is the kit's ONE implementation of both. They
-   were this file's, and they moved when prose and product-shelf turned out
-   to need the identical arithmetic: two copies of a fractional-pixel
+   THE SHARED SCROLL REGION — `overflowState`, `revealInline` AND the state
+   machine come from ./scroll-region, which is the kit's ONE implementation of
+   all three. The arithmetic was this file's and moved out when prose and
+   product-shelf turned out to need it: two copies of a fractional-pixel
    comparison in one kit drift, and the copy that is wrong is invisible (an
    edge fade painted over a strip with nothing left to reveal). The reasoning
    for every term — the one-pixel slack, the RTL `Math.abs`, Chromium's
    inline-axis reveal quirk, and this file's own end-snap correction over the
-   gear shelf's version — travelled with them and lives in that file's header.
+   gear shelf's version — travelled with it and lives in that file's header.
+
+   The MACHINE around the arithmetic followed later, and for the same reason
+   with receipts: while the filmstrip kept its own copy it diverged six
+   measurable ways from the one prose and product-shelf run (one observation
+   trigger instead of four, no write guard, a hint that was never hidden, a
+   duplicate nested group, a description removed wholesale, a teardown that
+   did not restore the document's hint). enhanceFilmstrip() now calls
+   attachScrollRegion(); this file contributes only what is genuinely the
+   carousel's — the step buttons, the inline focus reveal, and Home/End.
    ========================================================================== */
 
 /* ==========================================================================
@@ -352,7 +377,9 @@ interface FilmstripUi {
   controls: HTMLElement | null;
   steps: HTMLButtonElement[];
   aborter: AbortController;
-  resizeObserver: ResizeObserver;
+  /** The shared scroll-region machine (./scroll-region). Its `destroy()` is
+      the whole restore of the stop, the naming and the hint. */
+  region: ScrollRegionHandle;
   minted: MintedAttribute[];
   /** A hint span this behaviour created because hand-written markup had
       none; removed whole on teardown. */
@@ -930,76 +957,87 @@ export class BlocksCarousel extends BaseElement {
     );
     if (slides.length < 2) return;
 
-    /* The scroller's name is the set's name: the same hidden document text
-       (or attribute) that names the root group. Copied rather than
-       duplicated so there is exactly one place the name lives. */
+    /*
+      THE STATE MACHINE IS NOT HERE. The conditional tab stop, the region's
+      naming, the operating hint, the never-demote-under-focus rule, the four
+      observation triggers and the disconnected restore all come from
+      attachScrollRegion (./scroll-region), which is the kit's one
+      implementation of them and carries the full argument in its header. This
+      file used to hand-roll them around the same arithmetic and drifted six
+      ways from the copy prose and product-shelf run; sharing the machine is
+      what makes that class of drift unrepresentable. <blocks-carousel> cannot
+      SUBCLASS BlocksScrollRegion — one class registers under one tag name,
+      and this element is also two tablist variants that are not scroll
+      regions at all — so it calls the machine instead of inheriting it.
+
+      ADDITIVE, unlike prose and product-shelf, and that is not a weakening of
+      DECISIONS.md entry 16: the served filmstrip is a plain vertical figure
+      list and only becomes a scroll container under [data-blocks-ready]
+      (carousel.css gates `overflow: auto hidden` on it), so there is no
+      served overflow that could be unreachable and nothing for a served stop
+      to do. The stop is minted where the document had none rather than
+      removed where the document had one.
+    */
+
+    /* WHAT THE REGION TAKES OVER while it is the tab stop: the set's name,
+       which the served root already carries. Handed over rather than copied —
+       a copy would nest a second group with an identical accessible name
+       inside the first, one set of content announced as two groups forever.
+       (The `label` attribute is the hand-written fallback: the root that
+       carries it is NOT named for assistive technology, so there is nothing
+       to hand over and the region mints a name of its own.) */
+    const mint: Record<string, string> = { role: "group" };
     const labelledBy = this.getAttribute("aria-labelledby");
     const label = this.getAttribute("aria-label") ?? this.getAttribute("label");
-    stage.setAttribute("role", "group");
-    minted.push({ el: stage, attr: "role" });
     if (labelledBy !== null) {
-      stage.setAttribute("aria-labelledby", labelledBy);
-      minted.push({ el: stage, attr: "aria-labelledby" });
+      mint["aria-labelledby"] = labelledBy;
     } else if (label !== null) {
-      stage.setAttribute("aria-label", label);
-      minted.push({ el: stage, attr: "aria-label" });
+      mint["aria-label"] = label;
     }
 
     /* The operating hint (the shelf audit's gap): a group role tells a
        screen-reader user what this is but not that arrow keys drive it. The
-       skin serves the hint as visually hidden document text; hand-written
-       markup that omitted it gets one created from the strings surface. The
-       reference is applied and removed IN LOCKSTEP with the tab stop below,
-       so the hint can never describe keys that do nothing. */
+       skin serves the hint as visually hidden document text, `hidden` until
+       enhancement makes it true; hand-written markup that omitted it gets one
+       created — hidden, in the same state the skin serves — from the strings
+       surface. The reference AND the span's visibility are applied and
+       removed in lockstep with the tab stop, by the shared machine, so the
+       hint can never describe keys that do nothing. */
     let hint = this.querySelector<HTMLElement>(".blocks-carousel__hint");
     let createdHint: HTMLElement | null = null;
     if (hint === null) {
       hint = document.createElement("span");
       hint.className = "blocks-carousel__hint blocks-visually-hidden";
       hint.textContent = this.text.filmstripHint;
+      hint.setAttribute("hidden", "");
       this.append(hint);
       createdHint = hint;
     }
     if (hint.id === "") hint.id = nextId("hint");
-    const hintId = hint.id;
+    mint["aria-describedby"] = hint.id;
 
     const aborter = new AbortController();
     const { signal } = aborter;
 
-    /*
-      The conditional tab stop (the shelf audit's other gap): a strip whose
-      images fit at the current width must not be a tab stop that does
-      nothing — and one that is focused RIGHT NOW must never have the
-      element removed from the tab order underneath the reader (the
-      never-hide-under-focus discipline of DECISIONS.md entry 11). The blur
-      listener re-runs the check the moment focus leaves, so the demotion is
-      deferred, not skipped.
-    */
-    const update = (): void => {
-      const state = overflowState(stage);
-
-      this.toggleAttribute("data-scrollable", state.scrollable);
-      this.toggleAttribute("data-overflow-start", state.scrollable && !state.atStart);
-      this.toggleAttribute("data-overflow-end", state.scrollable && !state.atEnd);
-
-      /* Really `disabled`, unlike the picker variants' step buttons, and
-         the difference is the point: these are aria-hidden pointer-only
-         conveniences that cannot hold focus, so disabling one can never
-         drop focus — while an aria-disabled refusal here would leave a
-         clickable button that silently does nothing. */
-      for (const button of steps) {
-        const back = button.dataset.step === "-1";
-        button.disabled = !state.scrollable || (back ? state.atStart : state.atEnd);
-      }
-
-      if (state.scrollable) {
-        stage.tabIndex = 0;
-        stage.setAttribute("aria-describedby", hintId);
-      } else if (document.activeElement !== stage) {
-        stage.removeAttribute("tabindex");
-        stage.removeAttribute("aria-describedby");
-      }
-    };
+    const region = attachScrollRegion({
+      root: this,
+      scroller: stage,
+      hint,
+      mint,
+      handover: this,
+      additive: true,
+      measured: (state) => {
+        /* Really `disabled`, unlike the picker variants' step buttons, and
+           the difference is the point: these are aria-hidden pointer-only
+           conveniences that cannot hold focus, so disabling one can never
+           drop focus — while an aria-disabled refusal here would leave a
+           clickable button that silently does nothing. */
+        for (const button of steps) {
+          const back = button.dataset.step === "-1";
+          button.disabled = !state.scrollable || (back ? state.atStart : state.atEnd);
+        }
+      },
+    });
 
     /*
       A whole number of figures per press, measured from the layout rather
@@ -1072,13 +1110,10 @@ export class BlocksCarousel extends BaseElement {
       { signal },
     );
 
-    stage.addEventListener("scroll", update, { passive: true, signal });
-
-    /* Deferred demotion of the tab stop — see update(). */
-    stage.addEventListener("blur", update, { signal });
-
-    const resizeObserver = new ResizeObserver(update);
-    resizeObserver.observe(stage);
+    /* The scroll, blur, resize, mutation and fonts.ready triggers are the
+       machine's — see ./scroll-region. Nothing above is a second measurement
+       loop; the listeners here are only the three things the browser does not
+       do on this axis (steps, the inline focus reveal, Home/End). */
 
     this.ui = {
       kind: "filmstrip",
@@ -1086,14 +1121,16 @@ export class BlocksCarousel extends BaseElement {
       controls,
       steps,
       aborter,
-      resizeObserver,
+      region,
       minted,
       createdHint,
     };
 
     if (controls !== null) controls.hidden = false;
     this.setAttribute("data-blocks-ready", "");
-    update();
+    /* The first measurement, after the listeners above, so the step buttons'
+       disabled state is right on the first paint rather than one frame late. */
+    region.update();
   }
 
   /* ------------------------------------------------------------- internals */
@@ -1112,8 +1149,11 @@ export class BlocksCarousel extends BaseElement {
     attribute lifted, the live region silenced. A router that lifts this
     element out and re-inserts it therefore passes through served-complete
     and re-enhances cleanly; one that discards it leaks nothing (every
-    listener hangs off the aborted controller, and the observer is
-    disconnected explicitly because ResizeObserver takes no signal).
+    listener hangs off the aborted controller, and the observers are
+    disconnected explicitly because ResizeObserver takes no signal — the
+    filmstrip's through the scroll-region handle's destroy(), which is also
+    what puts the stop, the naming and the hint back where the document had
+    them).
   */
   private teardown(): void {
     const ui = this.ui;
@@ -1121,9 +1161,9 @@ export class BlocksCarousel extends BaseElement {
 
     window.clearTimeout(this.pending);
     ui.aborter.abort();
-    ui.resizeObserver?.disconnect();
 
     if (ui.kind === "tablist") {
+      ui.resizeObserver?.disconnect();
       for (const panel of ui.panels) {
         panel.removeAttribute("role");
         panel.removeAttribute("aria-labelledby");
@@ -1133,8 +1173,10 @@ export class BlocksCarousel extends BaseElement {
       ui.status.textContent = "";
       ui.controls.hidden = true;
     } else {
-      ui.stage.removeAttribute("tabindex");
-      ui.stage.removeAttribute("aria-describedby");
+      /* The full inverse of the region: the minted stop, group and name off
+         the stage, the handed-over naming back on the root, the hint back
+         behind [hidden] where the document served it. */
+      ui.region.destroy();
       if (ui.controls !== null) ui.controls.hidden = true;
       ui.createdHint?.remove();
     }

@@ -237,7 +237,7 @@ const REFUSED_SCHEMES: { scheme: string; why: string[] }[] = [
 
 /** Everything the card was asked to render, as the skin resolved it. */
 export interface ProductCardInput {
-  name: unknown;
+  heading: unknown;
   url?: unknown;
   reason?: unknown;
   relationship?: unknown;
@@ -270,12 +270,12 @@ function text(value: unknown): string {
  * a bad card fails at the file that wrote it (conventions §8).
  */
 export function assertProductCard(input: ProductCardInput): void {
-  const name = text(input.name);
-  const subject = name !== "" ? `name: ${name}` : "an unnamed card";
+  const heading = text(input.heading);
+  const subject = heading !== "" ? `heading: ${heading}` : "an unnamed card";
 
-  if (name === "") {
+  if (heading === "") {
     fail(subject, [
-      "name is required and cannot be empty.",
+      "heading is required and cannot be empty.",
       "It is the card's heading and, when the card links, the link's accessible name — a reader working through a link rotor has nothing else to tell one recommendation from another.",
     ]);
   }
@@ -776,7 +776,7 @@ export function assertProductCardMarkup(
         [
           `A product card is written as raw markup in a component file (${file} line ${lineOf(source, raw.index)}).`,
           "MDX passes literal HTML straight through as JSX, so nothing checks that the card has a name, that its href is a destination the document can reach, or that a printed price carries the date it was true — those refusals only run inside the component.",
-          'Use <ProductCard name="…" url="…" relationship="affiliate" /> instead.',
+          'Use <ProductCard heading="…" url="…" relationship="affiliate" /> instead.',
           "The raw HTML form is for plain `.md` content, which has no components available.",
           "See docs/components/product-card.md.",
         ].join(" "),

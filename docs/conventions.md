@@ -66,7 +66,24 @@ covers your app chrome; blocks covers your words.
 - Component-local knobs (`--blocks-tabs-*`, `--blocks-callout-edge`, …) are the
   per-instance API; document them in the component's doc page.
 - Load-bearing tokens get an inline fallback at the consumption site for
-  partial adoption: `color: var(--blocks-ink, CanvasText)`.
+  partial adoption: `color: var(--blocks-ink, CanvasText)`. **Which sites
+  carry one is a rule, not a judgement call: shorthands and geometry always;
+  inherited properties and transitions never.** A failed `var()` is invalid at
+  computed-value time, which takes the *whole declaration* with it — so
+  `border: var(--blocks-hairline) solid var(--blocks-rule)` with no fallbacks
+  resets `border-style` to `none`, and `padding: var(--blocks-space-4)` resets
+  to `0` and puts text against the edge of the box. An inherited property
+  (`color`, `font-size`) falls back to the inherited value, which is a
+  reasonable page, and a transition that drops is no motion at all, which is
+  never worse than the alternative. The fallback must equal the token it
+  stands in for, including the full `clamp()` for a fluid one.
+- **Exception, and it points the other way:** where a literal fallback would
+  *animate* for a reader who asked for no motion under partial adoption, the
+  safe resolution is the one that does nothing. `--blocks-motion-scale` takes
+  inline fallback `0` at every consumption site (with the token layer absent
+  there is no reduced-motion signal reaching the CSS at all), and
+  `--blocks-narration-meter-beat` carries no fallback at all
+  (DECISIONS 11).
 - **No hex, no raw duration, no font stack in component CSS. Ever.** Components
   ask for what a thing *is* (`--blocks-fs-prose`), never how big it is.
 - Breakpoints cannot be custom properties; use these rem literals and mark each
@@ -101,19 +118,40 @@ app-level policy, published separately as opt-in.
   names). Two-channel cues always (WCAG 1.4.1): never color alone.
 - Target sizes: 44×44px ideal, 36×36px floor, with the 24px-spacing exception
   computed, not assumed. Show the arithmetic in a comment.
-- Custom elements are named `blocks-<component>` (e.g. `<blocks-tabs>`); define
-  with a guarded `customElements.define`. Runtime registries that must survive
-  duplicate bundles are keyed on `window`, not module scope, and re-init must
-  survive client-side router body swaps (listen for `astro:page-load` when
-  present; never rely on module top-level querySelectorAll alone).
+- Custom elements are named `blocks-<component>` — the component's **full**
+  name, never an abbreviation of it (`<blocks-table-of-contents>`, not
+  `<blocks-toc>`), and the same full name spells the parts and the
+  component-local tokens. Define with a guarded `customElements.define`.
+  Runtime registries that must survive duplicate bundles are keyed on
+  `window`, not module scope, under a **namespaced** key
+  (`"blocks-tabs/id-sequence"` — the registry root is a `Symbol.for()` entry
+  shared with anything that resolves the same symbol, so a bare key is the one
+  a future module can collide with). Re-init must survive client-side router
+  body swaps (listen for `astro:page-load` when present; never rely on module
+  top-level querySelectorAll alone).
 - Every element a themer might target carries `data-blocks-part="<component>-<part>"`.
+- One concept, one prop name, across the whole kit. The heading a component
+  renders is `heading` and the level the page chooses for it is `headingLevel`
+  — in every component that has one.
 
 ## 6. Strings & i18n
 
 No hardcoded UI strings in behaviors. Every human-readable string (announcement
 text, fallback labels, key hints) is a prop/option with an English default,
 grouped in a single `strings` object per component. Docs show the full strings
-surface so translators can override everything.
+surface so translators can override everything. A string a consumer might want
+to translate is never a bare scalar prop or a value baked into a variant
+record — it belongs in `strings`, under the same key wherever the same thing
+is said.
+
+**The new-tab announcement is one contract, kit-wide.** The key is `newTab`,
+the value is `" (opens in a new tab)"`, and **the leading space lives in the
+string, never in the markup** — a translator writes one localized value and
+applies it everywhere, so a template that supplies its own space would render
+a double space in one component and a missing one in the next ("littlelink.io"
+run together with "(opens in a new tab)" as one word). The span carrying it is
+visually hidden document text with a `data-blocks-part="<component>-new-tab"`
+hook, in every component that announces a new tab.
 
 ## 7. Behaviors (packages/core)
 
@@ -132,6 +170,17 @@ summary, an unlabelled tab set, an image without intrinsic dimensions must
 refuse to build, and the error must name the file and print the fix. Guards
 live beside the component (`registry/src/astro/<name>/guards.ts` or inline in
 frontmatter).
+
+**Guard parity across authoring paths.** A component doc that publishes a
+copy-whole HTML block for component-free markdown pages owes that path an
+`assert<Name>Markup(body, file, format)` — the same invariants the props path
+refuses, checked against the raw source string, with the same message shape.
+Otherwise the kit's headline promise is true on one authoring path and false on
+the other it publishes. Where a guard is genuinely impossible, **delete the copy
+block** rather than shipping an unguarded one, and record the choice in
+DECISIONS. This is DECISIONS 18's "a pipeline refusal is as strict as the
+skin's guard", applied to the copy-paste path. (Two components — carousel and
+narration — do not satisfy this yet; DECISIONS 19.6.)
 
 ## 9. The canonical component doc (write once, serve four ways)
 
@@ -167,4 +216,136 @@ a11y_summary: <one line: the accessibility story>
 3. Strings object; no English baked into behavior code.
 4. `data-blocks-part` on every themeable element.
 5. Canonical doc written; registry item JSON written; build guards ported.
-6. `pnpm check` green (astro check + tsc across the workspace).
+6. `pnpm check` green (astro check + tsc across the workspace), and
+   `pnpm check:distribution` green (registry, docs and llms.txt agree).
+7. §11 satisfied: anything the behavior writes outside its own subtree, binds
+   on `document`/`window`, or puts in the top layer is declared in its doc's
+   Composes-with line and in the §11.4 table.
+
+## 11. Composition
+
+These components do not live alone. They live inside one article, inside each
+other, and the surfaces that make a single component correct — a document-level
+key, the top layer, an attribute on somebody else's element — are shared. This
+section is normative for anything in `packages/core/src/behaviors/`.
+
+Every component here passed its own review and was correct alone; five of the
+seventeen defects the 2026-08-11 systems review found were composition
+defects, and none of them was visible from inside one component.
+
+### 11.1 What may nest inside what
+
+The kit's components are **content**, so the default is that anything may
+appear inside anything: a code fence, a figure, a carousel or a table of
+contents' target heading inside a tab panel is an ordinary editorial page, not
+a corner case, and a behavior that assumes otherwise is wrong.
+
+The exceptions are few, and each is a genuine one:
+
+| Do not nest | Why |
+|---|---|
+| A tab set inside a tab panel | Two tablists with one keyboard model; the inner set's panels are indistinguishable from the outer's to a reader moving by tab. |
+| A shelf, filmstrip or scroll region inside another scroll container **on the same axis** | The inner scroller eats the gesture and the outer one never reaches its end; neither is reachable by keyboard without leaving the other. |
+| More than one `<blocks-lightbox>` on a page | It enhances the whole document by design (§11.3); a second is dead weight whose options apply to nothing. |
+| A component's root inside its own part | Parts are a themer's contract, not a nesting slot. |
+
+Anything else composes, and the behaviors are responsible for making it so.
+
+### 11.2 A behavior must not cache a fact about DOM it does not own
+
+Ask at the point of use, or subscribe. A snapshot taken at attach time is a
+claim that nothing else on the page writes to that DOM — and in this kit
+several things do, milliseconds later and at any time afterwards.
+
+- If the fact is about the **served document** (did the author write a
+  `tabindex` here?), it may be read once, because nothing in the kit changes
+  it. Say so in a comment.
+- If the fact is about the **rendered page** (is anything inside this focusable?
+  does this overflow?), it is live. Recompute it at every write, and watch for
+  changes with a `MutationObserver` scoped to the subtree you are answering
+  about. Prefer the observer over a cross-component event: an event needs every
+  neighbour to remember to dispatch it, which is a contract enforced by nothing.
+- **Ask the question you mean.** A selector answers "does this element carry
+  the attribute", which is rarely the question. `[tabindex]` matches
+  `tabindex="-1"`, which means *programmatically focusable and deliberately out
+  of the tab sequence* — the opposite of "already reachable by Tab" — and this
+  kit stamps exactly that on every heading a table of contents spies. Where the
+  platform exposes the resolved answer (`HTMLElement.tabIndex`,
+  `Element.matches(":modal")`, a measured `scrollWidth`), use it.
+- **The first frame is a change too.** A behavior that measures layout reports
+  its first answer from a `ResizeObserver` callback, which lands *after* the
+  neighbouring element's `connectedCallback` has returned. Any answer computed
+  during `connectedCallback` about a neighbour's measurement is already stale
+  for the panel every reader sees first.
+
+### 11.3 Who owns the document, the keyboard and the top layer
+
+**Writing outside your own subtree is allowed, and must be declared.** Three
+behaviors legitimately enhance the whole document (§11.4 names them); that is
+the design, because a lightbox that only enhanced its own children would have
+to be rendered inside every figure. The rules:
+
+1. **Declare it.** Every document-wide write, document/window listener and
+   top-layer surface goes in the §11.4 table, in the behavior's file header,
+   and in one "Composes with" line in the component's doc.
+2. **Page-wide means page-owned.** A behavior that claims document-wide
+   elements is the page's single owner of them. A second instance takes
+   nothing, says so in the console naming exactly which of its options are
+   being ignored, and stands by; teardown **hands the page over** to the
+   standby rather than dropping it. Stripping an enhancement page-wide because
+   one element was removed is the failure this rule exists to prevent.
+3. **A document-level key binding must veto rather than assume.** Walk
+   `composedPath()` and do not act when the path crosses:
+   - an editable, a form control, or an element whose role already answers the
+     key;
+   - **a focusable element with somewhere to scroll**
+     (`tabIndex >= 0 && (scrollWidth > clientWidth || scrollHeight > clientHeight)`)
+     — this is the behavioral test, and it is required *instead of* a role
+     list, because every focusable scroll container this kit mints is
+     `role="group"` and so is the narration player's own floating control;
+   - **a modal `<dialog>` that does not contain the thing the key would
+     operate.** The general rule, which is not negotiable: *a page-wide
+     shortcut must not act for a region the platform has declared inert.*
+4. **At most one modal top-layer surface at a time**, and non-modal top-layer
+   surfaces (popovers) yield to it: close, or suppress themselves, while a
+   modal is open, and do not open while one is. `showModal()` makes the rest
+   of the document inert, so anything still painted outside it is unreachable
+   by every input the reader has. *Not yet fully implemented:* a
+   footnote-preview panel that was already open when a modal opened stays open
+   behind it — unreachable, and nothing closed it. See DECISIONS 19.6 for why
+   the other half of this rule is already satisfied by inertness and what the
+   remaining half needs.
+5. **Replacing a platform navigation means replacing all of it.** An
+   enhancement that intercepts a fragment link owes the reader every step the
+   platform performed — including the reveal algorithms: `hidden="until-found"`
+   ancestors (fire `beforematch`, then drop the attribute) and closed
+   `<details>` ancestors (set `open`), outermost first, **before** anything is
+   measured. `pushState` performs no fragment navigation, so nothing else runs
+   them. Enhancement that can only subtract an affordance the served document
+   had is the one thing §1 forbids outright.
+
+### 11.4 The ownership map
+
+Who writes where. Keep it current; it is the answer to "can I compose these
+two?" and the review that produced it had to reconstruct it by reading
+sixteen files.
+
+| Component | document/window listeners | Top-layer surface | Writes DOM outside its own subtree | window registry keys |
+|---|---|---|---|---|
+| narration | `document` keydown (Space), ref-counted across instances | FAB `popover="manual"` | — | `blocks-narration/coordination`, `…/id-sequence` |
+| footnote-preview | `document` pointerover/out/focusin/keydown (Escape)/pointerdown; `window` scroll (capture)/resize; `astro:before-swap` | panel `popover="manual"`, appended to `<body>` | rewrites every `a[data-footnote-ref]` and `section[data-footnotes]` in the document | `blocks-footnote-preview/state` |
+| lightbox | `window` resize (only while open) | `<dialog>.showModal()` | wraps the `<img>` of every `.blocks-figure[data-zoom]` in the document in a `<button>`; page-owned, first-wins, handed over on teardown | `blocks-lightbox/instances`, `…/id-sequence` |
+| table-of-contents | `window` resize; `document` DOMContentLoaded (Escape is bound on itself, not on `document`) | — | sets `tabindex="-1"` on every heading it spies, anywhere in the document — which is why a neighbour must ask `tabIndex >= 0`, not `[tabindex]`; reveals `until-found`/`<details>` ancestors of a row's target; intercepts its own rows' navigation | — |
+| tabs | — | — | — (reads whether its panels hold anything **in the tab order** live; owns a `MutationObserver` over its own subtree) | `blocks-tabs/id-sequence` |
+| scroll-region *(prose-pre, prose-table, product-shelf, carousel filmstrip)* | — | — | — (removes the served `tabindex`/`role` on its own scroller, which other components read) | — |
+| before-after | `window` pageshow (repaint after a bfcache restore) | — | — | `blocks-before-after/id-sequence` |
+| playground | `window` message, matched on `event.source` against its own frame (a sandboxed frame is an opaque origin, so `event.origin` cannot be the test) | — | — | `blocks-playground/id-sequence` |
+| carousel, subscribe, embed, video, and the rest | — | — | — | `blocks-<name>/id-sequence`, `blocks-subscribe/handlers` |
+
+### 11.5 Verifying it
+
+A per-component demo page cannot show any of this. Compose the awkward page
+and put a keyboard through it: a code fence, a zoomable figure, a carousel and
+a table-of-contents target **inside one tab set**, with a narration player and
+a lightbox on the same page. Every composition defect the systems review found
+surfaces on the first pass over that page.

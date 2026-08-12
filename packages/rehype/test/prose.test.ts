@@ -165,7 +165,7 @@ test("newTab annotates in both channels", () => {
   assert.ok(html.includes('target="_blank" rel="noreferrer"'));
   assert.ok(
     html.includes(
-      '<span class="blocks-visually-hidden" data-blocks-part="prose-link-note"> (opens in a new tab)</span>',
+      '<span class="blocks-visually-hidden" data-blocks-part="prose-link-new-tab"> (opens in a new tab)</span>',
     ),
   );
   assert.ok(

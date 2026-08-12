@@ -12,6 +12,12 @@ a11y_summary: The served control reaches the real destination without JavaScript
 npx shadcn@latest add @blocks/embed
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/embed/` (`Embed.astro`, `embed.css`,
 `adapters.ts`, `guards.ts`) into `src/components/blocks/embed/` and install
 the behavior package the skin imports:
@@ -158,7 +164,7 @@ the two can never drift:
 | `openName` | `Open {title} on {provider}` | Served: the control's name **before** enhancement — what it does un-enhanced (reach the destination). Media adapters default to "Watch …". |
 | `note` | `Hosted by {provider}. Nothing is requested from {provider} until you load it; once loaded, keyboard behaviour inside the frame is {provider}'s, and the close control and this link stay outside it.` | Served: the plain-language disclosure. Figma, CodePen, and Maps override it with sharper application wording. |
 | `escapeLabel` | `Open {title} on {provider}` | Served: the escape-hatch link's visible text. |
-| `newTab` | `(opens in a new tab)` | Served: visually hidden suffix inside the name of every served link that opens a new tab — the escape link always, and the link-shaped activation control until enhancement (the enhanced control builds the frame in place, so its suffix hides under `[data-blocks-ready]`). |
+| `newTab` | `' (opens in a new tab)'` | Served: visually hidden suffix inside the name of every served link that opens a new tab — the escape link always, and the link-shaped activation control until enhancement (the enhanced control builds the frame in place, so its suffix hides under `[data-blocks-ready]`). The leading space is part of the string: it joins a flat accessible name, and it is the same key, string and whitespace contract as every other component that announces a new tab. |
 | `loadName` | `Load {title} on this page` | The control's name **after** the intercept attaches — what it now does. |
 | `closeLabel` | `Close {title}` | The runtime-built close control's text label. |
 | `loaded` | `{title} loaded. Focus is on its close control, just after the frame.` | Polite status when the poster becomes a frame. "After", because the frame precedes the close control in tab order — it sits one Shift+Tab back (see Keyboard). |
@@ -181,12 +187,13 @@ blocks-embed[provider][embed-src][frame-title]           data-blocks-part="embed
     │   │       └── span.blocks-embed__name              (visually hidden — the control's name)
     │   │   — or —
     │   ├── a.blocks-embed__activate.blocks-embed__control  data-blocks-part="embed-control" (link adapters; target=_blank rel=noopener)
-    │   │   └── …glyph + name as above, then span.blocks-embed__newtab     (visually hidden "(opens in a new tab)"; hidden once enhanced)
+    │   │   └── …glyph + name as above, then span.blocks-embed__new-tab  data-blocks-part="embed-new-tab" (visually hidden " (opens in a new tab)"; hidden once enhanced)
     │   └── ✚ iframe.blocks-embed__frame                 data-blocks-part="embed-frame"    (title from frame-title)
     ├── p.blocks-embed__aside                            data-blocks-part="embed-aside"
     │   ├── ✚ button.blocks-embed__close                 data-blocks-part="embed-close"    (first in the row)
     │   ├── span.blocks-embed__note                      data-blocks-part="embed-note"     (the disclosure)
     │   └── a.blocks-embed__escape                       data-blocks-part="embed-escape"   (the way out, always served)
+    │       └── span.blocks-embed__new-tab               data-blocks-part="embed-new-tab"  (visually hidden; true in every state, so never gated)
     ├── p.blocks-embed__status[role=status]              data-blocks-part="embed-status"   (visually hidden live region)
     └── figcaption.blocks-embed__caption                 data-blocks-part="embed-caption"  (only when caption exists)
 ```

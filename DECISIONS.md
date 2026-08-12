@@ -910,3 +910,312 @@ explicit dimensions; grading decorative lines as `non-text` in a specimen (or
 adding a fourth `use` that guesses); replacing a derived specimen number with a
 typed one; and resolving the recorded §13 disagreement by deleting one side of
 it.
+
+## 19. Systems review: composition ownership, unification, and the distribution guard (2026-08-11)
+
+The 2026-08-11 whole-kit systems review (`docs/systems-review.md`) found 17
+"fix before publish" items. Every component had passed its own adversarial
+review and every one was correct alone; **five of the seventeen were
+composition defects, and none of them was visible from inside one component.**
+The root cause it named was not a bug: it was that nothing in the kit recorded
+who owns what. This entry records the answer, plus the unifications and the
+distribution guard that landed with it.
+
+### 19.1 Composition ownership is now normative (conventions §11)
+
+`docs/conventions.md` gained a §11 with three parts — what may nest, who owns
+the document/keyboard/top layer, and the ownership map — and §10 gained a
+seventh definition-of-done item pointing at it. The rules in force:
+
+- **A behavior MUST NOT cache a fact about DOM it does not own.** A fact about
+  the *served document* (did the author write a `tabindex` here?) may be read
+  once, because nothing in the kit changes it, and the read says so in a
+  comment. A fact about the *rendered page* (is anything inside this focusable?
+  does this overflow?) is live: recompute at every write and watch with a
+  `MutationObserver` scoped to the subtree you are answering about. **The first
+  frame is a change too** — a neighbour's first measurement lands on a
+  `ResizeObserver` callback, which is after your `connectedCallback` has
+  returned, so an answer computed there is already stale for the panel every
+  reader sees first. An observer, not a cross-component event: an event needs
+  every neighbour to remember to dispatch it, which is a contract enforced by
+  nothing, and it cannot fix the startup case at all.
+- **Writing outside your own subtree is allowed, and must be declared.** Three
+  behaviors legitimately enhance the whole document; that is the design, because
+  a lightbox that only enhanced its own children would have to be rendered
+  inside every figure. Every document-wide write, document/window listener and
+  top-layer surface goes in the §11.4 table, in the behavior's file header, and
+  in the component's doc.
+- **Page-wide means page-owned.** A behavior that claims document-wide elements
+  is the page's single owner of them, first-wins, through a window registry so
+  duplicate bundles share one answer. A second instance takes nothing, prints
+  one console warning naming exactly which of its options are being ignored,
+  and stands by. **Teardown hands the page over to the standby rather than
+  dropping it.** Stripping an enhancement page-wide because one element was
+  removed is the failure this rule exists to prevent.
+- **A document-level key binding must veto rather than assume**, by walking
+  `composedPath()`: an editable, a form control, or a role that already answers
+  the key; **a focusable element with somewhere to scroll**
+  (`tabIndex >= 0 && (scrollWidth > clientWidth || scrollHeight > clientHeight)`)
+  — the behavioral test, required *instead of* a role list, because every
+  focusable scroll container this kit mints is `role="group"` and so is the
+  narration player's own floating control, which would otherwise veto its own
+  shortcut; and **a modal `<dialog>` that does not contain the thing the key
+  would operate.** That last one settles the general question the kit had never
+  answered: *a page-wide shortcut must not act for a region the platform has
+  declared inert.*
+- **At most one modal top-layer surface at a time**, and non-modal top-layer
+  surfaces yield to it.
+- **Replacing a platform navigation means replacing all of it**, including the
+  reveal algorithms. `pushState` performs no fragment navigation, so nothing
+  else runs them.
+
+**Only two components bind a key on `document`**, and each binds exactly one:
+narration (Space, ref-counted across instances) and footnote-preview (Escape,
+deliberately without `preventDefault` so an outer control can also act).
+table-of-contents' Escape is bound on itself, which is why it owes no veto.
+**Three claim a top-layer surface**:
+lightbox (`<dialog>.showModal()` — the only modal one), footnote-preview and
+narration (both `popover="manual"`). **Three write outside their own subtree**:
+lightbox, footnote-preview and table-of-contents. A fourth behavior writing
+document-wide without adding itself to §11.4 is a review failure, not a style
+preference.
+
+### 19.2 The five composition fixes
+
+- **table-of-contents reveals its target before it measures.** In `history="push"`
+  and `"none"` the row handler replaces the anchor's fragment navigation, and a
+  fragment navigation reveals its target first. `revealAncestors()` restates the
+  platform's two algorithms — fire a bubbling, non-cancelable `beforematch` at
+  each `hidden="until-found"` ancestor then drop the attribute; set `open` on
+  each closed `<details>` ancestor whose subject is not inside its `<summary>` —
+  outermost first, before anything is measured. The cheaper alternative the
+  review offered (return early like `hash` mode and write history from a
+  `hashchange`) was **rejected**: the platform always writes a history entry,
+  which `none` mode exists to avoid, and always fires `hashchange`, which `push`
+  mode documents it does not, so one row would navigate observably differently
+  from the row above it depending on where its heading happened to live.
+  Measured, `history="push"`, a row pointing into a hidden tab panel — before:
+  panel `until-found`, `scrollY` 0, focus on `<body>`, address bar reading
+  `#h-android`. After: panel revealed, scrolled 720px, focus on the heading, and
+  the tab set followed through its own `beforematch` listener into `select()`.
+  A row into a closed `<details>` flips `open` false → true the same way.
+- **tabs asks its panels' focusability live.** The frozen `panelIsStop` snapshot
+  is gone, replaced by `ownsStop` (asked once — a fact about the served
+  document: the skin emits no panel `tabindex`, so one in the markup is the
+  author's), `wantsStop(panel)` (asked live at every write) and `setPanelStop`
+  as the one writer, plus a `MutationObserver` over the element's own subtree.
+  The two directions are deliberately asymmetric: a stop is granted only to a
+  panel that is shown **and** currently wants one, and withdrawn from every
+  panel that is not both, whatever the predicate says now.
+- **lightbox owns the page explicitly.** An ordered, window-keyed instance list
+  whose head is the owner by construction; only the owner runs `enhanceAll()`;
+  a non-owner warns and stands by; `teardown()` deregisters first and hands the
+  page to the new head. Measured: with the owner removed and no manual
+  `refresh()`, both figures came back under the survivor's own strings.
+  Positional scoping (`compareDocumentPosition`) was **rejected**: it splits one
+  article's figures across two option sets and enhances nothing at all when the
+  single instance is rendered after its figures, which the skin permits.
+- **narration's Space veto is behavioral, not a role list.** One test added to
+  the `composedPath` walk — focusable *and* has somewhere to scroll. The role
+  list is untouched on purpose.
+- **narration does not act for an inert page.** A second test vetoes when the
+  path crosses a `<dialog>` matching `:modal` that does not contain the active
+  player; `NarrationController` gained `isInside(container)` so the coordination
+  layer stays a set of capabilities rather than DOM handles, and a player
+  *inside* the open dialog keeps its shortcut. `:modal` is feature-probed once
+  and falls back to `[open]` for the two engine versions that shipped `<dialog>`
+  before it (Safari 15.4–15.5, Firefox 98–102) — that fallback over-vetoes only
+  for a non-modal open dialog, which costs a keystroke and never steals one.
+  Popovers are deliberately **not** barriers: they leave the rest of the page
+  live, so they make nothing inert.
+
+**`[tabindex]` is not "in the tab order", and the difference is a defect.**
+Found while re-proving the tabs fix, not by the review. `FOCUSABLE` matched a
+bare `[tabindex]`, and `tabindex="-1"` means *programmatically focusable and
+deliberately out of the tab sequence*. table-of-contents stamps exactly that on
+every heading it spies, anywhere in the document — so on the §11.5 composition
+(a TOC row pointing into a tab panel) the shown panel counted a `-1` heading as
+focusable and withdrew its own stop, leaving no way into the panel at all.
+Measured on that page: panel `tabindex="-1"` with nothing tabbable inside;
+taking the TOC's stamp off the heading restored `"0"`; putting it back took it
+away again. `wantsStop` now filters matches through `node.tabIndex >= 0`, the
+platform's own answer, which also settles `tabindex=""` (invalid, reports -1)
+and a natively focusable control taken out of the order. After: `"0"` on the
+shown panel, no stop on the two panels that hold a fence or a lightbox trigger,
+and the rove intact across tab changes.
+
+### 19.3 Amendment to entry 17: carousel does not extend the scroll region
+
+Entry 17's mechanical-follow-through bullet describes
+`behaviors/scroll-region.ts` as "the shared base class carousel, prose and
+product-shelf now extend". **That was true of prose and product-shelf and never
+true of carousel**, which extends `BaseElement` and imported only the two
+arithmetic functions — and the sentence is exactly why a later pass would not
+look there. Entry 17 stands as written for everything else; this amends that
+clause, in the manner of entry 15 amending entry 8.
+
+The arithmetic had not drifted (both called `overflowState`); the **state
+machine** had, six ways: one observed box instead of four observation triggers,
+no `promoted` write guard (two attribute mutations per scroll frame, per
+filmstrip), a hint span nothing ever hid, `role`/name not in lockstep, a
+wholesale `aria-describedby` removal where the shared copy subtracts only the
+hint's id, and a teardown that did not restore the served hint's visibility.
+
+Carousel **cannot** subclass `BlocksScrollRegion` — one class registers under
+one tag name, and `<blocks-carousel>` is also two tablist variants that are not
+scroll regions at all. So the machine was extracted from the class into an
+exported `attachScrollRegion(init)` with a `destroy()` handle, and the filmstrip
+calls it. Two things the extraction had to carry, both new API on the shared
+machine and both load-bearing:
+
+- **`additive`.** The prose and product-shelf scrollers are *served*, so their
+  stop is subtractive and DECISIONS 16 governs it. The filmstrip scroller only
+  exists under `[data-blocks-ready]` (carousel.css gates `overflow: auto hidden`
+  on it), so there is no served overflow that could be unreachable: the stop is
+  minted where the document had none. Both remain correct; the flag is what
+  keeps them one implementation.
+- **`handover`.** The carousel's served root already carries
+  `role="group" aria-labelledby`, so copying the name onto the stage nested a
+  second group with an identical accessible name inside the first — one set of
+  content announced as two groups, forever. The name is now moved to the region
+  while it holds the stop and moved back when it does not. Measured on the built
+  filmstrip: root `role`/`aria-labelledby` null, stage `role="group"` carrying
+  the label id, and **0 stage attribute mutations across 20 scroll frames**
+  (before: two per frame).
+
+The skin now serves the filmstrip hint `hidden` and the shared machine un-hides
+it on promote, so the served document never claims arrow keys that do nothing.
+
+### 19.4 The unifications from the sweep
+
+Each of these was several names for one concept. The pre-1.0 window is the
+only time they are free to fix, so they were fixed rather than recorded as
+debt.
+
+- **`headingLevel` + `heading`, kit-wide.** Three names for the level
+  (`level`, `headingLevel`, `labelLevel`) and four for the text (`heading`,
+  `title`, `name`, `label`) became `headingLevel` and `heading` in every
+  component that renders a heading — tabs, call-to-action, product-shelf,
+  subscribe, product-card, table-of-contents. Breaking, and deliberately taken
+  now. table-of-contents keeps `label` for its text: DECISIONS 16 records that
+  it is the visible text *and* the landmark name, which is a different job.
+- **The new-tab announcement is one contract.** One key (`newTab`), one value
+  (`" (opens in a new tab)"`), the **leading space in the string and never in
+  the markup**, and `data-blocks-part="<component>-new-tab"` on the span, in all
+  seven components that announce one. narration's `newTabNote` is gone; embed's
+  space moved out of its template into its default; embed and narration gained
+  the missing part hook. Written into conventions §6. A translator writes one
+  localized value and applies it everywhere — the failure this prevents is a
+  double space in one component and a word-run ("littlelink.io(opens in a new
+  tab)") in the next.
+- **`blocks-table-of-contents`, not `blocks-toc`.** The element, the ten parts,
+  the sixteen component tokens and the marker attributes all spell the
+  component's full name. It was the kit's only abbreviated custom element and it
+  was recorded nowhere, so a later pass had no way to tell it from a slip.
+  Conventions §5 already required the full name; the exception is gone rather
+  than legalised.
+- **`--blocks-motion-scale` takes inline fallback `0` at all 13 consumption
+  sites** (it was 2 at `0`, 9 at `1`). With the token layer absent there is no
+  reduced-motion signal reaching the CSS at all, so identity is the only safe
+  resolution — the same argument entry 11 applied to the narration meter beat,
+  and the one place the general fallback rule points the other way. Recorded in
+  conventions §2 and §3.
+- **The inline-fallback rule is a rule, not a judgement call:** shorthands and
+  geometry always, inherited properties and transitions never. callout and the
+  footnote panel were the two components under-applying it; with the token layer
+  simulated absent, callout now computes `padding: 16px 20px`, `border-top:
+  1px solid`, `border-radius: 8px` — identical to the tokens-present rendering,
+  where before it was `0` padding and `border-style: none` on three sides.
+  Every fallback added is byte-equal to the token it stands in for.
+- **`windowRegistry("blocks-footnote-preview/state")`.** The kit's last
+  un-namespaced registry key. The registry root is a `Symbol.for()` entry shared
+  with anything resolving the same symbol, so a bare key was the one a future
+  module could collide with — and the collision would have silently handed the
+  newcomer the existing `State` and made `footnotePreview()` return early
+  believing the listeners were installed.
+- **One overflow predicate.** lightbox called the shared `overflowState()` for
+  the inline axis instead of writing the comparison a third time. It was the
+  only copy without the documented one-pixel slack, and the slack is not
+  cosmetic: measured, the drag ladder is now room 0 → no, 1 → no, 2 → yes,
+  3 → yes, 200 → yes, exactly `room > 1`. Before, one raw pixel of subpixel
+  overflow entered drag mode with nowhere to pan, and the `dragged` flag that
+  set swallowed the first backdrop click.
+
+### 19.5 The distribution surface is guarded
+
+The kit's own rule — accessibility invariants are build errors, not lint
+warnings — was not applied to the surface a consumer meets first. It is now:
+`scripts/check-distribution.mjs` runs as a **blocking** CI step (no
+`continue-on-error`, unlike Biome) and asserts that each `registry/items/<n>.json`
+deep-equals its `registry.json` entry modulo `$schema`, that every `files[].path`
+exists and its `type` follows the `.astro → registry:component` convention, that
+every doc carries the seven §9 sections and five frontmatter keys, that llms.txt
+agrees with the docs' own frontmatter, that every item's `docs` string names its
+canonical doc, and that every `data-blocks-part` a component ships is described
+in its doc. It runs in well under a second with no network. Proven to fail, not
+merely to pass: eight injected defects, one per class, each refused with a
+message naming the file and printing the fix.
+
+Two things it deliberately does **not** check, because a guard that cries wolf
+gets switched off: props tables against the Astro `Props` interfaces (reliable
+only with a TypeScript parse), and the literal case of table headers (§9
+specifies the column set, not its typography — the set is checked,
+case-insensitively).
+
+**The `@blocks` namespace is not hosted, and the docs now say so.** shadcn
+resolves a namespaced item through a `registries` entry in the *consumer's*
+`components.json`, and nothing is served for `@blocks` to point at. Rather than
+print a command that cannot resolve, all 26 component docs, README's Status
+section and llms.txt carry the caveat and point at the manual path; the one-time
+`components.json` setup for when the registry does ship is written out in
+`docs/packages/core.md`. Entry 2 stopped at "shadcn-CLI-3.0-compatible
+registry"; this is the hosting half of it, recorded as pending rather than
+implied. `@blocks-md/core` — the kit's only runtime dependency, declared by all
+26 registry items — also gained the package doc it never had, first under
+llms.txt's `## Packages`.
+
+### 19.6 Known gaps, recorded rather than patched
+
+- **Two of the six copy-block components still ship no markup guard.** video,
+  gallery, before-after and disclosure gained `assert*Markup` (executed against
+  their docs' own copy blocks: each passes the block whole and refuses a trimmed
+  one with a message naming the file). **carousel** still publishes a
+  hand-written HTML copy block with no guard, and **narration** still documents
+  a hand-written path the same way. Until they have one, the kit's headline
+  promise is true on one authoring path and false on the other for those two.
+  The rule stands: a component that publishes a copy-whole block owes a guard
+  for it, or the block goes.
+- **footnote-preview does not close when a modal opens.** Conventions §11.3
+  rule 4 is normative, and the half of it that says *do not open while a modal
+  is open* is satisfied by the platform: `showModal()` makes the rest of the
+  document inert, so a footnote reference outside the dialog cannot be hovered
+  or focused at all. The other half — closing a panel that was **already** open
+  when the dialog appeared — needs a hook the kit does not have, and the pointer
+  route is protected only by accident (`onPointerDown` closes on any press
+  outside a reference, and opening a lightbox is such a press; the keyboard
+  route is not). Nothing visibly breaks today: Chrome paints the dialog above
+  the popover and the modal's inertness keeps it unreachable. Writing the rule
+  down first is deliberate — the code follows a stated contract rather than
+  inventing one.
+- **The block axis of the overflow predicate is still measured in lightbox**,
+  with the same `> 1` slack restated and a `TODO(shared)` pointing at the
+  missing `scroll-region.ts` sibling. `overflowState` answers the inline axis
+  only, which is the axis its four consumers scroll.
+
+Must not quietly undo: caching a fact about DOM a behavior does not own,
+whatever the comment above the cache claims; adding a fourth document-level key
+binding, a second modal top-layer surface, or a fourth document-wide writer
+without adding it to conventions §11.4 and the component's doc; extending
+narration's `SPACE_IS_TAKEN` role list instead of the behavioral test (the FAB's
+own `role="group"` wrapper would start vetoing its own shortcut); treating a
+popover as a barrier the way a modal dialog is one; letting a page-wide
+enhancement strip itself page-wide when one instance is removed, or letting a
+second instance fail silently; re-freezing tabs' focusability predicate, or
+counting `tabindex="-1"` as being in the tab order; re-inlining the overflow
+predicate or the scroll-region state machine anywhere; splitting `headingLevel`
+/ `heading` / `newTab` back into per-component names, or moving the new-tab
+string's leading space back into markup; giving `--blocks-motion-scale` a
+non-zero inline fallback; dropping an inline fallback from a shorthand or a
+geometry property; abbreviating a component's name in an element, part or token;
+un-namespacing a window-registry key; and making `pnpm check:distribution`
+non-blocking in CI, or narrowing it to the checks that currently pass.

@@ -221,13 +221,17 @@
   }
 
   /* Decorative travel, multiplied by the motion scale so reduced motion
-     resolves both to identity without a query here (conventions §3). */
+     resolves both to identity without a query here (conventions §3). Every
+     --blocks-motion-scale site in this file carries inline fallback 0, not
+     1: with tokens.css absent no reduced-motion signal reaches the CSS at
+     all, so identity is the only safe resolution — the same argument
+     DECISIONS 11 applied to the meter beat. */
   .blocks-narration__play:hover {
-    scale: calc(1 + 0.06 * var(--blocks-motion-scale, 1));
+    scale: calc(1 + 0.06 * var(--blocks-motion-scale, 0));
   }
 
   .blocks-narration__play:active {
-    scale: calc(1 - 0.04 * var(--blocks-motion-scale, 1));
+    scale: calc(1 - 0.04 * var(--blocks-motion-scale, 0));
   }
 
   /* Disabled is exempt from contrast minimums (WCAG 1.4.3); measured anyway:
@@ -640,11 +644,11 @@
   }
 
   .blocks-narration__scrubber:hover::-webkit-slider-thumb {
-    scale: calc(1 + 0.2 * var(--blocks-motion-scale, 1));
+    scale: calc(1 + 0.2 * var(--blocks-motion-scale, 0));
   }
 
   .blocks-narration__scrubber:hover::-moz-range-thumb {
-    scale: calc(1 + 0.2 * var(--blocks-motion-scale, 1));
+    scale: calc(1 + 0.2 * var(--blocks-motion-scale, 0));
   }
 
   .blocks-narration__scrubber:disabled::-webkit-slider-thumb {
@@ -870,13 +874,13 @@
   .blocks-narration__mini:not([data-open="true"]) {
     display: none;
     opacity: 0;
-    translate: 0 calc(0.75rem * var(--blocks-motion-scale, 1));
+    translate: 0 calc(0.75rem * var(--blocks-motion-scale, 0));
   }
 
   @starting-style {
     .blocks-narration__mini[data-open="true"] {
       opacity: 0;
-      translate: 0 calc(0.75rem * var(--blocks-motion-scale, 1));
+      translate: 0 calc(0.75rem * var(--blocks-motion-scale, 0));
     }
   }
 
@@ -1000,11 +1004,11 @@
   }
 
   .blocks-narration__mini-play:hover .blocks-narration__mini-core {
-    scale: calc(1 + 0.06 * var(--blocks-motion-scale, 1));
+    scale: calc(1 + 0.06 * var(--blocks-motion-scale, 0));
   }
 
   .blocks-narration__mini-play:active .blocks-narration__mini-core {
-    scale: calc(1 - 0.05 * var(--blocks-motion-scale, 1));
+    scale: calc(1 - 0.05 * var(--blocks-motion-scale, 0));
   }
 
   /*

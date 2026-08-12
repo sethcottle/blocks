@@ -39,7 +39,7 @@
   something on enhancement (conventions §1.2), and this file does neither: the
   layouts are the same before and after the runtime attaches. The two rules
   that DO describe enhanced state gate themselves on the attributes the runtime
-  writes — `aria-current` for the marker, `[data-blocks-toc-heading]` for the
+  writes — `aria-current` for the marker, `[data-blocks-table-of-contents-heading]` for the
   scroll landing — which is a stricter gate than the root attribute, because it
   also names WHICH elements it applies to. The runtime still sets
   [data-blocks-ready] on the root: it is the hook a consumer keys their own
@@ -62,7 +62,7 @@
   /* ========================================================================
      THE BOX
 
-     <blocks-toc> is a custom element, so it has no default display of its own
+     <blocks-table-of-contents> is a custom element, so it has no default display of its own
      and would otherwise lay out inline. Element selector as well as class: a
      page template may hand-write this markup, and a class that has to be
      remembered to make the layout work is a class that will eventually be
@@ -75,10 +75,10 @@
      that manages spacing with padding or gap sets the knob to 0.
      ======================================================================== */
 
-  blocks-toc,
-  .blocks-toc {
+  blocks-table-of-contents,
+  .blocks-table-of-contents {
     display: block;
-    margin-block: var(--blocks-toc-margin-block, var(--blocks-space-10, 2.5rem));
+    margin-block: var(--blocks-table-of-contents-margin-block, var(--blocks-space-10, 2.5rem));
   }
 
   /* [hidden] restated at class specificity (conventions §1.3), so an author
@@ -86,8 +86,8 @@
      served hidden — the restatement is here because the rule is unconditional
      in the kit and because a consumer may legitimately hide a row of their
      own. */
-  blocks-toc [hidden],
-  .blocks-toc [hidden] {
+  blocks-table-of-contents [hidden],
+  .blocks-table-of-contents [hidden] {
     display: none;
   }
 
@@ -114,7 +114,7 @@
      recipe the rows already ship for an unlayered link policy, and the
      component doc prints it beside that one:
 
-       .blocks-toc__label { font: revert-layer; margin: revert-layer;
+       .blocks-table-of-contents__label { font: revert-layer; margin: revert-layer;
                             color: revert-layer; letter-spacing: revert-layer;
                             text-transform: revert-layer; }
 
@@ -125,11 +125,11 @@
      in practice — but it is why the level is a prop rather than a guess.
      ======================================================================== */
 
-  .blocks-toc__label {
+  .blocks-table-of-contents__label {
     margin: 0 0 var(--blocks-space-3, 0.75rem);
     /* The marker gutter, so the label's text starts on the same line as the
        row text below it (see THE CURRENT SECTION for what the gutter is). */
-    padding-inline-start: var(--blocks-toc-mark-gutter, var(--blocks-space-3, 0.75rem));
+    padding-inline-start: var(--blocks-table-of-contents-mark-gutter, var(--blocks-space-3, 0.75rem));
     /* --blocks-ink-dim, measured (WCAG 2.x relative luminance):
        light #55555d — ground 7.13:1 · raised 6.53:1   AAA on ground
        dark  #a1a1a6 — ground 7.69:1 · raised 6.95:1   AAA on ground */
@@ -148,7 +148,7 @@
      THE LIST
      ======================================================================== */
 
-  .blocks-toc__list {
+  .blocks-table-of-contents__list {
     display: grid;
     margin: 0;
     padding: 0;
@@ -161,11 +161,11 @@
      hierarchy and a screen reader never sees it (WCAG 1.3.1): structure that
      is visible must be programmatic. The marker bar hangs off each row's own
      inline-start, so it stays aligned with the level it belongs to. */
-  .blocks-toc__list .blocks-toc__list {
-    padding-inline-start: var(--blocks-toc-indent, var(--blocks-space-4, 1rem));
+  .blocks-table-of-contents__list .blocks-table-of-contents__list {
+    padding-inline-start: var(--blocks-table-of-contents-indent, var(--blocks-space-4, 1rem));
   }
 
-  .blocks-toc__link {
+  .blocks-table-of-contents__link {
     /* The current marker is drawn against this box. */
     position: relative;
     display: flex;
@@ -174,7 +174,7 @@
     /*
       TARGET SIZE, computed rather than assumed (conventions §5), at a 16px
       root: --blocks-fs-body is 0.9375rem = 15px, --blocks-lh-normal (1.5) puts
-      the line box at 22.5px, and --blocks-toc-row-pad defaults to
+      the line box at 22.5px, and --blocks-table-of-contents-row-pad defaults to
       --blocks-space-2 = 8px on each side: 22.5 + 8 + 8 = 38.5px. That clears
       the kit's 36px floor; the rows are also full-width and contiguous, so the
       horizontal extent of every target is the whole rail.
@@ -187,11 +187,11 @@
       adjacent row centres are 38.5px apart, so the 24px-diameter circles
       centred on two neighbouring targets never intersect.
     */
-    padding-block: var(--blocks-toc-row-pad, var(--blocks-space-2, 0.5rem));
+    padding-block: var(--blocks-table-of-contents-row-pad, var(--blocks-space-2, 0.5rem));
     /* THE MARKER GUTTER: the strip the current-row bar is drawn in, INSIDE the
        row's own box (see THE CURRENT SECTION). Padding rather than a margin so
        the target stays the full width of the rail. */
-    padding-inline-start: var(--blocks-toc-mark-gutter, var(--blocks-space-3, 0.75rem));
+    padding-inline-start: var(--blocks-table-of-contents-mark-gutter, var(--blocks-space-3, 0.75rem));
     /* Rest state, same measured pair as the label above. */
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-body, 0.9375rem);
@@ -205,7 +205,7 @@
     transition: color var(--blocks-transition-quick);
   }
 
-  .blocks-toc__link:hover {
+  .blocks-table-of-contents__link:hover {
     /* --blocks-ink, measured:
        light #16161a — ground 17.43:1 · raised 15.95:1   AAA
        dark  #ededef — ground 16.93:1 · raised 15.30:1   AAA */
@@ -225,7 +225,7 @@
     by Chromium and WebKit both. "Zero one, The short version" five times over
     is noise, and the <ol> already conveys the ordering it was standing in for.
   */
-  .blocks-toc__index {
+  .blocks-table-of-contents__index {
     /* --blocks-ink-faint, measured:
        light #6b6b74 — ground 5.10:1 · raised 4.66:1   AA at this size
        dark  #82828a — ground 5.19:1 · raised 4.69:1   AA at this size */
@@ -253,8 +253,8 @@
      change how the title wraps and make the list twitch as the page scrolls.
 
      THE BAR IS DRAWN INSIDE THE ROW'S OWN BOX, in the gutter every row
-     reserves for it (--blocks-toc-mark-gutter, the padding-inline-start on
-     .blocks-toc__link and .blocks-toc__label above). It used to hang 12px past
+     reserves for it (--blocks-table-of-contents-mark-gutter, the padding-inline-start on
+     .blocks-table-of-contents__link and .blocks-table-of-contents__label above). It used to hang 12px past
      the row instead, which review measured painting outside the component's
      box in the flow layout — every viewport below the pin breakpoint, i.e. the
      common case — where any ancestor with `overflow: hidden` clips it and
@@ -264,23 +264,23 @@
      does not also clip the row's text.
      ======================================================================== */
 
-  .blocks-toc__link[aria-current="location"] {
+  .blocks-table-of-contents__link[aria-current="location"] {
     color: var(--blocks-ink, CanvasText);
   }
 
-  .blocks-toc__link[aria-current="location"] .blocks-toc__index {
+  .blocks-table-of-contents__link[aria-current="location"] .blocks-table-of-contents__index {
     /* --blocks-accent, measured:
        light #6123c0 — ground 8.08:1 · raised 7.39:1   AAA, text-safe
        dark  #af97ff — ground 8.19:1 · raised 7.41:1   AAA, text-safe */
     color: var(--blocks-accent, Highlight);
   }
 
-  .blocks-toc__link[aria-current="location"]::before {
+  .blocks-table-of-contents__link[aria-current="location"]::before {
     content: "";
     position: absolute;
     inset-block: var(--blocks-space-1, 0.25rem);
     inset-inline-start: 0;
-    inline-size: var(--blocks-toc-mark, 2px);
+    inline-size: var(--blocks-table-of-contents-mark, 2px);
     border-radius: var(--blocks-radius-pill, 999px);
     /* The accent supplies the bar's colour and carries none of its meaning,
        and still clears the 3:1 non-text minimum of WCAG 1.4.11 with room to
@@ -302,12 +302,12 @@
      right place when nothing is watching.
 
      THE CEILING ON THIS KNOB IS A QUARTER OF THE VIEWPORT. Set
-     --blocks-toc-scroll-margin above 25svh and a clicked link lands its
+     --blocks-table-of-contents-scroll-margin above 25svh and a clicked link lands its
      heading below the reading line, where the marker will not follow it.
      ======================================================================== */
 
-  [data-blocks-toc-heading] {
-    scroll-margin-block-start: var(--blocks-toc-scroll-margin, var(--blocks-space-8, 2rem));
+  [data-blocks-table-of-contents-heading] {
+    scroll-margin-block-start: var(--blocks-table-of-contents-scroll-margin, var(--blocks-space-8, 2rem));
   }
 
   /*
@@ -319,7 +319,7 @@
     of the IntersectionObserver spec, and the negative margin hands that pixel
     straight back so the page is exactly as tall as it was.
   */
-  [data-blocks-toc-end] {
+  [data-blocks-table-of-contents-end] {
     block-size: var(--blocks-hairline, 1px);
     margin-block-start: calc(-1 * var(--blocks-hairline, 1px));
   }
@@ -331,8 +331,8 @@
      positioned against the reading column, which is an element this component
      does not render and cannot name — so the consumer marks it:
 
-       <article class="blocks-toc-column">
-         <blocks-toc class="blocks-toc blocks-toc--rail blocks-toc--pin-76">…</blocks-toc>
+       <article class="blocks-table-of-contents-column">
+         <blocks-table-of-contents class="blocks-table-of-contents blocks-table-of-contents--rail blocks-table-of-contents--pin-76">…</blocks-table-of-contents>
          … the prose, with the headings the list points at …
        </article>
 
@@ -349,15 +349,15 @@
 
        column + gap + rail + 2 x gutter  <=  breakpoint
 
-     With the kit's defaults — --blocks-width-column 46rem, --blocks-toc-gap
-     2.5rem, --blocks-toc-rail 13rem, --blocks-gutter clamping at 2.5rem —
+     With the kit's defaults — --blocks-width-column 46rem, --blocks-table-of-contents-gap
+     2.5rem, --blocks-table-of-contents-rail 13rem, --blocks-gutter clamping at 2.5rem —
      that is 46 + 2.5 + 13 + 5 = 66.5rem against the 76rem class: 9.5rem of
      slack, which absorbs a classic scrollbar several times over and keeps the
      rail off the edge of the window.
 
      The 64rem class does NOT fit those defaults (66.5 > 64) and is not meant
-     to: it is for a narrower rail, e.g. --blocks-toc-rail: 10rem and
-     --blocks-toc-gap: 2rem, which gives 46 + 2 + 10 + 5 = 63rem <= 64rem. The
+     to: it is for a narrower rail, e.g. --blocks-table-of-contents-rail: 10rem and
+     --blocks-table-of-contents-gap: 2rem, which gives 46 + 2 + 10 + 5 = 63rem <= 64rem. The
      component doc prints both sums. Anything else is a copied media block with
      a different literal — breakpoints cannot be custom properties (conventions
      §2), and this file is source the consumer owns.
@@ -369,24 +369,24 @@
      ======================================================================== */
 
   @media (min-width: 64rem) /* bp */ {
-    .blocks-toc-column:has(> .blocks-toc--pin-64) {
+    .blocks-table-of-contents-column:has(> .blocks-table-of-contents--pin-64) {
       position: relative;
     }
 
-    .blocks-toc-column > .blocks-toc--pin-64 {
+    .blocks-table-of-contents-column > .blocks-table-of-contents--pin-64 {
       /* inset-block rather than a height: the rail's travel is the column's
          height, so it stops at the end of the reading content instead of
          running on past it into whatever follows. */
       position: absolute;
       inset-block: 0;
-      inset-inline-start: calc(100% + var(--blocks-toc-gap, var(--blocks-space-10, 2.5rem)));
-      inline-size: var(--blocks-toc-rail, 13rem);
+      inset-inline-start: calc(100% + var(--blocks-table-of-contents-gap, var(--blocks-space-10, 2.5rem)));
+      inline-size: var(--blocks-table-of-contents-rail, 13rem);
       margin-block: 0;
     }
 
-    .blocks-toc--pin-64 > .blocks-toc__panel {
+    .blocks-table-of-contents--pin-64 > .blocks-table-of-contents__panel {
       position: sticky;
-      inset-block-start: var(--blocks-toc-pin-top, var(--blocks-space-10, 2.5rem));
+      inset-block-start: var(--blocks-table-of-contents-pin-top, var(--blocks-space-10, 2.5rem));
       /* Insurance for a long contents on a short window. Without it the last
          few sections would sit below the fold of a pinned element and be
          unreachable by scrolling, which is the failure this whole component
@@ -405,21 +405,21 @@
   }
 
   @media (min-width: 76rem) /* bp */ {
-    .blocks-toc-column:has(> .blocks-toc--pin-76) {
+    .blocks-table-of-contents-column:has(> .blocks-table-of-contents--pin-76) {
       position: relative;
     }
 
-    .blocks-toc-column > .blocks-toc--pin-76 {
+    .blocks-table-of-contents-column > .blocks-table-of-contents--pin-76 {
       position: absolute;
       inset-block: 0;
-      inset-inline-start: calc(100% + var(--blocks-toc-gap, var(--blocks-space-10, 2.5rem)));
-      inline-size: var(--blocks-toc-rail, 13rem);
+      inset-inline-start: calc(100% + var(--blocks-table-of-contents-gap, var(--blocks-space-10, 2.5rem)));
+      inline-size: var(--blocks-table-of-contents-rail, 13rem);
       margin-block: 0;
     }
 
-    .blocks-toc--pin-76 > .blocks-toc__panel {
+    .blocks-table-of-contents--pin-76 > .blocks-table-of-contents__panel {
       position: sticky;
-      inset-block-start: var(--blocks-toc-pin-top, var(--blocks-space-10, 2.5rem));
+      inset-block-start: var(--blocks-table-of-contents-pin-top, var(--blocks-space-10, 2.5rem));
       max-block-size: calc(100svh - var(--blocks-space-20, 5rem));
       overflow-y: auto;
       padding: var(--blocks-space-2, 0.5rem) var(--blocks-space-4, 1rem);
@@ -447,13 +447,13 @@
      end.
      ======================================================================== */
 
-  .blocks-toc--disclosure {
+  .blocks-table-of-contents--disclosure {
     position: sticky;
-    inset-block-start: var(--blocks-toc-sticky-top, 0px);
+    inset-block-start: var(--blocks-table-of-contents-sticky-top, 0px);
     /* A sticky box is a positioned box, so it already paints above ordinary
        in-flow content; the index is for the positioned content it will meet in
        an article — figures, annotated images, quote marks. */
-    z-index: var(--blocks-toc-sticky-z, 20);
+    z-index: var(--blocks-table-of-contents-sticky-z, 20);
   }
 
   /* The rows a thumb operates: 22.5px line box + 12px above and below =
@@ -464,13 +464,13 @@
      The knob is READ with a different default rather than DECLARED on the
      variant, and that is the difference between a themeable knob and one that
      only looks themeable: a value declared here would beat any
-     --blocks-toc-row-pad a themer sets on the root, because a declared value
+     --blocks-table-of-contents-row-pad a themer sets on the root, because a declared value
      wins over an inherited one whatever the layers say. */
-  .blocks-toc--disclosure .blocks-toc__link {
-    padding-block: var(--blocks-toc-row-pad, var(--blocks-space-3, 0.75rem));
+  .blocks-table-of-contents--disclosure .blocks-table-of-contents__link {
+    padding-block: var(--blocks-table-of-contents-row-pad, var(--blocks-space-3, 0.75rem));
   }
 
-  .blocks-toc__disclosure {
+  .blocks-table-of-contents__disclosure {
     /* The lifted plane, so the open panel occludes the prose behind it rather
        than printing two texts on top of each other. Every ratio quoted in this
        file has its raised-plane twin recorded beside it. */
@@ -494,11 +494,11 @@
     ::-webkit-details-marker is the older Safari/Chrome spelling neither of the
     other two reaches.
   */
-  .blocks-toc__summary::-webkit-details-marker {
+  .blocks-table-of-contents__summary::-webkit-details-marker {
     display: none;
   }
 
-  .blocks-toc__summary {
+  .blocks-table-of-contents__summary {
     /*
       TARGET SIZE, computed rather than assumed (conventions §5), and it does
       NOT come out to the row's 46.5px: the summary's content is the LABEL, at
@@ -524,7 +524,7 @@
     */
     display: flex;
     align-items: center;
-    min-block-size: var(--blocks-toc-summary-min, 2.75rem);
+    min-block-size: var(--blocks-table-of-contents-summary-min, 2.75rem);
     list-style: none;
     position: relative;
     padding: var(--blocks-space-3, 0.75rem) var(--blocks-space-4, 1rem);
@@ -536,7 +536,7 @@
 
   /* The label inside the summary carries no bottom margin: the summary's own
      padding is the row. */
-  .blocks-toc__summary .blocks-toc__label {
+  .blocks-table-of-contents__summary .blocks-table-of-contents__label {
     margin-block-end: 0;
   }
 
@@ -550,17 +550,17 @@
     repainted as a visible mark by the same mechanism that erases the other
     kind. Same construction, same reasoning, as the disclosure component.
   */
-  .blocks-toc__summary::after {
+  .blocks-table-of-contents__summary::after {
     content: "";
     position: absolute;
     /* The box is turned about its own centre, so centring the box centres the
-       painted chevron on the row. --blocks-toc-caret is the size knob, read
+       painted chevron on the row. --blocks-table-of-contents-caret is the size knob, read
        and never declared here for the reason the row padding above states. */
-    --blocks-toc-caret-box: var(--blocks-toc-caret, 0.5rem);
+    --blocks-table-of-contents-caret-box: var(--blocks-table-of-contents-caret, 0.5rem);
     inset-inline-end: var(--blocks-space-4, 1rem);
-    inset-block-start: calc(50% - var(--blocks-toc-caret-box) / 2);
-    inline-size: var(--blocks-toc-caret-box);
-    block-size: var(--blocks-toc-caret-box);
+    inset-block-start: calc(50% - var(--blocks-table-of-contents-caret-box) / 2);
+    inline-size: var(--blocks-table-of-contents-caret-box);
+    block-size: var(--blocks-table-of-contents-caret-box);
     /* --blocks-ink-dim on the raised plane: light 6.53:1 · dark 6.95:1 — far
        past the 3:1 a non-text indicator owes (WCAG 1.4.11). CanvasText
        fallback because a failed border shorthand resets border-style to `none`
@@ -580,7 +580,7 @@
     transition: rotate var(--blocks-transition-quick);
   }
 
-  .blocks-toc__disclosure[open] > .blocks-toc__summary::after {
+  .blocks-table-of-contents__disclosure[open] > .blocks-table-of-contents__summary::after {
     rotate: -135deg;
   }
 
@@ -608,16 +608,16 @@
     first or last row room to paint outside the clip edge (base.css draws it
     2px wide at a 2px offset; 4px is exactly that).
   */
-  .blocks-toc__disclosure::details-content {
+  .blocks-table-of-contents__disclosure::details-content {
     block-size: 0;
     overflow: clip;
     overflow-clip-margin: 4px;
     transition:
-      block-size var(--blocks-toc-reveal, var(--blocks-transition-base)),
-      content-visibility var(--blocks-toc-reveal, var(--blocks-transition-base)) allow-discrete;
+      block-size var(--blocks-table-of-contents-reveal, var(--blocks-transition-base)),
+      content-visibility var(--blocks-table-of-contents-reveal, var(--blocks-transition-base)) allow-discrete;
   }
 
-  .blocks-toc__disclosure[open]::details-content {
+  .blocks-table-of-contents__disclosure[open]::details-content {
     block-size: auto;
   }
 
@@ -632,8 +632,8 @@
     (The current marker asks for nothing here — it lives in the row's own
     gutter, inside the box.)
   */
-  .blocks-toc__body {
-    max-block-size: var(--blocks-toc-panel-max, 60svh);
+  .blocks-table-of-contents__body {
+    max-block-size: var(--blocks-table-of-contents-panel-max, 60svh);
     overflow-y: auto;
     padding: var(--blocks-space-2, 0.5rem) var(--blocks-space-4, 1rem) var(--blocks-space-4, 1rem);
     scrollbar-width: thin;
@@ -662,7 +662,7 @@
      ======================================================================== */
 
   @media (forced-colors: active) {
-    .blocks-toc__link[aria-current="location"]::before {
+    .blocks-table-of-contents__link[aria-current="location"]::before {
       background-color: SelectedItem;
     }
   }
@@ -691,12 +691,12 @@
      ======================================================================== */
 
   @media print {
-    .blocks-toc-column > .blocks-toc--pin-64,
-    .blocks-toc-column > .blocks-toc--pin-76,
-    .blocks-toc--disclosure {
+    .blocks-table-of-contents-column > .blocks-table-of-contents--pin-64,
+    .blocks-table-of-contents-column > .blocks-table-of-contents--pin-76,
+    .blocks-table-of-contents--disclosure {
       position: static;
       inline-size: auto;
-      margin-block: var(--blocks-toc-margin-block, var(--blocks-space-10, 2.5rem));
+      margin-block: var(--blocks-table-of-contents-margin-block, var(--blocks-space-10, 2.5rem));
     }
 
     /* The scroll containers become plain boxes. Padding and margins are left
@@ -704,22 +704,22 @@
        padding against -8/-16px of margin), so the content lands exactly where
        it did. The current-row marker prints wherever its row does — it is
        inside the row's own box. */
-    .blocks-toc--pin-64 > .blocks-toc__panel,
-    .blocks-toc--pin-76 > .blocks-toc__panel,
-    .blocks-toc__body {
+    .blocks-table-of-contents--pin-64 > .blocks-table-of-contents__panel,
+    .blocks-table-of-contents--pin-76 > .blocks-table-of-contents__panel,
+    .blocks-table-of-contents__body {
       position: static;
       max-block-size: none;
       overflow: visible;
     }
 
-    .blocks-toc__disclosure::details-content {
+    .blocks-table-of-contents__disclosure::details-content {
       content-visibility: visible;
       block-size: auto;
       overflow: visible;
     }
 
     /* The panel is not a lifted surface on paper — it is the contents page. */
-    .blocks-toc__disclosure {
+    .blocks-table-of-contents__disclosure {
       background-color: transparent;
     }
 
@@ -730,7 +730,7 @@
        rather than only the closed ones, because the rule above has just made
        every panel open. (0,2,0) over the closed base rule's (0,1,0); the
        [open] rule carries the same angle and wins harmlessly. */
-    .blocks-toc__disclosure > .blocks-toc__summary::after {
+    .blocks-table-of-contents__disclosure > .blocks-table-of-contents__summary::after {
       rotate: -135deg;
     }
   }

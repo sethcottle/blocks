@@ -147,7 +147,7 @@ Steps for Android.
 | --- | --- | --- | --- | --- |
 | `label` | `tabs` | string | — (required) | The QUESTION the tabs answer ("Platform"), not the answers. Becomes the tab list's accessible name. |
 | `label` | `tab` | string | — (required) | The panel's name. It is the served heading's text and the tab's text — one string, no second place to drift. |
-| `level` | `tab` | 2–6 | 3 | Heading level of the served heading. A skipped level is a hole in the outline, and the outline is the whole of the no-script experience. |
+| `headingLevel` | `tab` | 2–6 | 3 | Heading level of the served heading. A skipped level is a hole in the outline, and the outline is the whole of the no-script experience. Writing `level` is refused by name and pointed here. |
 
 The output is `<blocks-tabs>` around a run of headed `<section>`s: no
 tablist, no `hidden` on anything. The picker is built at runtime from those

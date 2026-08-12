@@ -12,6 +12,12 @@ a11y_summary: State derived from the media element (never optimistic booleans), 
 npx shadcn@latest add @blocks/narration
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/narration/` (`Narration.astro`,
 `narration.css`, `guards.ts`) into `src/components/blocks/narration/` and
 install the behavior package the skin imports:
@@ -129,7 +135,7 @@ attribute the stylesheet hides anything under) is set after that.
 | `title` | `string` | — (required) | The player's visible, load-bearing name: labels the served native player, names the enhanced region, titles the lock-screen card, captions the floating control. Blank fails the build — an audio file with no title is an unlabelled control for a screen reader user. |
 | `duration` | `string` | `undefined` | Display-only `M:SS` shown until real metadata arrives; the player reads true duration off the media element, so a stale value self-corrects. Malformed values fail the build. |
 | `badge` | `string` | `undefined` | Short label above the title ("AI narrated", "Audio version"). **No default** — nothing about how the audio was made is assumed, and no vendor text is baked in. |
-| `attribution` | `{ label: string; href: string }` | `undefined` | Credit link rendered as served HTML under the controls, opening in a new tab with a hidden ", opens in a new tab" note. |
+| `attribution` | `{ label: string; href: string }` | `undefined` | Credit link rendered as served HTML under the controls, opening in a new tab with a hidden " (opens in a new tab)" note. |
 | `persist` | `boolean` | `false` | Opt-in position memory: `localStorage` keyed by the resolved audio URL. Restored only when the saved position is more than 5s from the end; cleared when the narration ends **and** when the reader parks the position back at 0:00 (seeking to the start is a deliberate reset, not a place to resume); every storage access is wrapped (private-mode browsers throw on access). |
 | `speeds` | `number[]` | `[0.75, 1, 1.5, 2]` | The speed cycle, in order; playback starts at the element's own 1×. The build guard **fails** a cycle with no value at or below 1 (slower-than-recorded speech is the option processing-disability listeners need most), a cycle with duplicates (the button advances by position, so a duplicate traps it), or values outside `[0.0625, 16]` (the `playbackRate` range engines support — beyond it the pill would throw on click). |
 | `artwork` | `string` | `undefined` | Media Session artwork URL for lock screens. The title is sent to the Media Session whenever the API exists, artwork or not. |
@@ -174,7 +180,7 @@ Name) breaks for voice-control users.
 | `transcriptNote` | `This audio narrates the article on this page.` | Served, visually hidden. Pass `""` to remove when the audio is not a reading of the page (WCAG 1.2.1 relationship line) |
 | `fallbackLink` | `Download the narration audio file` | Served fallback link inside `<audio>` |
 | `printLabel` | `Narration audio:` | Served print-only URL line |
-| `newTabNote` | `, opens in a new tab` | Served hidden suffix on the attribution link |
+| `newTab` | `' (opens in a new tab)'` | Served hidden suffix inside the attribution link. The leading space is part of the string: it joins a flat accessible name, and without it a reader hears the credit and the note as one word. Same key and same words in every component that announces a new tab |
 
 The spoken time units carry two grammatical numbers only; languages with
 richer plural systems should override `positionOf` and the unit words
@@ -194,6 +200,8 @@ blocks-narration                                data-blocks-part="narration"
     ├── audio.blocks-narration__audio[controls][preload=metadata][aria-labelledby=id]
     │   └── a[href=src]                          — fallback for non-audio user agents
     ├── p.blocks-narration__attribution         data-blocks-part="narration-attribution" (optional)
+    │   └── a[target=_blank][rel="noopener noreferrer"]
+    │       └── span.blocks-narration__new-tab  data-blocks-part="narration-new-tab"     (.blocks-visually-hidden)
     ├── p.blocks-narration__print               data-blocks-part="narration-print"       (print-only URL line)
     └── p.blocks-visually-hidden                data-blocks-part="narration-transcript"  (removable)
 ```
@@ -328,7 +336,7 @@ the spoken value changes.
 | Key | Where | Behavior |
 | --- | --- | --- |
 | `Enter` / `Space` | Play buttons | Native button activation — play/pause. |
-| `Space` | Anywhere on the page | Play/pause, **only after the narration has been started once**, and never inside form fields, buttons, links, editable or shadow-rooted content, or any ARIA role where space already acts (composedPath veto). Documented to AT users via `aria-describedby`. Space is not a character key, so WCAG 2.2 SC 2.1.4 does not require a remapping UI — which is also why J/K/L are deliberately absent. |
+| `Space` | Anywhere on the page | Play/pause, **only after the narration has been started once**, and never when something on the keystroke's composed path already answers Space (see the veto below). Documented to AT users via `aria-describedby`. Space is not a character key, so WCAG 2.2 SC 2.1.4 does not require a remapping UI — which is also why J/K/L are deliberately absent. |
 | `←` / `→` (and `↓` / `↑`) | Scrubber | Seek 5 seconds. |
 | `PageDown` / `PageUp` | Scrubber | Seek 30 seconds. |
 | `Home` / `End` | Scrubber | Start / end (native range behavior). |
@@ -350,6 +358,22 @@ under keyboard focus: dismissal walks focus back to the inline play button,
 and a mid-stream failure (which disables that button) walks it to the
 failure note's retry button instead — both without scrolling, both before
 the control leaves the accessibility tree.
+
+**The Space veto**, in full — the page-wide shortcut stands down whenever
+any element on the keystroke's composed path (not just the focused one, so
+a focusable wrapper around non-focusable content counts, and a field inside
+a shadow root is seen through its host) matches one of:
+
+| Test | Why |
+| --- | --- |
+| `contentEditable` | Space is a character there. |
+| `<a>`, `<audio>`, `<button>`, `<details>`, `<input>`, `<select>`, `<summary>`, `<textarea>`, `<video>` | The element's own activation or transport key. |
+| `role` of `button`, `checkbox`, `combobox`, `gridcell`, `link`, `listbox`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `radio`, `searchbox`, `slider`, `spinbutton`, `switch`, `tab`, `textbox`, `treeitem` | A component that behaves like a button often is not one. |
+| **Focusable (`tabindex >= 0`) and actually scrollable** | Space is the platform's scroll key on a focused scroll container. This is a behavior test, not a role list, on purpose: every focusable scroll container in this kit is `role="group"` — a code fence, a wide table, a product shelf, the carousel filmstrip, the lightbox stage — and `group` cannot be vetoed by name, because this player's own floating control is a `role="group"` wrapper and would veto its own shortcut. It also covers hand-written consumer scrollers, and it stops applying the moment the element has nothing left to scroll. |
+| **A modal `<dialog>` the keystroke came from, that does not contain this player** | `showModal()` makes the rest of the page inert; a page-wide shortcut must not act for a region the platform has declared inert. Without this the reader could start a player, open an image in the kit's own lightbox, press Space expecting to pan — and toggle a player behind an inert backdrop that no on-screen control could reach. A player *inside* the open dialog keeps its shortcut. A popover is not a barrier: it leaves the rest of the page live. |
+
+The event is also left alone when it is already `defaultPrevented`, when it
+carries Ctrl/Cmd/Alt/Shift, or during IME composition.
 
 **Media Session.** Whenever the API exists, lock screens and hardware keys
 get the title (and optional artwork) with play/pause/seekbackward/

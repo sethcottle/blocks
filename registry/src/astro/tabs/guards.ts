@@ -73,10 +73,10 @@ export function assertStructureText(
 }
 
 /** The heading level a panel opens with when the tablist is not there. */
-export function assertHeadingLevel(label: string, level: number): void {
-  if (!Number.isInteger(level) || level < 2 || level > 6) {
+export function assertHeadingLevel(label: string, headingLevel: number): void {
+  if (!Number.isInteger(headingLevel) || headingLevel < 2 || headingLevel > 6) {
     fail("Tab", `label: ${label}`, [
-      `level={${String(level)}} is not a heading level. Use a whole number from 2 to 6.`,
+      `headingLevel={${String(headingLevel)}} is not a heading level. Use a whole number from 2 to 6.`,
       "It is the level of the heading this panel opens with when the tab strip is not there, so it should be one step below the section the tab set sits in.",
     ]);
   }

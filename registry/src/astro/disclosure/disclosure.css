@@ -73,7 +73,7 @@
        box that silently is not there (border-style would reset to `none` if
        the shorthand failed). */
     border: var(--blocks-hairline, 1px) solid var(--blocks-rule, CanvasText);
-    border-radius: var(--blocks-radius-3);
+    border-radius: var(--blocks-radius-3, 8px);
     /* The padding lives on the parts: the summary owns its own so the row a
        pointer lands on — and the row the focus ring is drawn around — is the
        full width of the box rather than the width of the words, and the body
@@ -90,7 +90,7 @@
      gap, not two, which is also what the source's start-margin system
      produced. */
   :where(.blocks-disclosure) {
-    margin-block: var(--blocks-space-8);
+    margin-block: var(--blocks-space-8, 2rem);
   }
 
   /* [hidden] restated at class specificity (conventions §1.3), so an author
@@ -209,7 +209,7 @@
       rule above gives the <details>, so the two still move together if that
       token changes.
     */
-    border-radius: var(--blocks-radius-3);
+    border-radius: var(--blocks-radius-3, 8px);
     font-size: var(--blocks-fs-body);
     /*
       Set from a token rather than inherited, and that is a deviation from
@@ -384,12 +384,12 @@
   */
   .blocks-disclosure__summary:hover,
   .blocks-disclosure > summary:hover {
-    background-color: var(--blocks-bg-row);
+    background-color: var(--blocks-bg-row, Canvas);
   }
 
   .blocks-disclosure__summary:hover::after,
   .blocks-disclosure > summary:hover::after {
-    border-color: var(--blocks-accent);
+    border-color: var(--blocks-accent, Highlight);
   }
 
   /* No :focus rule of any kind. base.css draws one visible ring for the

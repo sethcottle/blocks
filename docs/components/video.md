@@ -12,6 +12,12 @@ a11y_summary: Exactly two legal caption states (real captions track or a typed s
 npx shadcn@latest add @blocks/video
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/video/` (`Video.astro`,
 `VideoRuntime.astro`, `video.css`, `guards.ts`) into
 `src/components/blocks/video/` and install the behavior package the skin
@@ -90,11 +96,12 @@ live and never plays against it):
 />
 ```
 
-Hand-written HTML for component-free markdown pages (copy whole; the page
-template must also import the runtime once —
+Plain-markdown pipelines (no component layer) hand-write the identical
+markup. This is the canonical copy block — copy it whole; the guard below
+refuses a trimmed one. The page template must also import the runtime once —
 `<script>import "@blocks-md/core/behaviors/video";</script>` — but ONLY
 when a page uses `demo` or a described-version link; plain captioned
-playback needs no script at all):
+playback needs no script at all:
 
 ```html
 <blocks-video class="blocks-video" data-blocks-part="video">
@@ -115,15 +122,36 @@ playback needs no script at all):
 </blocks-video>
 ```
 
-The hand-written form has no build guards — the rules the component
-enforces (captions-or-silent, a labelled video, no `autoplay`, intrinsic
-dimensions, a poster, root-relative tracks) are YOUR contract to keep on
-that path. So is `class="blocks-video"` on the root: `video.css` restates
+Wire the hand-written path into your build so a trimmed video refuses to
+build (see Accessibility → build guards):
+
+```ts
+import { assertVideoMarkup } from '@/components/blocks/video/guards';
+
+// wherever you load content, e.g. per collection entry:
+assertVideoMarkup(entry.body, `src/content/posts/${entry.id}.md`);
+```
+
+`assertVideoMarkup` enforces the same rules the component enforces from its
+props: captions-or-silent (the silent claim is `data-silent` on the
+`<video>`, which the component emits for exactly this reason), a labelled
+video, no `autoplay`, intrinsic dimensions, a poster, root-relative tracks,
+`controls`, and `class="blocks-video"` on the root — `video.css` restates
 `[hidden]` at that class's specificity (conventions §1.3 — the guarantee an
-author `display` rule can never silently defeat `[hidden]`), and a root
-without the class opts out of it. Never write `autoplay`: the runtime strips it defensively, but
-by the time it can, the video has already moved at a reader whose motion
-preference was never consulted.
+author `display` rule can never silently defeat `[hidden]`), so a root
+without the class opts out of it. Never write `autoplay`: the guard refuses
+it, and the runtime strips it defensively, but by the time the runtime can,
+the video has already moved at a reader whose motion preference was never
+consulted.
+
+**The one rule this path cannot express.** `noAudioDescription` — the claim
+that the existing audio already conveys every important visual detail — has
+no spelling in the served markup, so the audio-description obligation is the
+one refusal `assertVideoMarkup` cannot complete. A description track and a
+described-version link are both visible in the markup and are accepted; a
+video that means "no description needed" simply cannot say so here. Where
+audio description is the question, use `<Video>`, which can refuse the
+omission.
 
 No JavaScript, script blocked, script still in flight: the reader gets a
 paused, captioned, labelled video with the platform's own controls — the
@@ -340,6 +368,18 @@ descriptions track; a non-silent video with no AD path and no
 `noAudioDescription`; contradictory AD combinations; `demo` without
 `silent`; `demo` with `describedSrc`; a `silent` claim ffprobe can
 disprove.
+
+**On the hand-written path**, `assertVideoMarkup(body, file)` refuses the
+same set from the served markup — a missing caption track with no
+`data-silent`, both together, a `data-silent` video with no text
+equivalent, a dangling or absent `aria-labelledby`, a name written as
+`aria-label`, missing `width`/`height`/`poster`/`controls`, `autoplay`, a
+cross-origin text track, and a root that lost `class="blocks-video"`. Run
+it over your content bodies (see Usage); in `"mdx"` mode it refuses
+hand-written video markup outright, because MDX passes literal HTML through
+as JSX where none of these checks would run. The audio-description
+obligation is the one rule it cannot complete — `noAudioDescription` has no
+served spelling.
 
 **Runtime bail-outs**: no `<video>`, or demo mode without its stage, makes
 the runtime refuse to enhance (and refuse to set `data-blocks-ready`),

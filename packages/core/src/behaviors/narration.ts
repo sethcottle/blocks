@@ -73,7 +73,13 @@
   through the window-keyed registry so duplicate bundles cannot double-bind,
   armed only after the reader first presses play, and vetoed per keystroke by
   a composedPath() scan over form fields, buttons, contenteditable, shadow
-  roots, and ARIA roles where space already means something. Space is
+  roots, ARIA roles where space already means something, ANY FOCUSED ELEMENT
+  WITH SOMEWHERE TO SCROLL (space is the platform's scroll key there, and a
+  role list cannot name the kit's own `role="group"` scrollers without the
+  player's own group wrapper vetoing itself), and ANY MODAL <dialog> THE
+  KEYSTROKE CAME FROM that does not contain this player — a page-wide
+  shortcut must not act for a region the platform has declared inert.
+  Space is
   deliberately the only shortcut: WCAG 2.2 SC 2.1.4 governs shortcuts built
   from letter/punctuation/number/symbol characters, and space is none of
   those, so it sits outside the criterion; J/K/L would be inside it and would
@@ -244,8 +250,19 @@ export interface NarrationStrings {
   fallbackLink: string;
   /** Served by the Astro skin: label of the print-only URL line. */
   printLabel: string;
-  /** Served by the Astro skin: hidden suffix on the attribution link. */
-  newTabNote: string;
+  /**
+   * Served by the Astro skin: hidden suffix inside the attribution link,
+   * which opens a new tab and must say so.
+   *
+   * One key name, one string, one whitespace contract across the kit —
+   * `newTab: " (opens in a new tab)"`, the space IN the string, never in
+   * the markup (prose/strings.ts holds the normative note). THE LEADING
+   * SPACE IS LOAD BEARING and must survive translation: the accessible
+   * name is the concatenation of the anchor's text nodes, several engines
+   * historically inserted no separator, and without it a reader hears
+   * "ElevenLabs(opens in a new tab)" as one word.
+   */
+  newTab: string;
 }
 
 export const defaultNarrationStrings: NarrationStrings = {
@@ -282,7 +299,7 @@ export const defaultNarrationStrings: NarrationStrings = {
   transcriptNote: "This audio narrates the article on this page.",
   fallbackLink: "Download the narration audio file",
   printLabel: "Narration audio:",
-  newTabNote: ", opens in a new tab",
+  newTab: " (opens in a new tab)",
 };
 
 /*
@@ -407,6 +424,16 @@ interface NarrationController {
   toggle(): void;
   /** Pause because a rival claimed the page — the announcement stays silent. */
   pauseForRival(): void;
+  /**
+   * Whether this player's element is inside `container`.
+   *
+   * Asked by the Space veto to answer one question: when a keystroke arrives
+   * from inside a modal dialog, is the player the shortcut would toggle
+   * inside that dialog too, or out on the inert page behind it. Exposed as a
+   * predicate rather than as the element, so the coordination layer stays a
+   * set of capabilities rather than a set of DOM handles.
+   */
+  isInside(container: Node): boolean;
 }
 
 interface Coordination {
@@ -464,32 +491,113 @@ const SPACE_IS_TAKEN_TAGS = new Set([
 ]);
 
 /*
+  THE MODAL TEST. `:modal` shipped after `<dialog>` did in two engines
+  (Safari 15.4–15.5, Firefox 98–102), and `matches()` throws on a pseudo-class
+  the engine does not know, so the selector is probed once and cached. The
+  fallback over-vetoes for a NON-modal open dialog in those two versions,
+  which costs the shortcut a keystroke and never steals one — the safe
+  direction for a veto.
+*/
+let modalSelector: string | null = null;
+
+function modalDialogSelector(): string {
+  if (modalSelector !== null) return modalSelector;
+  /* Off the DOM there is nothing to probe with and no keystroke to answer;
+     the answer is never read, and this keeps the module importable
+     server-side like every other file in behaviors/ (see ./shared). */
+  if (typeof document === "undefined") return ":modal";
+  modalSelector = ":modal";
+  try {
+    document.createElement("dialog").matches(":modal");
+  } catch {
+    modalSelector = "[open]";
+  }
+  return modalSelector;
+}
+
+/*
   composedPath() rather than document.activeElement. A field inside a shadow
   root reports its host as the active element, so a custom editor would read
   as a plain div and the shortcut would fire mid-sentence. The path also lets
   an interactive ancestor veto, which covers a focusable wrapper around
   non-focusable content.
 */
-function spaceIsSpokenFor(event: KeyboardEvent): boolean {
+function spaceIsSpokenFor(event: KeyboardEvent, active: NarrationController): boolean {
   for (const node of event.composedPath()) {
     if (!(node instanceof HTMLElement)) continue;
     if (node.isContentEditable) return true;
     if (SPACE_IS_TAKEN_TAGS.has(node.tagName)) return true;
     const role = node.getAttribute("role");
     if (role !== null && SPACE_IS_TAKEN.has(role)) return true;
+
+    /*
+      SPACE IS THE SCROLL KEY on a focused scroll container, and the role
+      lists above cannot say so. Every focusable scroll container this kit
+      mints is `role="group" tabindex="0"` — prose-pre, prose-table,
+      product-shelf (a build error to omit, guards.ts), the carousel
+      filmstrip, the playground panes, and the lightbox stage — and `group`
+      cannot go in SPACE_IS_TAKEN, because the player's own floating control
+      is a `role="group"` wrapper and would start vetoing its own shortcut.
+
+      So the test is the behaviour rather than the label: this element takes
+      focus AND has somewhere to scroll, which is exactly "the platform
+      already answers Space here". It needs no role list, it covers
+      hand-written consumer scrollers a role list would miss, and it goes
+      false again the moment scroll-region demotes a fence that no longer
+      overflows — at which point Space is the page key and the shortcut is
+      welcome to it. Nothing calls preventDefault on the platform's own
+      scroll keys, so the defaultPrevented guard below never caught this.
+
+      Ordered after the cheap tests and gated on tabIndex first: the
+      scrollWidth read is a layout flush, and it runs only for a focusable
+      node on the path of a bare Space press.
+    */
+    if (
+      node.tabIndex >= 0 &&
+      (node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight)
+    ) {
+      return true;
+    }
+
+    /*
+      THE TOP LAYER, and the general rule it settles: a page-wide shortcut
+      must not act for a region the platform has declared inert.
+
+      `showModal()` makes every element outside the dialog inert — including
+      this player, its card, and its floating control, which is in the top
+      layer but was shown first. Keydowns raised inside the dialog still
+      bubble to `document`, so without this the shortcut fired for a player
+      the reader could neither see nor stop: the only ways out were Escape,
+      closing the image they were reading, or Space again. The kit's own
+      lightbox is the concrete case — its stage is a scroll container whose
+      whole pan model is the platform's, and Space is part of that set.
+
+      A player INSIDE the open dialog is not inert and keeps its shortcut,
+      which is why this asks the controller rather than vetoing on sight.
+      Only modal dialogs qualify: a popover, however it is styled, leaves the
+      rest of the page live, so it makes nothing inert and vetoes nothing.
+    */
+    if (
+      node.tagName === "DIALOG" &&
+      node.matches(modalDialogSelector()) &&
+      !active.isInside(node)
+    ) {
+      return true;
+    }
   }
   return false;
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {
   const state = coordination();
-  if (event.code !== "Space" || state.active === null) return;
+  const active = state.active;
+  if (event.code !== "Space" || active === null) return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   if (event.isComposing || event.defaultPrevented) return;
-  if (spaceIsSpokenFor(event)) return;
+  if (spaceIsSpokenFor(event, active)) return;
 
   event.preventDefault();
-  state.active.toggle();
+  active.toggle();
 }
 
 function registerInstance(controller: NarrationController): () => void {
@@ -1352,6 +1460,7 @@ export class BlocksNarration extends BaseElement {
         this.yieldingToAnother = true;
         rivalAudio.pause();
       },
+      isInside: (container) => container.contains(this),
     };
     this.unregister = registerInstance(this.controller);
   }

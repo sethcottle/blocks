@@ -30,6 +30,15 @@
   an image the button already names, so describing it again would be the
   same sentence twice in one control.
 
+  THE FILMSTRIP'S NAME IS SERVED ON THE ROOT AND ONLY EVER LIVES IN ONE
+  PLACE. `role="group" aria-labelledby` below is what names the figure list
+  with no script at all. When the runtime turns the stage into a focusable
+  scroller it takes that naming OVER — the strip becomes the named group and
+  the root stands down — and hands it back the moment the strip stops being a
+  tab stop. Do not also write `role`/`aria-labelledby` on the stage in
+  hand-written markup: two groups with one name around one set of images is
+  the set announced twice, in every state, forever.
+
   aria-disabled RATHER THAN disabled on the step buttons of the picker
   variants, so pressing next to the end of the set never destroys the focus
   of the reader who was pressing it (a disabled element cannot hold focus).
@@ -196,8 +205,24 @@ const isFilmstrip = variant === "filmstrip";
   <span class="blocks-visually-hidden" id={labelId}>{label}</span>
 
   {
+    /*
+      SERVED `hidden`, and that is the served document telling the truth
+      rather than an enhancement gate. The sentence describes a horizontal
+      scroller driven by arrow keys, and without the script there is no
+      scroller here at all: the stage is a vertical figure list (carousel.css
+      gates `display: flex; overflow: auto hidden` behind [data-blocks-ready])
+      that scrolls nowhere and holds no tab stop. Visually hidden text is
+      still IN the accessibility tree, so a reader browsing linearly would
+      meet a false instruction. The runtime un-hides it in lockstep with the
+      tab stop — only while the strip both exists and overflows — and puts it
+      back behind [hidden] on disconnect. Same lockstep prose and
+      product-shelf get from the same shared machine
+      (@blocks-md/core/behaviors/scroll-region).
+    */
+  }
+  {
     isFilmstrip && (
-      <span class="blocks-visually-hidden blocks-carousel__hint" id={hintId}>
+      <span class="blocks-visually-hidden blocks-carousel__hint" id={hintId} hidden>
         {text.filmstripHint}
       </span>
     )

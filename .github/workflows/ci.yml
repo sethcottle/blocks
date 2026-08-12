@@ -1,4 +1,4 @@
-# CI — type-safety, playground build, lint.
+# CI — type-safety, distribution-surface consistency, playground build, lint.
 #
 # pnpm version comes from the root package.json "packageManager" field (single
 # source of truth — pnpm/action-setup reads it when no version input is given).
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   check:
-    name: check / build / lint
+    name: check / distribution / build / lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -36,6 +36,15 @@ jobs:
 
       - name: Typecheck (astro check + tsc across the workspace)
         run: pnpm check
+
+      # The kit's rule — invariants are build errors, not lint warnings — applied
+      # to the surface a consumer meets first: registry index vs item documents,
+      # files[] paths and types, the conventions §9 doc template, and llms.txt
+      # against the docs' own frontmatter. Blocking on purpose (no
+      # continue-on-error): a registry that disagrees with its docs installs a
+      # component nobody described. Runs in well under a second, no network.
+      - name: Distribution surface (registry / docs / llms.txt)
+        run: pnpm check:distribution
 
       - name: Build playground
         run: pnpm --filter @blocks-md/playground build

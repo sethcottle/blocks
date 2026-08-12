@@ -12,6 +12,12 @@ a11y_summary: The card holds exactly one focusable element by construction (the 
 npx shadcn@latest add @blocks/call-to-action
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/call-to-action/` into your project
 (conventionally `src/components/blocks/call-to-action/`) —
 `CallToAction.astro`, `call-to-action.css`, and `guards.ts` travel together.
@@ -84,7 +90,7 @@ build error: the platform replaces it.
 the card lands:
 
 ```astro
-<CallToAction level={2} heading="…" description="…" action={{ as: 'link', label: '…', to: '/…' }} />
+<CallToAction headingLevel={2} heading="…" description="…" action={{ as: 'link', label: '…', to: '/…' }} />
 ```
 
 **New tabs.** Off by default. When on, the announcement and
@@ -162,7 +168,7 @@ assertCallToActionMarkup(entry.body, `src/content/posts/${entry.id}.md`);
 
 // component-capable content (.mdx) runs the same guard with format "mdx",
 // which refuses hand-written card markup outright — there the component is
-// available, and only the component runs the badge, level, refused-scheme,
+// available, and only the component runs the badge, headingLevel, refused-scheme,
 // and GET-query rules:
 assertCallToActionMarkup(entry.body, `src/content/posts/${entry.id}.mdx`, 'mdx');
 ```
@@ -172,7 +178,7 @@ assertCallToActionMarkup(entry.body, `src/content/posts/${entry.id}.mdx`, 'mdx')
 | Name          | Type                                | Default      | Description                                                                 |
 | ------------- | ----------------------------------- | ------------ | --------------------------------------------------------------------------- |
 | `heading`     | `string`                            | — (required) | The card's heading, and its only entry in the document outline. Empty is a build error. |
-| `level`       | `2 \| 3 \| 4 \| 5 \| 6`             | `3`          | The heading's level. The page's choice: one step below the section the card sits in. There is no `h1`. Anything else is a build error. |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6`             | `3`          | The heading's level. The page's choice: one step below the section the card sits in. There is no `h1`. Anything else is a build error. |
 | `description` | `string`                            | — (required) | One sentence saying what taking the action does. A plain string, not a slot — a link inside it would be a second control. Empty is a build error. |
 | `badge`       | `string`                            | —            | A short label above the heading. Empty, longer than 32 characters (counted as graphemes, so a translated or emoji badge is charged what a reader counts), or ending in sentence punctuation in any script (`.` `!` `?` `。` `！` `？` `।` `؟` `…` — the Unicode `Sentence_Terminal` property, plus the ellipsis) is a build error — see Accessibility. |
 | `action`      | `CallToActionAction`                | — (required) | The one action. See below.                                                    |
@@ -215,7 +221,7 @@ default and ship an unannounced new tab (DECISIONS entry 11).
 ```text
 div.blocks-call-to-action                      data-blocks-part="call-to-action"
 ├── p.blocks-call-to-action__badge             data-blocks-part="call-to-action-badge"        (only with `badge`)
-├── h2–h6.blocks-call-to-action__heading       data-blocks-part="call-to-action-heading"      (tag from `level`)
+├── h2–h6.blocks-call-to-action__heading       data-blocks-part="call-to-action-heading"      (tag from `headingLevel`)
 ├── p.blocks-call-to-action__description       data-blocks-part="call-to-action-description"
 └── ONE of:
     a.blocks-call-to-action__action            data-blocks-part="call-to-action-action"       (as: 'link'; target/rel only with newTab)
@@ -443,7 +449,7 @@ component's frontmatter and throws at build time — naming the card by its
 heading and printing the fix — when:
 
 - `heading` or `description` is missing, empty, or whitespace;
-- `level` is not a whole number from 2 to 6;
+- `headingLevel` is not a whole number from 2 to 6;
 - `badge` is present but empty, longer than 32 graphemes, or ends in sentence
   punctuation in any script (a sentence in a badge is a fact where heading
   navigation cannot reach it);
@@ -541,6 +547,6 @@ first, so documenting these copy blocks in a post does not trip the rules.
   association, and a live region — none of which belong in a card built around
   one control. This component's `submit` variant carries hidden fields only.
 - **Do not give the card an `h1`, or let one card dictate the outline.** The
-  level is a prop for exactly this reason: a card lands inside somebody else's
+  `headingLevel` is a prop for exactly this reason: a card lands inside somebody else's
   article, and a heading that skips a level is a hole in that document's
   structure (WCAG 1.3.1).

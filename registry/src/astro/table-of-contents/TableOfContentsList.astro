@@ -16,11 +16,11 @@
   exactly one <ol> and never reach the recursion.
 */
 
-import type { TocNode } from "./guards";
+import type { TableOfContentsNode } from "./guards";
 
 interface Props {
   /** This level's headings, each carrying the headings nested under it. */
-  nodes: TocNode[];
+  nodes: TableOfContentsNode[];
   /** Draw the decorative index column ("01", "02"). Top level only — see the
       note on the span below. */
   numbered: boolean;
@@ -45,21 +45,21 @@ const showIndex = numbered && level === 1;
    the component's own rules then build on. */
 ---
 
-<ol class="blocks-toc__list" role="list" data-blocks-part="toc-list">
+<ol class="blocks-table-of-contents__list" role="list" data-blocks-part="table-of-contents-list">
   {
     nodes.map((node, index) => (
-      <li class="blocks-toc__item" data-blocks-part="toc-item">
+      <li class="blocks-table-of-contents__item" data-blocks-part="table-of-contents-item">
         {/*
-          data-blocks-toc-target rather than letting the runtime parse the
+          data-blocks-table-of-contents-target rather than letting the runtime parse the
           href: a link's .hash comes back percent-encoded, so a heading id with
           an accent or a CJK character would need a decode round trip to match
           the element it points at. The attribute is the id, verbatim.
         */}
         <a
-          class="blocks-toc__link"
-          data-blocks-part="toc-link"
+          class="blocks-table-of-contents__link"
+          data-blocks-part="table-of-contents-link"
           href={`#${node.slug}`}
-          data-blocks-toc-target={node.slug}
+          data-blocks-table-of-contents-target={node.slug}
         >
           {/*
             The index is decorative, and aria-hidden for a reason worth
@@ -72,8 +72,8 @@ const showIndex = numbered && level === 1;
           */}
           {showIndex && (
             <span
-              class="blocks-toc__index blocks-tabular"
-              data-blocks-part="toc-index"
+              class="blocks-table-of-contents__index blocks-tabular"
+              data-blocks-part="table-of-contents-index"
               aria-hidden="true"
             >
               {String(index + 1).padStart(2, "0")}

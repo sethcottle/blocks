@@ -12,6 +12,12 @@ a11y_summary: The scroll viewport is a focusable, named, described group in the 
 npx shadcn@latest add @blocks/product-shelf
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/product-shelf/` into your project
 (conventionally `src/components/blocks/product-shelf/`) — `ProductShelf.astro`,
 `product-shelf.css`, and `guards.ts` travel together. The component paints
@@ -48,10 +54,10 @@ import ProductCard from '@/components/blocks/product-card/ProductCard.astro';
 ---
 
 <ProductShelf heading="Power">
-  <ProductCard as="li" headingLevel={3} name="Anker 737 Power Bank"
+  <ProductCard as="li" headingLevel={3} heading="Anker 737 Power Bank"
     url="https://example.com/anker-737" relationship="affiliate"
     reason="24,000 mAh with a 140W USB-C port." />
-  <ProductCard as="li" headingLevel={3} name="Nitecore NB10000 Gen 3"
+  <ProductCard as="li" headingLevel={3} heading="Nitecore NB10000 Gen 3"
     url="https://example.com/nb10000" relationship="affiliate"
     reason="Carbon fibre, 150g." />
 </ProductShelf>

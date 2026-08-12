@@ -12,6 +12,12 @@ a11y_summary: Overflow scrollers are reachable by keyboard (WCAG 2.1.1) and name
 npx shadcn@latest add @blocks/prose
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 One item installs three components. Manual: copy
 `registry/src/astro/prose/` (`ProseTable.astro`, `ProsePre.astro`,
 `ProseLink.astro`, `prose-table.css`, `prose-pre.css`, `prose-link.css`,
@@ -249,7 +255,7 @@ blocks-prose-pre.blocks-prose-pre                   data-blocks-part="prose-pre"
 
 a.blocks-prose-link                                 data-blocks-part="prose-link"
 ├── (the link text)
-├── span.blocks-visually-hidden                     data-blocks-part="prose-link-note"
+├── span.blocks-visually-hidden                     data-blocks-part="prose-link-new-tab"
 └── svg.blocks-prose-link__mark                     data-blocks-part="prose-link-mark"
 ```
 

@@ -14,12 +14,12 @@
     },
     {
       "path": "registry/src/astro/callout/callout.css",
-      "type": "registry:component",
+      "type": "registry:file",
       "target": "src/components/blocks/callout/callout.css"
     },
     {
       "path": "registry/src/astro/callout/guards.ts",
-      "type": "registry:component",
+      "type": "registry:file",
       "target": "src/components/blocks/callout/guards.ts"
     }
   ],

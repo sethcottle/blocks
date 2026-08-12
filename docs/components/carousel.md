@@ -12,6 +12,12 @@ a11y_summary: The picker is a real tablist with manual activation (arrowing move
 npx shadcn@latest add @blocks/carousel
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/carousel/` (`Carousel.astro`,
 `carousel.css`, `guards.ts`) into `src/components/blocks/carousel/` and
 install the behavior package the skin imports:
@@ -147,15 +153,48 @@ once — `<script>import "@blocks-md/core/behaviors/carousel";</script>`):
 </blocks-carousel>
 ```
 
+The filmstrip's hand-written form is the same tree without the picker: the
+root, the set's name span, an operating-hint span, the frame and the stage.
+Two rules that are easy to get wrong by hand, both of them things the runtime
+undoes if you do them itself:
+
+```html
+<blocks-carousel class="blocks-carousel" role="group" aria-labelledby="c2-label"
+  variant="filmstrip" style="--blocks-carousel-aspect: 3 / 2;">
+  <span class="blocks-visually-hidden" id="c2-label">Workbench photos</span>
+
+  <!-- SERVED `hidden`. Without the script the stage is a vertical figure
+       list that scrolls nowhere and holds no tab stop, so this sentence is
+       false; the runtime un-hides it only while the strip both exists and
+       overflows, and re-hides it on disconnect. -->
+  <span class="blocks-visually-hidden blocks-carousel__hint" id="c2-hint" hidden>
+    Horizontally scrollable. While the strip is focused, the arrow keys scroll it;
+    Home and End jump to its ends.
+  </span>
+
+  <div class="blocks-carousel__frame">
+    <!-- NO role, NO aria-labelledby, NO tabindex here. The runtime hands the
+         root's naming to the stage for exactly as long as the stage is a tab
+         stop, and hands it back when it stops being one. Writing them here
+         would nest a second group with the same name inside the first. -->
+    <div class="blocks-carousel__stage">…figures…</div>
+  </div>
+
+  <div class="blocks-carousel__controls" hidden>…two disabled aria-hidden steps…</div>
+</blocks-carousel>
+```
+
 No JavaScript, script blocked, script still in flight, print: the reader
 gets the served document — every image, in order, as a plain vertical figure
 list with its captions. Nothing about it is degraded. The controls render
 with the `hidden` attribute (out of layout and the accessibility tree — a
 picker that picks nothing must not be offered), `role="tabpanel"` is
 deliberately absent from served HTML (an orphan tab panel announces "tab
-panel" beside tabs that do not exist), and both are added only when the
-runtime attaches and sets `data-blocks-ready` — the only attribute the
-stylesheet rearranges under.
+panel" beside tabs that do not exist), the filmstrip's operating hint is
+served `hidden` because it describes keys that scroll nothing until the
+runtime attaches, and all three are changed only when the runtime attaches
+and sets `data-blocks-ready` — the only attribute the stylesheet rearranges
+under.
 
 ## Props
 
@@ -197,7 +236,7 @@ concatenation):
 | `chooseImage` | `Choose an image` | The tablist's name (served hidden text; runtime fallback for hand-written markup). |
 | `previousImage` / `nextImage` | `Previous image` / `Next image` | Step-button names — served hidden real text inside each button. |
 | `dotName` | `Image {index} of {total}: {label}` | A dot's name. Position **and** the slide's own name: a dot shows nothing of its image, and a bare position would break the name graph. |
-| `filmstripHint` | `Horizontally scrollable. While the strip is focused, the arrow keys scroll it; Home and End jump to its ends.` | The filmstrip's operating hint — hidden document text referenced by `aria-describedby`, applied and removed in lockstep with the conditional tab stop. |
+| `filmstripHint` | `Horizontally scrollable. While the strip is focused, the arrow keys scroll it; Home and End jump to its ends.` | The filmstrip's operating hint — document text, served `hidden` (it is false until the strip is a real overflowing scroller) and revealed, referenced by `aria-describedby`, in lockstep with the conditional tab stop. |
 
 ## Anatomy
 
@@ -208,7 +247,7 @@ does not:
 ```text
 blocks-carousel[variant][role=group][aria-labelledby]   data-blocks-part="carousel"
 ├── span.blocks-visually-hidden (the set's name)
-├── span.blocks-carousel__hint (filmstrip only; hidden hint text)
+├── ✚ span.blocks-carousel__hint[hidden] (filmstrip; revealed while the strip scrolls)
 ├── div.blocks-carousel__frame                          data-blocks-part="carousel-frame"
 │   └── div.blocks-carousel__stage                      data-blocks-part="carousel-stage"
 │       └── figure.blocks-carousel__slide ×N            data-blocks-part="carousel-slide"
@@ -226,7 +265,7 @@ blocks-carousel[variant][role=group][aria-labelledby]   data-blocks-part="carous
 │       ├── div.blocks-carousel__viewport (thumbnails)  data-blocks-part="carousel-viewport"
 │       └── div.blocks-carousel__track[role=tablist]    data-blocks-part="carousel-track"
 │           ├── button.blocks-carousel__thumb[role=tab] data-blocks-part="carousel-thumb"
-│           │   ├── img.blocks-carousel__thumb-media (alt="" presentation)
+│           │   ├── img.blocks-carousel__thumb-media (alt="" presentation)  data-blocks-part="carousel-thumb-media"
 │           │   └── span.blocks-visually-hidden (the slide's name)
 │           └── button.blocks-carousel__dot[role=tab]   data-blocks-part="carousel-dot"
 │               └── span.blocks-visually-hidden ("Image 3 of 9: …")
@@ -236,10 +275,30 @@ blocks-carousel[variant][role=group][aria-labelledby]   data-blocks-part="carous
 At enhance time the runtime adds, and at disconnect fully removes:
 `aria-roledescription` on the root; `role="tabpanel"`, `aria-labelledby`,
 a roving `tabindex`, and `hidden="until-found"` on the slides (picker
-variants); `role="group"`, the set's name, the hint reference, and a
-conditional `tabindex="0"` on the stage (filmstrip). `disconnectedCallback`
-is the full inverse, so a client-side router that moves the element passes
-it through served-complete and it re-enhances cleanly.
+variants).
+
+The **filmstrip** is the shared scroll-region machine
+(`@blocks-md/core/behaviors/scroll-region`, the same one behind `prose-pre`,
+`prose-table` and `product-shelf`), so its stage carries a `role="group"`, the
+set's name, the hint reference and `tabindex="0"` only **while the strip
+genuinely overflows** — never while it holds focus, whatever the width. Four
+things move it: a scroll, a resize of the strip *or of its first figure*, any
+mutation inside it (a client-side filter that shortens the set re-measures),
+and `document.fonts.ready`. Two consequences to design around:
+
+- **The set's name is handed over, never copied.** While the stage is the tab
+  stop it is the named group and the root drops its own `role`/
+  `aria-labelledby`; the moment the stage stops being a tab stop the root takes
+  them back. There is exactly one named group in every state, and it is always
+  the element a reader can land on.
+- **The operating hint is served `hidden`** and revealed in the same step —
+  it describes arrow keys that scroll nothing until the strip is a real
+  scroller, and visually hidden text is still in the accessibility tree.
+
+`disconnectedCallback` is the full inverse of all of it (naming back on the
+root, stop and description off the stage, hint back behind `[hidden]`), so a
+client-side router that moves the element passes it through served-complete
+and it re-enhances cleanly.
 
 ## Theming
 
@@ -294,7 +353,24 @@ miniature shows. Dots carry position **and** name ("Image 3 of 9: The empty
 state") — every variant keeps the full accessible-name graph. Enhanced
 filmstrip: the figure list itself becomes a labelled `role="group"` scroller
 with an `aria-describedby` operating hint and a **conditional** tab stop
-(none when the set fits — and never demoted while it holds focus).
+(none when the set fits — and never demoted while it holds focus). The name
+is the root's, **handed over** for exactly as long as the strip is that tab
+stop rather than duplicated onto it, so a reader never meets two groups with
+one name around one set of images; the hint is served `hidden` and revealed in
+the same step, because until the strip is a real scroller it describes keys
+that do nothing.
+
+**The filmstrip runs the kit's shared scroll-region machine** — literally the
+same code as `prose-pre`, `prose-table` and `product-shelf`
+(`@blocks-md/core/behaviors/scroll-region`), which is why the stop, the group,
+the name, the description and the hint span's visibility can only ever change
+together, why a strip that stops overflowing after a client-side filter or a
+webfont swap re-measures at all, and why a scroll frame that changes nothing
+writes nothing to the accessibility tree. The one difference from its
+siblings is the direction: theirs subtract a served stop, the filmstrip's is
+**additive**, because without JavaScript the stage is not a scroll container
+at all (the stylesheet gates `overflow` on `[data-blocks-ready]`), so there is
+no served overflow that a missing stop could strand.
 
 **Manual activation, and why it must stay.** Arrow keys in the tablist move
 focus without selecting; Enter/Space (the button's native click) chooses.
@@ -416,12 +492,25 @@ named pairing — see AGENTS.md):
   `dotName` down to the index. A dot shows nothing of its image; without the
   slide's name the picker is a row of numbered mystery buttons — the name
   graph is the variant's admission ticket.
-- **Do not set `display` on `.blocks-carousel__slide` or
-  `.blocks-carousel__controls` in your own (unlayered) CSS.** Slides are
-  hidden by the `hidden` attribute (restated at class specificity inside
-  the kit's layer, including the until-found `content-visibility` mirror),
-  and an unlayered `display` rule defeats it — every slide shows forever,
-  or a dead picker appears before the script attaches.
+- **Do not set `display` on `.blocks-carousel__slide`,
+  `.blocks-carousel__controls` or `.blocks-carousel__hint` in your own
+  (unlayered) CSS.** All three are hidden by the `hidden` attribute (restated
+  at class specificity inside the kit's layer, including the until-found
+  `content-visibility` mirror), and an unlayered `display` rule defeats it —
+  every slide shows forever, a dead picker appears before the script attaches,
+  or a visually hidden sentence tells a screen-reader user that arrow keys
+  scroll a vertical list of figures.
+- **Do not write `role`, `aria-labelledby` or `tabindex` onto
+  `.blocks-carousel__stage` in hand-written filmstrip markup.** The runtime
+  hands the root's own naming to the stage while the strip is a tab stop and
+  hands it back when it is not; a second copy makes one set of images two
+  groups with one name, announced twice, in every state. A served `tabindex`
+  is worse: it is a permanent tab stop on a strip that may have nothing to
+  scroll, which is the keyboard noise the conditional stop exists to remove.
+- **Do not serve the filmstrip's hint span un-hidden** (or un-hide it from
+  your own CSS). Without the script the stage is a vertical figure list, so
+  the sentence is false — and visually hidden text is still read in browse
+  order. The runtime owns that attribute in both directions.
 - **Do not raise `--blocks-carousel-per-view` until thumbnails fall under
   36px.** The thumbs are the primary controls; the kit's default ramp keeps
   them comfortably above the target-size floor at every breakpoint.

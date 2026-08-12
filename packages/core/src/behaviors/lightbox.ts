@@ -16,6 +16,15 @@
   behaviour. Accessible names are written at the moment the intercept is
   attached, never before.
 
+  ONE PER PAGE, and the page has an OWNER. This element enhances the whole
+  document rather than its own subtree, so two of them is a question the
+  file has to answer rather than an arrangement it can ignore: the first to
+  connect owns every opted-in figure, a second warns and waits as a live
+  standby, and an owner that disconnects hands the page to the next in line
+  instead of stripping zoom from every figure on the way out. The full
+  argument, including why per-instance scoping is the wrong shape here, is
+  at PAGE OWNERSHIP below.
+
   OPT IN PER FIGURE. `<Figure zoom />` in components, `data-zoom` on the
   `<figure class="blocks-figure">` in hand-written markup, and nothing at
   all by default. A case study of interface screenshots wants this on most
@@ -100,9 +109,41 @@
   costing either of those.
 */
 
+import { overflowState } from "./scroll-region";
 import { windowRegistry } from "./shared";
 
 const TAG_NAME = "blocks-lightbox";
+
+/**
+ * Is there genuinely anywhere for a drag to pan the stage?
+ *
+ * THE INLINE HALF IS THE KIT'S ONE OVERFLOW PREDICATE, called rather than
+ * rewritten. `overflowState` (scroll-region.ts) owns the one-pixel slack and
+ * the reason for it: "fractional scroll positions are normal at fractional
+ * device pixel ratios, and an exact comparison leaves a fade showing over a
+ * strip that has nothing left to reveal." This file used to write a raw
+ * `scrollWidth > clientWidth || scrollHeight > clientHeight` — the same
+ * predicate for the third time in the kit, and the only copy without the
+ * slack, so at browser zoom 110% on a 1.25 DPR display a fitted image reported
+ * room it did not have: the press entered drag mode, `is-dragging` put
+ * `pointer-events: none` on the picture and a grabbing cursor over it, a 4px
+ * tremor set `dragged`, and that flag swallowed the click BEFORE the
+ * backdrop-close test. Click-to-dismiss silently did nothing on the first
+ * attempt.
+ *
+ * TODO(shared): the block axis is still measured here, because `overflowState`
+ * answers the inline axis only — the axis its three consumers (prose-pre,
+ * prose-table, product-shelf, the carousel filmstrip) scroll. The epsilon and
+ * the reason for it belong in one place, so the block-axis sibling
+ * (`overflowStateBlock`, or a `roomBlock`/`scrollableBlock` pair on
+ * `ScrollRegionState`) should land in scroll-region.ts and replace the second
+ * half of this function; `SLACK` here is that file's `> 1`, restated with a
+ * pointer at it rather than re-derived.
+ */
+function stageHasRoomToPan(stage: HTMLElement): boolean {
+  const SLACK = 1;
+  return overflowState(stage).scrollable || stage.scrollHeight - stage.clientHeight > SLACK;
+}
 
 /** Figures that asked for this. Everything else is untouched. */
 const OPTED_IN = ".blocks-figure[data-zoom]";
@@ -332,6 +373,60 @@ function nextUid(): string {
 }
 
 /*
+  ==========================================================================
+  PAGE OWNERSHIP, and why this element needs a rule the kit's other custom
+  elements do not.
+
+  Every other component in the kit enhances its own subtree. This one
+  enhances the DOCUMENT: `enhanceAll()` claims every `.blocks-figure
+  [data-zoom]` on the page, wherever it is, because the figure and the
+  lightbox are separate registry items coupled only by an attribute contract
+  and neither can contain the other.
+
+  So "how many are on the page" is a question this file has to answer, and
+  the answer it used to give was an accident of ordering: the first element
+  to connect claimed everything and stamped each figure ready; a second one
+  found nothing unmarked, recorded an empty record list, and still reported
+  data-blocks-ready. Its `wheel`, `fit`, `step`, `max-scale` and `strings`
+  were silently dead for every figure on the page — the shape an editorial
+  site gets the moment an article body is assembled from MDX partials, each
+  rendering its own <Lightbox /> — and removing the first element then
+  unwrapped every trigger on the page while the survivor went on claiming to
+  be ready.
+
+  FIRST CONNECTED WINS, EXPLICITLY, and the others are live standbys:
+
+  - the list below is ordered by connection, its head is the page's owner,
+    and only the owner enhances;
+  - a non-owner warns once, naming what is being ignored and the fix — the
+    one thing it must not be is silent;
+  - when the owner disconnects it hands the page to the next in line, which
+    re-enhances every figure the departing owner just unwrapped. Handing
+    back rather than dropping is what makes a router swap, or an island
+    unmounting, survivable.
+
+  Scoping figures per instance by document position was the alternative and
+  is worse for this component: it splits one article's figures across two
+  option sets, so the same reader gets `wheel="zoom"` on one picture and
+  `wheel="scroll"` on the next, and it silently enhances nothing at all when
+  the single instance is rendered above its figures rather than below them.
+  Ownership is page-wide because the behaviour is page-wide.
+
+  Window-keyed for the reason every registry here is (conventions §5): two
+  copies of core on one page must share one answer.
+  ========================================================================== */
+const ownership = windowRegistry<string, BlocksLightbox[]>("blocks-lightbox/instances");
+
+function connectedInstances(): BlocksLightbox[] {
+  let list = ownership.get("list");
+  if (list === undefined) {
+    list = [];
+    ownership.set("list", list);
+  }
+  return list;
+}
+
+/*
   Off the DOM (SSR, tests without a DOM) HTMLElement does not exist, and
   `class X extends HTMLElement` throws at module-evaluation time — which
   would make this module unsafe to import from code that also runs
@@ -474,9 +569,28 @@ export class BlocksLightbox extends BaseElement {
     }
 
     this.resolveText();
-    this.enhanceAll();
 
-    /* Set even when no opted-in figure exists yet: the mark means "this
+    /* Registered before anything is claimed, so the head of the list is the
+       page's owner by construction rather than by a separate flag that could
+       disagree with it. */
+    const list = connectedInstances();
+    if (!list.includes(this)) list.push(this);
+
+    if (list[0] === this) {
+      this.enhanceAll();
+    } else {
+      console.warn(
+        `[${TAG_NAME}] More than one <${TAG_NAME}> is connected to this page. ` +
+          `The first one owns every .blocks-figure[data-zoom] in the document, so THIS one's ` +
+          `wheel, fit, step, max-scale and strings are not applied to any figure. ` +
+          `Render the component once per page and put the options on that one — it already ` +
+          `enhances the whole document, wherever the figures are. ` +
+          `This element stays registered and takes the page over if the first is removed.`,
+      );
+    }
+
+    /* Set even when no opted-in figure exists yet — and on a standby, which
+       is attached and doing its job by waiting. The mark means "this
        element's behaviour is attached", and refresh() covers figures that
        arrive later. The dialog is built lazily on first open. */
     this.setAttribute("data-blocks-ready", "");
@@ -490,8 +604,19 @@ export class BlocksLightbox extends BaseElement {
    * Enhance figures added to the document after this element connected
    * (a client-side content refresh, an infinite scroll). Idempotent: a
    * figure already carrying its trigger is skipped.
+   *
+   * Forwarded to the page's owner when called on a standby, rather than
+   * quietly doing nothing: a caller asking for the document's figures to be
+   * re-scanned means the document, not this element, and the ownership rule
+   * above is not something a consumer should have to know to call this.
    */
   refresh(): void {
+    const owner = connectedInstances()[0];
+    if (owner === undefined) return;
+    if (owner !== this) {
+      owner.refresh();
+      return;
+    }
     if (this.hasAttribute("data-blocks-ready")) this.enhanceAll();
   }
 
@@ -1524,11 +1649,7 @@ export class BlocksLightbox extends BaseElement {
     */
     if (event.pointerType !== "mouse" || event.button !== 0) return;
 
-    const scrollable =
-      parts.stage.scrollWidth > parts.stage.clientWidth ||
-      parts.stage.scrollHeight > parts.stage.clientHeight;
-
-    if (!scrollable) return;
+    if (!stageHasRoomToPan(parts.stage)) return;
 
     this.dragging = true;
     this.dragged = false;
@@ -1602,6 +1723,13 @@ export class BlocksLightbox extends BaseElement {
     discarded are left to the collector.
   */
   private teardown(): void {
+    /* Deregistered FIRST, so that the successor computed below is the head of
+       a list this element has already left. */
+    const list = connectedInstances();
+    const wasOwner = list[0] === this;
+    const index = list.indexOf(this);
+    if (index >= 0) list.splice(index, 1);
+
     /* Belt to onClose's braces: the dialog's close event is fired from a
        queued task, so this must not rely on it having run. Removing a
        listener that is not attached is the platform's own no-op. */
@@ -1632,6 +1760,17 @@ export class BlocksLightbox extends BaseElement {
     this.lastAnnounced = "";
 
     this.removeAttribute("data-blocks-ready");
+
+    /*
+      HAND THE PAGE BACK rather than dropping it. Every figure above has just
+      lost its trigger and its ready mark, and nothing re-enhances on its own
+      (refresh() is only ever called by a consumer). Before this, removing the
+      first of two <blocks-lightbox> elements stripped zoom from the whole
+      document while the second went on reporting data-blocks-ready — a
+      component that reads as attached and does nothing. The successor picks
+      up exactly the figures this element released.
+    */
+    if (wasOwner) list[0]?.refresh();
   }
 }
 

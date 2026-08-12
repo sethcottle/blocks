@@ -2,7 +2,7 @@
 name: rehype
 title: "@blocks-md/rehype"
 description: Five rehype plugins that upgrade markdown-pipeline HTML into blocks served markup — footnote previews, figures with measured dimensions, lightbox opt-in, tab sets, and the prose hardening — with the kit's accessibility invariants enforced as build errors.
-kind: package
+category: package
 a11y_summary: Every rule the Astro skins refuse at build time is refused here at pipeline level, through file.fail, so the message names the file, the line, the fix, and a greppable rule id; and every plugin emits markup that is complete and correct with JavaScript off.
 ---
 
@@ -78,7 +78,7 @@ whole pipeline is idempotent over its own output, and `rehypeProse` before
 included. (That second half is maintained deliberately. `rehypeProse`
 annotates a link by putting children inside the anchor, and `rehypeFigure`
 counts an anchor's children to decide whether an image is standalone, so it
-skips the two parts annotation adds — `prose-link-note` and `prose-link-mark`.
+skips the two parts annotation adds — `prose-link-new-tab` and `prose-link-mark`.
 A pass that adds children inside another's subject owes the same courtesy.)
 
 This order produces the most:
@@ -593,7 +593,7 @@ anchor gets **both channels**:
 ```html
 <a href="https://example.org/spec" class="blocks-prose-link"
    data-blocks-part="prose-link" target="_blank" rel="noreferrer">the spec<span
-   class="blocks-visually-hidden" data-blocks-part="prose-link-note"> (opens in a new tab)</span><svg
+   class="blocks-visually-hidden" data-blocks-part="prose-link-new-tab"> (opens in a new tab)</span><svg
    class="blocks-prose-link__mark" data-blocks-part="prose-link-mark" viewBox="0 0 24 24"
    width="24" height="24" aria-hidden="true" focusable="false" stroke-width="2"
    stroke-linecap="round" stroke-linejoin="round">…</svg></a>

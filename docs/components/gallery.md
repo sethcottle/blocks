@@ -12,6 +12,12 @@ a11y_summary: Conditional wrapper semantics (figure with a caption, named group 
 npx shadcn@latest add @blocks/gallery
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/gallery/` (`Gallery.astro`, `gallery.css`,
 `guards.ts`) into `src/components/blocks/gallery/` and install the package
 whose stylesheets it layers into:
@@ -88,8 +94,10 @@ within the gallery's set, with prev/next:
 <Lightbox />
 ```
 
-Hand-written HTML for component-free markdown (named crops as classes;
-ratio needs the component or your own validated inline property):
+Plain-markdown pipelines (no component layer) hand-write the identical
+markup (named crops as classes; ratio needs the component or your own
+validated inline property). This is the canonical copy block — copy it
+whole; the guard below refuses a trimmed one:
 
 ```html
 <div class="blocks-gallery blocks-gallery--3 is-wide crop-4x3" data-blocks-part="gallery">
@@ -97,6 +105,24 @@ ratio needs the component or your own validated inline property):
   <figure class="blocks-figure">…</figure>
   <figure class="blocks-figure">…</figure>
 </div>
+```
+
+A captioned group is a real `<figure>` with the caption inside it; a named
+group is a `<div role="group">` whose name is a visually hidden span the
+wrapper points at with `aria-labelledby`. Never both — the caption already
+names the group for everyone.
+
+Wire the hand-written path into your build so a gallery that lost its
+semantics refuses to build (see Accessibility → build guards):
+
+```ts
+import { assertGalleryMarkup } from '@/components/blocks/gallery/guards';
+import { assertFigureMarkup } from '@/components/blocks/figure/guards';
+
+// wherever you load content, e.g. per collection entry:
+const file = `src/content/posts/${entry.id}.md`;
+assertGalleryMarkup(entry.body, file);
+assertFigureMarkup(entry.body, file); // the members are figures, and they own their own rules
 ```
 
 Width tiers (`size`) share the figure's container contract — see
@@ -199,6 +225,19 @@ declarations as raw tokens — so both are parsed as numbers and re-emitted
 (`parseRatio`/`parseAspect`); nothing an author passes reaches the style
 attribute. Malformed values are build errors naming the value and the
 fix.
+
+**On the hand-written path**, `assertGalleryMarkup(body, file)` refuses what
+`assertWrapper` refuses, read out of the markup: a `<figure>` with no
+`<figcaption>` (or an empty one), a `<figcaption>` outside a figure, a
+`role="group"` with no name, a name pointing at an id that is not in the
+document or carries no text, a name on a wrapper with no role, and caption
+and label together. It also refuses the modifier vocabulary this path
+substitutes for props — a missing or unmatched `blocks-gallery--N`, an
+unknown `is-*` tier, an unknown `crop-*` — because a typo there matches no
+rule in `gallery.css` and renders the default while reading as though it
+had asked for something. Member rules stay with the members:
+`assertFigureMarkup` owns alt, dimensions, and `loading`, and running both
+over the same body is the whole contract.
 
 **Narrow screens**: 4-up steps to two columns at 46rem and everything to
 one column at 34rem, where the crop also releases (one image per row

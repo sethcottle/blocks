@@ -19,9 +19,9 @@
     },
     {
       "path": "registry/src/astro/footnote-preview/guards.ts",
-      "type": "registry:lib",
+      "type": "registry:file",
       "target": "src/components/blocks/footnote-preview/guards.ts"
     }
   ],
-  "docs": "Import @blocks-md/core/styles/blocks.css once site-wide, then render <FootnotePreview /> on pages whose Markdown contains GFM footnotes — it renders nothing and wires everything. Recommended: call assertFootnotes(entry.body, '<path shown in errors>') from the guards file in your page frontmatter and render the component only when it returns true, so pages without footnotes ship none of the runtime; pass its headings through stripFootnoteHeading() before your table of contents. Strings default to English; to localize, replace the skin's script with your own footnotePreview({ strings }) call (see the component doc)."
+  "docs": "Import @blocks-md/core/styles/blocks.css once site-wide, then render <FootnotePreview /> on pages whose Markdown contains GFM footnotes — it renders nothing and wires everything. Recommended: call assertFootnotes(entry.body, '<path shown in errors>') from the guards file in your page frontmatter and render the component only when it returns true, so pages without footnotes ship none of the runtime; pass its headings through stripFootnoteHeading() before your table of contents. Strings default to English; to localize, replace the skin's script with your own footnotePreview({ strings }) call. Full doc: docs/components/footnote-preview.md."
 }

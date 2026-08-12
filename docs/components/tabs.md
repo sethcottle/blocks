@@ -12,6 +12,12 @@ a11y_summary: APG tabs with automatic activation and a roving tabindex, built on
 npx shadcn@latest add @blocks/tabs
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/tabs/` (`Tabs.astro`, `Tab.astro`,
 `TabsRuntime.astro`, `tabs.css`, `guards.ts`) into
 `src/components/blocks/tabs/` and install the behavior package the skin
@@ -96,7 +102,7 @@ under).
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label` | `string` | — (required) | The panel's name in the fewest distinguishing words ("iOS", "Before"). It is the panel's heading without the script and the tab's visible text with it — one string, no second place to drift. Blank fails the build. |
-| `level` | `2 \| 3 \| 4 \| 5 \| 6` | `3` | Heading level of the panel's served heading. Match the section the tab set sits in — the outline is the whole of the no-script experience. Out-of-range fails the build. |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `3` | Heading level of the panel's served heading. Match the section the tab set sits in — the outline is the whole of the no-script experience. Out-of-range fails the build. |
 | `class` | `string` | `undefined` | Extra classes for the panel `<section>`. |
 
 Strings surface: **empty, by construction.** Every human-readable string in
@@ -174,13 +180,48 @@ reachable with a screen reader's heading rotor and the H key, listed in the
 outline. Enhanced: an APG tabs pattern — `role="tablist"` (named by `label`),
 `role="tab"` buttons, `role="tabpanel"` panels named by their tabs via
 `aria-labelledby`. Neither state contains an unnamed container. A panel gets
-`tabindex="0"` only when nothing inside it is already focusable (APG's rule —
-a panel wrapping a scrollable code fence already has a tab stop, and a second
-one in front of it is an empty stop between the tabs and the content) **and
-only while it is the shown panel**: the panel stop roves with the selection,
+`tabindex="0"` only when nothing inside it is already **in the tab order**
+(APG's rule — a panel wrapping a scrollable code fence already has a tab stop,
+and a second one in front of it is an empty stop between the tabs and the
+content) **and only while it is the shown panel**: the panel stop roves with the selection,
 because a `hidden="until-found"` element still generates a box and stays
 focusable, so a stop left on a hidden panel would be a zero-height tab stop in
 front of content nobody can reach.
+
+**"Is anything inside already in the tab order" is asked live, never cached.**
+A panel holds a slab of your document, and whether its contents are reachable
+by Tab is not a property of the markup — it is a fact about other components'
+work that changes while the reader reads. Two of the kit's own behaviors
+rewrite it:
+[prose](./prose.md)'s scroll regions remove a code fence's `tabindex` whenever
+the fence has nothing left to scroll (a function of viewport, font size and
+zoom, so it flips on resize), and [lightbox](./lightbox.md) adds a trigger
+`<button>` inside every opted-in figure when it enhances. And the first flip
+happens before the reader touches anything: a code fence's scroll region takes
+its first measurement on a `ResizeObserver` callback, which runs *after* this
+element has finished attaching, so a panel measured as "already focusable" at
+attach can be demoted a frame later — leaving the panel every reader sees first
+with no stop and nothing focusable in it.
+
+So the question is asked at every write, and a `MutationObserver` over the
+panels re-asks it whenever their contents or their focus-relevant attributes
+change (`tabindex`, `href`, `contenteditable`, `controls`). Nothing you render
+inside a panel needs to announce itself — a framework island, a client-side
+filter, a third-party widget: the stop follows. Mutation records are delivered
+in one batch per microtask, and the runtime writes the attribute only when the
+value actually changes, so a neighbor that rewrites an attribute every scroll
+frame costs one bail-early query and no DOM write.
+
+**`tabindex="-1"` does not count**, and that distinction is load-bearing rather
+than pedantic: a negative tabindex means *focusable by script, deliberately out
+of the tab sequence*. [table-of-contents](./table-of-contents.md) stamps one on
+every heading it spies, anywhere in the document, so a TOC row pointing into a
+tab panel would otherwise make that panel believe it held something reachable
+and withdraw its own stop — leaving no way into it at all. The runtime asks the
+platform (`HTMLElement.tabIndex >= 0`) rather than matching the attribute.
+
+A panel that arrives with its own `tabindex` in the served HTML keeps it: the
+Astro skin emits none, so one in the markup is your answer, not the runtime's.
 
 **Activation is automatic**: arrows move focus and selection in the same step.
 Every panel is already in the document, so APG's "display instantly" condition
@@ -211,7 +252,7 @@ the reader is mid-search. Panel headings stay plainly `hidden` because their
 text lives on verbatim in the visible tabs.
 
 **Build guards** (errors, not warnings — each names the file and prints the
-fix): blank `Tabs.label` or `Tab.label`; heading `level` outside 2–6; nested
+fix): blank `Tabs.label` or `Tab.label`; `Tab.headingLevel` outside 2–6; nested
 tab sets (two roving tab orders); raw `<blocks-tabs>` markup in `.mdx` (the
 components cannot be written wrong, so there they are the only way); `<Tab>`
 outside `<Tabs>`; fewer than two tabs/panels per set; a hand-written panel

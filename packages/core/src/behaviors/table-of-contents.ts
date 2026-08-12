@@ -1,8 +1,8 @@
 /*
-  The behaviour behind <blocks-toc>: the section list for a long read, and the
+  The behaviour behind <blocks-table-of-contents>: the section list for a long read, and the
   scrollspy that keeps one row of it marked as the reader moves.
 
-  WHAT THE DOCUMENT ALREADY IS BEFORE THIS FILE LOADS. A <blocks-toc> is a
+  WHAT THE DOCUMENT ALREADY IS BEFORE THIS FILE LOADS. A <blocks-table-of-contents> is a
   <nav> with a name, holding an ordered list of real anchors pointing at real
   heading ids. Every one of them works: the browser scrolls to the section, the
   URL becomes copyable, Back undoes the jump. Nothing is hidden, nothing is
@@ -17,6 +17,12 @@
        platform; see THE THREE HISTORY MODES below),
     3. a compact-mode courtesy: the disclosure variant's panel closes itself
        once the reader has chosen a section, and Escape closes it too.
+
+  And it puts one thing BACK that intercepting the click took away: the
+  platform's reveal of a collapsed target — a heading inside a tab panel
+  (`hidden="until-found"`, DECISIONS 8) or inside a closed `<details>`. See
+  revealAncestors(); it is the reason the modes below can intercept at all
+  without the enhancement being worse than the anchor it replaced.
 
   THERE IS NO `aria-current` IN THE SERVED HTML, and that is correct rather
   than an oversight worth papering over: before this script runs there is no
@@ -52,7 +58,7 @@
   The stylesheet's scroll-landing rule is the other half of this number: a
   heading scrolled to by a click must land ABOVE the reading line, or the row
   the reader just chose would refuse to mark itself. That is why
-  --blocks-toc-scroll-margin has a documented ceiling of a quarter of the
+  --blocks-table-of-contents-scroll-margin has a documented ceiling of a quarter of the
   viewport (see table-of-contents.css).
 
   ---------------------------------------------------------------------------
@@ -117,7 +123,7 @@
   gestures that could change the answer and nothing on the rest.
 
   The kit adds one thing the source did not have: if the consumer has not
-  placed a `[data-blocks-toc-end]` element, this file CREATES one — see
+  placed a `[data-blocks-table-of-contents-end]` element, this file CREATES one — see
   resolveEnd() for where it puts it and the one layout it refuses to guess in —
   and removes it again on disconnect. A contract nobody remembers to honour is
   a feature nobody gets; the explicit element is still read first, for
@@ -133,7 +139,9 @@
   when a reader uses this component in the default mode. That is not a defect
   this file can fix from the inside; it is a fork in the API:
 
-    push (default)  preventDefault, scroll (smooth unless the reader asked for
+    push (default)  preventDefault, reveal any collapsed ancestor of the
+                    target (revealAncestors, the platform's own two
+                    algorithms), scroll (smooth unless the reader asked for
                     reduced motion, read live at the moment of the click),
                     focus the heading, then history.pushState. The URL stays
                     copyable and Back undoes the jump. No hashchange.
@@ -144,10 +152,10 @@
                     hashchange for whoever is listening. The scroll is the
                     platform's, so it is instant unless the consuming document
                     sets `scroll-behavior` itself.
-    none            preventDefault, scroll, focus, and no history write at all,
-                    for embedded contexts where the URL belongs to something
-                    else. The trade is stated in the doc: the link is not
-                    copyable and Back does not undo the jump.
+    none            preventDefault, reveal, scroll, focus, and no history write
+                    at all, for embedded contexts where the URL belongs to
+                    something else. The trade is stated in the doc: the link is
+                    not copyable and Back does not undo the jump.
 
   `:target` follows the same fork, and it is the part consumers trip over,
   because a stale value is worse than an absent one: `pushState` does not run
@@ -200,22 +208,31 @@
 
 import { prefersReducedMotion } from "./shared";
 
-const TAG_NAME = "blocks-toc";
+/* The full component name, not `blocks-toc`. Conventions §5 names custom
+   elements `blocks-<component>` and parts `<component>-<part>`, and this
+   component is `table-of-contents` in its directory, its registry item and
+   its doc; the other 25 components all spell themselves out. An abbreviation
+   only one component uses is an exception the next one copies at random, so
+   the element, every class, every `data-blocks-part` and every
+   `--blocks-table-of-contents-*` token carry the whole name. It is long on
+   purpose: a themer types it once. */
+const TAG_NAME = "blocks-table-of-contents";
 
-/* The link contract. `data-blocks-toc-target` rather than parsing the href: a
-   link's `.hash` comes back percent-encoded, so a heading id with an accent or
-   a CJK character would need a decode round trip to match the element it
-   points at. The attribute is the id, verbatim. */
-const LINK = "[data-blocks-toc-target]";
-const TARGET_ATTR = "data-blocks-toc-target";
+/* The link contract. `data-blocks-table-of-contents-target` rather than
+   parsing the href: a link's `.hash` comes back percent-encoded, so a
+   heading id with an accent or a CJK character would need a decode round
+   trip to match the element it points at. The attribute is the id,
+   verbatim. */
+const LINK = "[data-blocks-table-of-contents-target]";
+const TARGET_ATTR = "data-blocks-table-of-contents-target";
 
 /* The scroll container the current row is revealed inside — the pinned rail's
    own <nav>, or the disclosure variant's panel body. Stamped by the skin;
    hand-written markup that omits it falls back to a walk up the ancestors. */
-const SCROLLER = "[data-blocks-toc-scroll]";
+const SCROLLER = "[data-blocks-table-of-contents-scroll]";
 
 /* The sentinel contract (see THE END SENTINEL above). */
-const END = "[data-blocks-toc-end]";
+const END = "[data-blocks-table-of-contents-end]";
 
 /* Stamped on every heading this file spies on, so the stylesheet can give it
    scroll-margin. The rule belongs behind a runtime stamp rather than behind
@@ -224,11 +241,11 @@ const END = "[data-blocks-toc-end]";
    running. Without it the platform's own fragment navigation lands the
    heading at the top of the viewport, which is the correct place when there
    is no scrollspy to satisfy. */
-const HEADING_ATTR = "data-blocks-toc-heading";
+const HEADING_ATTR = "data-blocks-table-of-contents-heading";
 
 /* The disclosure variant's compact panel. Optional: the rail variant has
    none, and every use below is guarded. */
-const DISCLOSURE = ".blocks-toc__disclosure";
+const DISCLOSURE = ".blocks-table-of-contents__disclosure";
 
 const READING_LINE = "100000px 0px -75% 0px";
 
@@ -266,9 +283,9 @@ const NEVER_A_PARENT = new Set([
 ]);
 
 /** How a chosen section is written into session history. */
-export type TocHistoryMode = "push" | "hash" | "none";
+export type TableOfContentsHistoryMode = "push" | "hash" | "none";
 
-const HISTORY_MODES: readonly TocHistoryMode[] = ["push", "hash", "none"];
+const HISTORY_MODES: readonly TableOfContentsHistoryMode[] = ["push", "hash", "none"];
 
 interface Spied {
   link: HTMLAnchorElement;
@@ -279,6 +296,88 @@ interface Spied {
   ownsTabIndex: boolean;
   /** True when THIS instance stamped the heading for the scroll-margin rule. */
   ownsStamp: boolean;
+}
+
+/**
+ * Reveal every collapsed ancestor of a heading, exactly as a real fragment
+ * navigation would have.
+ *
+ * THE DEFECT THIS EXISTS FOR. In `push` and `none` mode the click handler
+ * below replaces the anchor's fragment navigation with three hand-rolled
+ * steps — `scrollIntoView`, `focus`, `pushState` — and NOT ONE of them runs a
+ * platform reveal algorithm. `pushState` is explicitly not a navigation, so
+ * neither the ancestor hidden-until-found revealing algorithm nor the ancestor
+ * details revealing algorithm ever fires; `scrollIntoView` on a heading whose
+ * ancestor is `content-visibility: hidden` has nowhere to go; and `focus()` on
+ * skipped contents is a no-op. The panel stayed shut, the page did not move,
+ * focus stayed on `<body>` — and the address bar claimed the reader was at a
+ * section that was not on screen. The enhancement was strictly worse than the
+ * served anchor, which is the one thing conventions §1 forbids
+ * (`scroll-region.ts` states the same rule for its own direction).
+ *
+ * The kit GUARANTEES the collision rather than merely allowing it: DECISIONS 8
+ * makes hidden tab panels `hidden="until-found"` on purpose, a disclosure is a
+ * native `<details>`, and a table of contents is generated from an article's
+ * own headings — so a TOC row into a tab panel is an ordinary editorial page,
+ * not a corner case.
+ *
+ * WHY REVEAL RATHER THAN STOP INTERCEPTING. Handing the collapsed case back to
+ * the platform (returning early, as `hash` mode does) would fix the reveal and
+ * break the mode: the platform always writes a history entry, which `none` mode
+ * exists to avoid, and always fires `hashchange`, which `push` mode documents
+ * it does not — so one row in a list would navigate observably differently from
+ * the row above it depending on where its heading happened to live, and a
+ * consumer's `:target` rules would light up for some rows only. The modes stay
+ * whole and uniform; the reveal is added back to the path that dropped it.
+ *
+ * Both algorithms are the platform's, restated:
+ *
+ * - **until-found**: fire `beforematch` at the element, then drop the
+ *   attribute. Firing it first is what lets a widget bring its own state along
+ *   — tabs' listener (`tabs.ts`) routes it through `select()`, so the tab row,
+ *   the roving tabindex and the panel that was showing all follow, exactly as
+ *   they do for find-in-page.
+ * - **`<details>`**: set `open`. Skipped when the heading is inside the
+ *   summary, which the spec skips too — the summary is already visible, so
+ *   there is nothing to reveal.
+ *
+ * Outermost first, so an inner reveal happens inside a container that is
+ * already laid out. Nothing is undone on disconnect: a revealed section stays
+ * revealed, which is what find-in-page does and what the reader just asked for.
+ */
+function revealAncestors(target: HTMLElement): void {
+  const untilFound = (node: Element): boolean =>
+    (node.getAttribute("hidden") ?? "").toLowerCase() === "until-found";
+
+  const collapsed: HTMLElement[] = [];
+
+  let child: HTMLElement | null = null;
+  let node: HTMLElement | null = target;
+  while (node !== null) {
+    const closedDetails =
+      node.tagName === "DETAILS" &&
+      !node.hasAttribute("open") &&
+      /* The summary is the part of a closed <details> that IS shown, so a
+         heading inside it needs no reveal — the spec's own carve-out. */
+      (child === null || child.tagName !== "SUMMARY");
+
+    if (untilFound(node) || closedDetails) collapsed.push(node);
+
+    child = node;
+    node = node.parentElement;
+  }
+
+  for (const element of collapsed.reverse()) {
+    if (untilFound(element)) {
+      /* Not cancelable, matching the platform: a widget listening for this is
+         being told what is about to happen, not asked. */
+      element.dispatchEvent(new Event("beforematch", { bubbles: true }));
+      /* A listener that already lifted it (tabs' select() does) leaves this a
+         no-op; markup with no listener at all still ends up revealed. */
+      element.removeAttribute("hidden");
+    }
+    if (element.tagName === "DETAILS") element.setAttribute("open", "");
+  }
 }
 
 /*
@@ -292,7 +391,7 @@ interface Spied {
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
-export class BlocksToc extends BaseElement {
+export class BlocksTableOfContents extends BaseElement {
   private spied: Spied[] = [];
   private started: boolean[] = [];
   private headingObserver: IntersectionObserver | null = null;
@@ -367,7 +466,7 @@ export class BlocksToc extends BaseElement {
       after render. An unrecognized value falls back to `push` with a console
       note rather than a broken widget — the same forgiving-parse rule the
       other behaviours use for attribute-carried options. */
-  private get historyMode(): TocHistoryMode {
+  private get historyMode(): TableOfContentsHistoryMode {
     const raw = (this.getAttribute("history") ?? "").trim();
     if (raw === "") return "push";
     const found = HISTORY_MODES.find((mode) => mode === raw);
@@ -559,13 +658,13 @@ export class BlocksToc extends BaseElement {
     const parent = this.sentinelParent(region);
     if (parent === null) {
       console.warn(
-        `[${TAG_NAME}] No end marker: this reading region lays its children out with a gap (flex or grid), where an appended marker would add one whole gap of height the moment the script ran. Place your own <div data-blocks-toc-end></div> at the end of the reading region — it costs no layout at all, and it is also how you choose where "the article is behind you" becomes true.`,
+        `[${TAG_NAME}] No end marker: this reading region lays its children out with a gap (flex or grid), where an appended marker would add one whole gap of height the moment the script ran. Place your own <div data-blocks-table-of-contents-end></div> at the end of the reading region — it costs no layout at all, and it is also how you choose where "the article is behind you" becomes true.`,
       );
       return null;
     }
 
     const end = document.createElement("div");
-    end.setAttribute("data-blocks-toc-end", "");
+    end.setAttribute("data-blocks-table-of-contents-end", "");
     /* Nothing to announce and nothing to read: it exists to be intersected. */
     end.setAttribute("aria-hidden", "true");
     parent.append(end);
@@ -591,7 +690,7 @@ export class BlocksToc extends BaseElement {
    * no gap — the end of the last paragraph is the end of the reading region to
    * within a line box, and a block container appends for free. When no such
    * box exists the answer is nothing, with a note naming the explicit
-   * `[data-blocks-toc-end]` contract: a missing fallback the console explains
+   * `[data-blocks-table-of-contents-end]` contract: a missing fallback the console explains
    * is better than a silent shift or a sentinel that can never intersect.
    */
   private sentinelParent(region: HTMLElement): HTMLElement | null {
@@ -723,6 +822,12 @@ export class BlocksToc extends BaseElement {
 
     event.preventDefault();
 
+    /* BEFORE anything is measured. The three steps below replace a fragment
+       navigation, and a fragment navigation reveals its target first — see
+       revealAncestors() for the two algorithms this stands in for and why
+       skipping them made the row a dead link. */
+    revealAncestors(heading);
+
     /* Read live rather than cached: a reader who flips the setting mid-session
        should be honoured without a reload (conventions §3). */
     const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
@@ -774,7 +879,7 @@ export class BlocksToc extends BaseElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "blocks-toc": BlocksToc;
+    "blocks-table-of-contents": BlocksTableOfContents;
   }
 }
 
@@ -787,8 +892,8 @@ declare global {
 */
 if (typeof window !== "undefined" && typeof customElements !== "undefined") {
   if (!customElements.get(TAG_NAME)) {
-    customElements.define(TAG_NAME, BlocksToc);
+    customElements.define(TAG_NAME, BlocksTableOfContents);
   }
 }
 
-export default BlocksToc;
+export default BlocksTableOfContents;

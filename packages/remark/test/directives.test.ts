@@ -187,11 +187,18 @@ test("tabs compiles to blocks-tabs around headed sections, no tablist", () => {
 });
 
 test("a panel's heading level is the author's, and is guarded", () => {
-  const html = render(TABS_SOURCE.replace('{label="iOS"}', '{label="iOS" level=2}'));
+  const html = render(TABS_SOURCE.replace('{label="iOS"}', '{label="iOS" headingLevel=2}'));
   assert.match(html, /<h2 class="blocks-tabs__heading"/);
   assert.match(
-    refusal(TABS_SOURCE.replace('{label="iOS"}', '{label="iOS" level=7}')) ?? "",
+    refusal(TABS_SOURCE.replace('{label="iOS"}', '{label="iOS" headingLevel=7}')) ?? "",
     /is not a whole number from 2 to 6/,
+  );
+});
+
+test("the old `level` attribute is refused by name, pointing at headingLevel", () => {
+  assert.match(
+    refusal(TABS_SOURCE.replace('{label="iOS"}', '{label="iOS" level=2}')) ?? "",
+    /headingLevel/,
   );
 });
 

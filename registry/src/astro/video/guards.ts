@@ -23,6 +23,14 @@
   and probe="off" is the documented escape hatch for a genuinely
   silent-but-muxed audio track.
 
+  TWO AUTHORING PATHS, ONE RULE SET. Component-rendered videos get the
+  assert* functions below on their own props. Hand-written video markup —
+  the copy block in docs/components/video.md, for markdown pipelines with
+  no component layer — gets assertVideoMarkup(), which reads the raw source
+  string and refuses the same mistakes. A rule enforced on one of two
+  published authoring paths is not a rule (conventions §8, AGENTS.md
+  non-negotiable 6).
+
   Deliberately self-contained (no imports — Node builtins are reached
   through process.getBuiltinModule so no type packages or bundler-visible
   dependencies exist), so the copied skin owns every line of its own
@@ -126,9 +134,7 @@ export function normalizeTracks(
     ? tracks
     : [typeof tracks === "string" ? { src: tracks } : tracks];
 
-  const kept = list.filter(
-    (track) => typeof track?.src === "string" && track.src.trim() !== "",
-  );
+  const kept = list.filter((track) => typeof track?.src === "string" && track.src.trim() !== "");
 
   /*
     The first track is selected unless a later one claims it — and "unless"
@@ -438,5 +444,364 @@ export function probeSilentClaim(
       "If that track is real speech or sound: drop silent and pass captions instead — the claim was false and this message is the defect being caught.",
       `If the track is genuine digital silence some encoder muxed in: strip it (ffmpeg -i in.mp4 -c copy -an out.mp4 — it costs bytes and defeats this check), or set probe="off" to ship the claim unverified, which is the documented escape hatch.`,
     ]);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   MARKDOWN SIDE — the hand-written path
+
+   For pipelines where authors write the video markup by hand because no
+   component is available to them (the copy block in
+   docs/components/video.md). Call assertVideoMarkup(entry.body, file) from
+   the content loader or page template; it throws with a corrective message
+   on the first violation and is a no-op on a body with no <video>, so it is
+   safe to run over a whole collection.
+
+   WHAT THIS PATH CAN AND CANNOT SEE. Every rule the component enforces from
+   its props has a counterpart in the served markup — captions are <track>
+   elements, the silent claim is `data-silent` (which Video.astro emits for
+   exactly this reason: "it keeps the claim visible in the built page, so a
+   later audit can find every video that said it had no audio"), the name is
+   a labelled span, the box is width/height, the poster is an attribute —
+   with ONE exception, stated here rather than left to be discovered: the
+   `noAudioDescription` claim has no served spelling. A description TRACK
+   and a described-version LINK are both visible in the markup and are
+   accepted here, but a video whose author means "the existing audio already
+   describes everything" has no way to type that on this path, so the
+   audio-description obligation (assertAudioDescription) is the one rule
+   this scan cannot complete. Where audio description is the question, use
+   <Video>, which can refuse the omission.
+
+   Counted and read attribute by attribute rather than parsed — the same
+   trade every markup guard in the kit makes. The cost is stated plainly:
+   this reads tags, not a DOM, so it can tell you a <video> has no caption
+   track and cannot tell you the track file has any cues in it.
+   -------------------------------------------------------------------------- */
+
+/**
+ * Blanks fenced and inline code so a post that documents this very markup —
+ * the copy block, quoted in a page about the kit — does not fail on its own
+ * example. Content is replaced with blank lines rather than deleted so
+ * reported line numbers still point at the real line.
+ *
+ * Indented code blocks are not stripped: catching them properly means
+ * tracking list context, and video markup indented four spaces is far more
+ * likely a real block that got over-indented than a code sample.
+ */
+function stripCode(body: string): string {
+  const lines = body.split("\n");
+  let fence: string | null = null;
+
+  const out = lines.map((line) => {
+    const opener = /^\s*(`{3,}|~{3,})/.exec(line);
+
+    if (fence !== null) {
+      if (opener && line.trim().startsWith(fence)) fence = null;
+      return "";
+    }
+
+    if (opener) {
+      fence = opener[1] ?? opener[0];
+      return "";
+    }
+
+    return line.replace(/`[^`\n]*`/g, "");
+  });
+
+  return out.join("\n");
+}
+
+/** 1-based line of a match index, for the error message. */
+function lineOf(body: string, index: number): number {
+  return body.slice(0, index).split("\n").length;
+}
+
+/**
+ * One attribute off one opening tag, in all three HTML quoting forms —
+ * double, single, and unquoted, which the spec permits. Reading only
+ * double-quoted values would misdiagnose a hand-written width='1280' as a
+ * MISSING width and print a fix for an attribute that is already there.
+ * Returns null when the attribute is absent, "" when it is present and
+ * empty.
+ */
+function attr(tag: string, name: string): string | null {
+  const found = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>\`]+))`, "i").exec(
+    tag,
+  );
+  return found ? (found[1] ?? found[2] ?? found[3] ?? "") : null;
+}
+
+/**
+ * A boolean attribute's presence. The leading whitespace requirement is
+ * what keeps `data-silent` from answering for `silent` and `data-autoplay`
+ * from answering for `autoplay`; the lookahead is what keeps `controls`
+ * from matching inside `controlslist`.
+ */
+function hasFlag(tag: string, name: string): boolean {
+  return new RegExp(`\\s${name}(?=[\\s/>=])`, "i").test(tag);
+}
+
+/** The class attribute split into exact tokens — never a substring match,
+    so a consumer's `blocks-video-note` is somebody else's class rather than
+    a miscounted part. */
+function classesOf(tag: string): string[] {
+  return (attr(tag, "class") ?? "").split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Whether some element in the document carries this id AND has text in it.
+ *
+ * An aria-labelledby pointing at nothing is worse than no name at all: the
+ * element announces as an anonymous video and the markup reads as though it
+ * had been named. The text scan stops at the next tag, which is exactly the
+ * shape the copy block uses (a span holding one string) and deliberately
+ * conservative — a name assembled out of nested elements is not something
+ * this guard claims to measure.
+ */
+function namedById(source: string, id: string): boolean {
+  const opener = new RegExp(`<[^>]*\\bid\\s*=\\s*(?:"${id}"|'${id}'|${id})(?=[\\s/>])[^>]*>`).exec(
+    source,
+  );
+  if (!opener) return false;
+
+  const after = source.slice(opener.index + opener[0].length);
+  const text = after.slice(0, after.indexOf("<") === -1 ? 0 : after.indexOf("<"));
+  return text.trim() !== "";
+}
+
+/**
+ * Reads a content body and refuses, on the hand-written path, the mistakes
+ * the component refuses on the props path.
+ *
+ * In `md`, every <video> in the body is checked — not only ones wearing the
+ * kit's classes. Captions-or-silent, a name, a reserved box, a poster and
+ * "no autoplay" are rules about video, not about this component, and a
+ * consumer who hand-wrote a bare <video> in an article is exactly the reader
+ * this guard exists for. The kit-specific checks (the root element's class)
+ * run only where the markup claims to be a blocks video.
+ *
+ * In `mdx`, hand-written video markup is refused outright: MDX passes
+ * literal HTML through as JSX, so nothing runs the props-path refusals on
+ * it, and an MDX file has <Video> available.
+ *
+ * @param body   The raw source string (e.g. `entry.body`). Undefined/empty
+ *               is a no-op, so this can run over a whole collection.
+ * @param file   A display path for the message — the file the author should
+ *               open, e.g. `src/content/posts/${entry.id}.md`. A guard
+ *               message must name the file (conventions §8).
+ * @param format `md` checks the hand-written markup; `mdx` refuses it and
+ *               points at <Video>.
+ */
+export function assertVideoMarkup(
+  body: string | undefined,
+  file: string,
+  format: "md" | "mdx" = "md",
+): void {
+  if (!body) return;
+
+  const source = stripCode(body);
+  const where = (index: number) => `${file} line ${String(lineOf(source, index))}`;
+
+  if (format === "mdx") {
+    const raw = /<(?:blocks-video|video)\b/.exec(source);
+    if (raw) {
+      throw new Error(
+        [
+          `Hand-written video markup is not allowed here (${where(raw.index)}).`,
+          "MDX passes literal HTML straight through as JSX, so nothing checks that it carries captions, a name, a poster, or its intrinsic dimensions — those refusals only run inside the component.",
+          'Use <Video src="..." poster="..." width={0} height={0} label="..." captions="/captions/name.vtt" /> instead.',
+          "The hand-written form is for plain `.md` content, which has no components available.",
+          "See docs/components/video.md.",
+        ].join(" "),
+      );
+    }
+    return;
+  }
+
+  /* The root element is what binds the markup to the stylesheet and the
+     runtime. Its class is load-bearing beyond looks: video.css restates
+     `[hidden]` at that class's specificity (conventions §1.3), so a root
+     without it opts out of the guarantee that an author `display` rule can
+     never silently defeat `[hidden]`. */
+  for (const hit of source.matchAll(/<blocks-video\b[^>]*>/g)) {
+    if (classesOf(hit[0]).includes("blocks-video")) continue;
+
+    throw new Error(
+      [
+        `<blocks-video> has no class="blocks-video" (${where(hit.index)}).`,
+        "video.css restates [hidden] at that class's specificity, which is what stops an author display rule from silently defeating it — a root without the class opts out of that guarantee, and the failure is invisible until something that should be hidden is not.",
+        'Write <blocks-video class="blocks-video" data-blocks-part="video">, and copy the whole block from docs/components/video.md rather than trimming an existing one.',
+      ].join(" "),
+    );
+  }
+
+  for (const opener of source.matchAll(/<video\b[^>]*>/g)) {
+    const tag = opener[0];
+    const at = where(opener.index);
+    const src = attr(tag, "src") ?? "(no src)";
+
+    /* The element's own subtree, for the checks about its children
+       (<track>, and the fallback). A <video> cannot legally contain another
+       <video>, so the first closing tag is the right one; an unclosed
+       element takes the rest of the body, which fails the caption check
+       with the same message it would otherwise. */
+    const from = opener.index + tag.length;
+    const end = source.indexOf("</video", from);
+    const inner = source.slice(from, end === -1 ? source.length : end);
+
+    /* The enclosing kit root, when there is one: the scope the silent
+       claim's text equivalent is looked for in. Without a root the whole
+       body is the scope, which is the generous reading. */
+    const rootStart = source.lastIndexOf("<blocks-video", opener.index);
+    const rootEnd = rootStart === -1 ? -1 : source.indexOf("</blocks-video", rootStart);
+    const scope =
+      rootStart !== -1 && (rootEnd === -1 || rootEnd > opener.index)
+        ? source.slice(rootStart, rootEnd === -1 ? source.length : rootEnd)
+        : source;
+
+    const refuse: (...lines: string[]) => never = (...lines) => {
+      throw new Error([`${at} (video src: ${src}):`, ...lines].join(" "));
+    };
+
+    /* A reserved box, for the same reason the component requires it: with
+       the attributes present the browser derives the aspect ratio and holds
+       the space before a byte arrives. */
+    for (const name of ["width", "height"] as const) {
+      const raw = attr(tag, name);
+      if (raw === null) {
+        refuse(
+          `this <video> has no ${name} attribute, so it cannot reserve its box and the page will reflow when the file loads.`,
+          `Add ${name}="..." with the real intrinsic pixel size, which ffprobe or QuickTime will tell you.`,
+        );
+      }
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value <= 0) {
+        refuse(`${name}="${raw}" is not a positive whole number of pixels.`);
+      }
+    }
+
+    const poster = attr(tag, "poster");
+    if (poster === null || poster.trim() === "") {
+      refuse(
+        "this <video> has no poster.",
+        'Without one the element paints as an empty rectangle until the first frame decodes, which with preload="none" is after the reader has already pressed play.',
+        'Export a frame, put it beside the video, and add poster="/media/name-poster.jpg".',
+      );
+    }
+
+    if (hasFlag(tag, "autoplay")) {
+      refuse(
+        "this <video> carries autoplay.",
+        "The component never emits it in any branch: autoplay moves a picture at a reader whose motion preference was never consulted, and the runtime can only strip it after the video has already moved.",
+        "Delete the attribute. For a short muted interface loop, use the demo mode — it opts in from script, after reading prefers-reduced-motion live.",
+      );
+    }
+
+    if (!hasFlag(tag, "controls")) {
+      refuse(
+        "this <video> has no controls attribute, so nobody can play, pause, or seek it without JavaScript.",
+        "The served markup is a paused video with the platform's own controls; the runtime removes them only in demo mode, and only after its replacement pause control is wired.",
+        "Add controls.",
+      );
+    }
+
+    /* The name. Document text referenced by aria-labelledby, never
+       aria-label: text survives machine translation and composes into the
+       accessible name (conventions §5, AGENTS.md non-negotiable 7). */
+    const labelledBy = attr(tag, "aria-labelledby");
+    if (labelledBy === null || labelledBy.trim() === "") {
+      if (attr(tag, "aria-label") !== null) {
+        refuse(
+          "this <video> is named with aria-label.",
+          "The kit names media with visually hidden document text referenced by aria-labelledby, because text survives machine translation and an aria-label does not — and the same span names the demo control when there is one.",
+          'Replace it with <span class="blocks-visually-hidden blocks-video__label" id="my-video-label">The name</span> before the element, and aria-labelledby="my-video-label" on it.',
+        );
+      }
+      refuse(
+        "this <video> has no accessible name, so a screen reader announces an anonymous video.",
+        "A visible caption sits NEXT to the element and names nothing.",
+        'Add <span class="blocks-visually-hidden blocks-video__label" id="my-video-label">What the video shows</span> inside the figure and aria-labelledby="my-video-label" on the <video>.',
+      );
+    }
+    for (const id of labelledBy.trim().split(/\s+/)) {
+      if (namedById(source, id)) continue;
+      refuse(
+        `aria-labelledby points at id="${id}", and nothing in this file carries that id with text in it.`,
+        "A name pointing at nothing announces as an anonymous video while the markup reads as though it had been named.",
+        "Fix the id, or write the label span the copy block shows.",
+      );
+    }
+
+    /* THE RULE THAT IS THE PRODUCT, on the path that has no props: a real
+       caption track, or the served silent claim — never both, never
+       neither. */
+    const captionTracks = [...inner.matchAll(/<track\b[^>]*>/g)].filter(
+      (track) => (attr(track[0], "kind") ?? "subtitles").toLowerCase() === "captions",
+    );
+    const silent = hasFlag(tag, "data-silent") || attr(tag, "data-silent") !== null;
+
+    if (silent && captionTracks.length > 0) {
+      refuse(
+        "this <video> carries both data-silent and a caption track, and they contradict each other.",
+        "data-silent claims there is no meaningful audio, so there would be nothing for the caption track to say.",
+        "Drop data-silent if the video has speech, or drop the caption track if it does not.",
+      );
+    }
+
+    if (!silent && captionTracks.length === 0) {
+      refuse(
+        'this <video> has no <track kind="captions"> and does not claim to be silent.',
+        "A video with speech and no caption track is unreadable to a deaf viewer, and it is the requirement that gets skipped precisely because the page looks finished without it.",
+        '<track kind="captions" src="/captions/name.vtt" srclang="en" label="English" default /> — or, if the file genuinely has no meaningful audio, data-silent on the <video> plus a text equivalent.',
+        "data-silent is a claim about the file, not a way past this message: on the component path the build probes it with ffprobe, and here nothing does.",
+      );
+    }
+
+    /* Text tracks stay same-origin, and the reason is a trap rather than a
+       preference: a cross-origin track is blocked unless the <video>
+       carries crossorigin, and crossorigin applies to the MEDIA resource
+       too, so switching it on breaks playback unless the CDN also answers
+       with Access-Control-Allow-Origin. */
+    for (const track of inner.matchAll(/<track\b[^>]*>/g)) {
+      const trackSrc = attr(track[0], "src");
+      if (trackSrc === null || trackSrc.trim() === "") {
+        refuse(
+          "a <track> in this video has no src.",
+          'Point it at the WebVTT file: src="/captions/name.vtt".',
+        );
+      }
+      if (trackSrc.startsWith("/") && !trackSrc.startsWith("//")) continue;
+
+      refuse(
+        `the text track ${trackSrc} is not root-relative.`,
+        "A cross-origin text track is blocked unless the video element carries crossorigin, and crossorigin applies to the video file too, so switching it on breaks playback unless the CDN also answers with Access-Control-Allow-Origin.",
+        "Put the .vtt file in public/captions/ and reference it as /captions/name.vtt. It is a few kilobytes of text, and this removes CORS from the question.",
+      );
+    }
+
+    /* Silent video is video-only content, and SC 1.2.1 asks for an
+       equivalent in text. Three served spellings, matching the component's
+       three props: a visible caption, a hidden description wired with
+       aria-describedby, or a transcript. */
+    if (silent) {
+      const describedBy = attr(tag, "aria-describedby");
+      const hasDescription =
+        describedBy !== null &&
+        describedBy.trim() !== "" &&
+        describedBy
+          .trim()
+          .split(/\s+/)
+          .every((id) => namedById(source, id));
+      const hasCaption = /class\s*=\s*["'][^"']*\bblocks-video__caption\b/.test(scope);
+      const hasTranscript = /class\s*=\s*["'][^"']*\bblocks-video__transcript\b/.test(scope);
+
+      if (!hasCaption && !hasDescription && !hasTranscript) {
+        refuse(
+          "this <video> claims data-silent, but carries no caption, no description, and no transcript.",
+          "A video with no audio is video-only content, so the only thing carrying its meaning to a reader who cannot see it is text.",
+          'Add <figcaption class="blocks-video__caption" data-blocks-part="video-caption">…</figcaption> for a visible line, or a visually hidden <p> wired with aria-describedby, or the transcript <details class="blocks-video__transcript">.',
+        );
+      }
+    }
   }
 }

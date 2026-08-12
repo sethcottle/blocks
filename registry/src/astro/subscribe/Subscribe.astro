@@ -116,8 +116,13 @@ interface Props {
   /**
    * The block's heading, and with a gated variant the only thing telling a
    * reader what is behind the gate. Required.
+   *
+   * `heading`, not `title`: one name for one concept across the kit, and
+   * `title` already means a display title elsewhere (narration, playground)
+   * — as well as the HTML attribute the kit's anti-patterns forbid on a
+   * component root.
    */
-  title: string;
+  heading: string;
   /** One sentence under the heading. Document text, not a strings key —
       it is this instance's content, like a figure's caption. */
   description?: string;
@@ -183,7 +188,7 @@ interface Props {
 
 const {
   variant = "newsletter",
-  title,
+  heading,
   description,
   meta,
   headingLevel = 2,
@@ -221,7 +226,7 @@ const hasContent = Astro.slots.has("default");
 /* Prop shapes fail here, at the file that set them (conventions §8). */
 assertSubscribe({
   variant,
-  title,
+  heading,
   headingLevel,
   action,
   method,
@@ -296,7 +301,7 @@ const stringsAttr =
       strings={stringsAttr}
     >
       <Heading class="blocks-subscribe__title" data-blocks-part="subscribe-title" id={headingId}>
-        {title}
+        {heading}
       </Heading>
 
       {description && (

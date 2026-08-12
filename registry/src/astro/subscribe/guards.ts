@@ -234,7 +234,7 @@ function schemeProbe(url: string): string {
 /** Everything the component knows about itself when it validates. */
 export interface SubscribeGuardInput {
   variant: unknown;
-  title: unknown;
+  heading: unknown;
   headingLevel: unknown;
   action: unknown;
   method: unknown;
@@ -270,10 +270,10 @@ export function assertSubscribe(input: SubscribeGuardInput): void {
   }
   const variant = input.variant as SubscribeVariant;
 
-  const title = typeof input.title === "string" ? input.title.trim() : "";
-  if (!title) {
-    fail("title", [
-      "title is required and cannot be empty.",
+  const heading = typeof input.heading === "string" ? input.heading.trim() : "";
+  if (!heading) {
+    fail("heading", [
+      "heading is required and cannot be empty.",
       "It is the heading that names this block, and with a gated variant it is the only thing telling a reader what is behind the gate.",
       'Write what the reader gets — "Get the field guide", "Keep reading with a free subscription" — not "Subscribe".',
     ]);
@@ -797,7 +797,7 @@ export function assertSubscribeMarkup(
       [
         `A subscribe box is written as raw markup in a component file (${file} line ${lineOf(source, first?.index ?? 0)}).`,
         "MDX passes literal HTML straight through as JSX, so nothing checks that the action is a real endpoint, that the method is POST, that a gated variant is not hiding its content with CSS, or that no live-region string has been emptied — those refusals only run inside the component.",
-        'Use <Subscribe variant="newsletter" title="…" action="…" /> instead.',
+        'Use <Subscribe variant="newsletter" heading="…" action="…" /> instead.',
         "The raw HTML form is for plain `.md` content, which has no components available.",
         "See docs/components/subscribe.md.",
       ].join(" "),

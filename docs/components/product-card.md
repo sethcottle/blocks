@@ -12,6 +12,12 @@ a11y_summary: The card is not clickable — its name is, as one link inside one 
 npx shadcn@latest add @blocks/product-card
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/product-card/` into your project
 (conventionally `src/components/blocks/product-card/`) — `ProductCard.astro`,
 `product-card.css`, and `guards.ts` travel together. The component paints
@@ -40,7 +46,7 @@ import ProductCard from '@/components/blocks/product-card/ProductCard.astro';
 
 <ProductCard
   layout="inline"
-  name="Anker 737 Power Bank"
+  heading="Anker 737 Power Bank"
   url="https://example.com/anker-737-power-bank"
   reason="24,000 mAh with a 140W USB-C port, which is enough to charge a laptop at full speed on a train."
   relationship="affiliate"
@@ -61,7 +67,7 @@ check while telling the reader nothing.
 
 ```astro
 <ProductCard
-  name="Roost Laptop Stand"
+  heading="Roost Laptop Stand"
   url="https://example.com/roost"
   relationship="affiliate"
   disclosure="We get a commission if you buy this. It did not affect whether it is on the list."
@@ -73,7 +79,7 @@ get a card without one, and it is a claim in itself — that nothing was paid,
 placed, or given:
 
 ```astro
-<ProductCard name="Uni-ball Signo DX 0.38" url="https://example.com/signo-dx" />
+<ProductCard heading="Uni-ball Signo DX 0.38" url="https://example.com/signo-dx" />
 ```
 
 **A product you cannot link to** renders the same card with no anchor — no
@@ -81,7 +87,7 @@ dead `href`, no empty tab stop:
 
 ```astro
 <ProductCard
-  name="Field Notes Steno Pad"
+  heading="Field Notes Steno Pad"
   reason="Bought in person; there is no online seller worth pointing at."
   relationship="gifted"
 />
@@ -91,8 +97,8 @@ dead `href`, no empty tab stop:
 
 ```astro
 <ProductShelf heading="Power">
-  <ProductCard as="li" headingLevel={3} name="…" url="…" relationship="affiliate" />
-  <ProductCard as="li" headingLevel={3} name="…" url="…" relationship="affiliate" />
+  <ProductCard as="li" headingLevel={3} heading="…" url="…" relationship="affiliate" />
+  <ProductCard as="li" headingLevel={3} heading="…" url="…" relationship="affiliate" />
 </ProductShelf>
 ```
 
@@ -207,7 +213,7 @@ card prints the moment.
 
 | name | type | default | description |
 |---|---|---|---|
-| `name` | `string` | — | **Required.** The product's name: the card's heading, and the link's accessible name. |
+| `heading` | `string` | — | **Required.** The product's name: the card's heading, and the link's accessible name. |
 | `url` | `string` | — | Where the card goes. Omit entirely for a product you cannot link to — the card renders identically with no anchor. |
 | `reason` | `string` | — | One sentence on why it is here. Rendered in full; there is no clamp. |
 | `relationship` | `"affiliate" \| "sponsored" \| "gifted"` | — | The material connection. Setting it requires a disclosure (there is a default for each). `affiliate` on a card with no `url` is a build error. |
@@ -219,7 +225,7 @@ card prints the moment.
 | `image` | `string` | — | The product photograph. Omit and the card draws its own monogram — no `<img>` is emitted at all. |
 | `imageAlt` | `string` | `""` | Alternative text. Empty is the right default: the name is already text beside it, so the picture is decoration unless it says something the words do not. |
 | `imageWidth` / `imageHeight` | `number` | — | Intrinsic size, both or neither. Optional — the plate is a fixed square, so layout cannot shift either way. |
-| `mark` | `string` | derived from `name` | Overrides the monogram drawn when there is no image. |
+| `mark` | `string` | derived from `heading` | Overrides the monogram drawn when there is no image. |
 | `price` | `string` | — | What it costs, as your string. Requires `priceAsOf`. |
 | `priceAsOf` | `string` | — | The day you checked the price, as your string in your locale. |
 | `availability` | `string` | — | Availability, as your string ("In stock", "Backordered until March"). |
@@ -348,7 +354,7 @@ undisturbed-circle exception is satisfied several times over as well.
 
 Component path (`assertProductCard`, run in the skin's frontmatter):
 
-- `name` is present and non-empty.
+- `heading` is present and non-empty.
 - A declared `relationship` has a disclosure that is **not empty**, **not
   letterless** (`*`, `—`, `💰`, `123` — a mark the reader has to decode says
   less than a bare label, not more), and **not a bare label** (`ad`, `sp`,

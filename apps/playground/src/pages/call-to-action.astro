@@ -228,12 +228,12 @@ import Demo from "../layouts/Demo.astro";
     <h2 id="level-heading">The level is the page's choice</h2>
     <p class="demo-note">
       Every card on this page renders an <code>h3</code> by default, one step below these
-      <code>h2</code> section headings. Pass <code>level</code> to move it. A card that hard-coded
+      <code>h2</code> section headings. Pass <code>headingLevel</code> to move it. A card that hard-coded
       its own level would put a hole in whatever outline it landed in.
     </p>
 
     <CallToAction
-      level={3}
+      headingLevel={3}
       badge="Docs"
       heading="An h3, chosen by this page"
       description="Check the heading outline in a screen reader or an outline extension: this card sits under the section above it, not beside it."

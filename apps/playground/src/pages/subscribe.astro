@@ -54,7 +54,7 @@ import Demo from "../layouts/Demo.astro";
 
     <Subscribe
       headingLevel={3}
-      title="The Tuesday letter"
+      heading="The Tuesday letter"
       description="One email a week about typography, the web, and the things that go wrong between them."
       action="/api/subscribe"
       consent="required"
@@ -79,7 +79,7 @@ import Demo from "../layouts/Demo.astro";
     <Subscribe
       headingLevel={3}
       submit="navigate"
-      title="Field notes"
+      heading="Field notes"
       description="Occasional long-form posts. No schedule, no tracking pixels."
       action="/api/subscribe"
       hiddenFields={[{ name: "list", value: "field-notes" }]}
@@ -106,7 +106,7 @@ import Demo from "../layouts/Demo.astro";
 
     <Subscribe
       headingLevel={3}
-      title="Success, every time"
+      heading="Success, every time"
       description="The callback resolves with ok: true and a message of its own, which the live region reads in place of the component's default sentence."
       action="/api/subscribe"
       handler="playground-success"
@@ -126,7 +126,7 @@ import Demo from "../layouts/Demo.astro";
 
     <Subscribe
       headingLevel={3}
-      title="Failure, every time"
+      heading="Failure, every time"
       description="The same shape with a callback that resolves with ok: false, so the failure sentence is a thing you can trigger rather than a thing the doc claims."
       action="/api/subscribe"
       handler="playground-failure"
@@ -163,7 +163,7 @@ import Demo from "../layouts/Demo.astro";
       variant="unlock"
       headingLevel={3}
       unlocked={false}
-      title="Keep reading with a free subscription"
+      heading="Keep reading with a free subscription"
       description="The remaining two sections are for subscribers. It is free, and it is one email a week."
       action="/api/unlock"
       strings={{
@@ -194,7 +194,7 @@ import Demo from "../layouts/Demo.astro";
       variant="unlock"
       headingLevel={3}
       unlocked={true}
-      title="Keep reading with a free subscription"
+      heading="Keep reading with a free subscription"
       description="The remaining two sections are for subscribers."
       action="/api/unlock"
     >
@@ -219,7 +219,7 @@ import Demo from "../layouts/Demo.astro";
     <Subscribe
       variant="download"
       headingLevel={3}
-      title="The 2026 accessible-components survey"
+      heading="The 2026 accessible-components survey"
       description="What 40 open-source component kits actually ship for keyboard, screen reader, and reduced-motion support."
       meta="PDF, 2.4 MB, 34 pages. Also available as HTML."
       action="/api/report"
@@ -246,7 +246,7 @@ import Demo from "../layouts/Demo.astro";
 
     <Subscribe
       headingLevel={3}
-      title="La lettre du mardi"
+      heading="La lettre du mardi"
       description="Un courriel par semaine sur la typographie et le web."
       action="/api/subscribe"
       strings={{

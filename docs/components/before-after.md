@@ -12,6 +12,12 @@ a11y_summary: A native range input is the divider (platform keyboard/AT/touch fo
 npx shadcn@latest add @blocks/before-after
 ```
 
+**The `@blocks` namespace is not hosted yet**, so this command cannot
+resolve today: shadcn looks `@blocks` up in your project's `components.json`,
+and there is nothing served for it to point at. Use the manual path below —
+the one-time `components.json` setup, and where the registry stands, are in
+[@blocks-md/core → Installing components from the registry](../packages/core.md#installing-components-from-the-registry).
+
 Manual: copy `registry/src/astro/before-after/` (`BeforeAfter.astro`,
 `before-after.css`, `guards.ts`) into `src/components/blocks/before-after/`
 and install the behavior package the skin imports:
@@ -67,12 +73,13 @@ renamed states:
 />
 ```
 
-Hand-written HTML for component-free markdown pages (copy whole; the page
-template must also import the runtime once —
-`<script>import "@blocks-md/core/behaviors/before-after";</script>`):
+Plain-markdown pipelines (no component layer) hand-write the identical
+markup. This is the canonical copy block — copy it whole; the guard below
+refuses a trimmed one. The page template must also import the runtime once —
+`<script>import "@blocks-md/core/behaviors/before-after";</script>`:
 
 ```html
-<blocks-before-after data-blocks-part="before-after" style="--blocks-ba-t: 0.5;">
+<blocks-before-after class="blocks-before-after" data-blocks-part="before-after" style="--blocks-ba-t: 0.5;">
   <figure class="blocks-before-after__figure" data-blocks-part="before-after-figure">
     <div class="blocks-before-after__stage" data-blocks-part="before-after-stage">
       <img class="blocks-before-after__img blocks-before-after__img--before"
@@ -95,6 +102,16 @@ template must also import the runtime once —
 </blocks-before-after>
 ```
 
+Wire the hand-written path into your build so a trimmed comparison refuses
+to build (see Accessibility → build guards):
+
+```ts
+import { assertBeforeAfterMarkup } from '@/components/blocks/before-after/guards';
+
+// wherever you load content, e.g. per collection entry:
+assertBeforeAfterMarkup(entry.body, `src/content/posts/${entry.id}.md`);
+```
+
 No JavaScript, script blocked, script still in flight, print: the reader gets
 the served document — the two pictures stacked, each with its state's name,
 captions below. That is the same document two stacked figures would be, and
@@ -102,6 +119,9 @@ nothing about it is degraded. The range and label row are served `hidden`
 (out of layout and the accessibility tree — a slider that does nothing must
 not be offered) and are revealed only after the runtime attaches, when it
 sets `data-blocks-ready`, the only attribute the stylesheet rearranges under.
+Both `hidden` attributes are build-guarded on this path: lifting either one
+ships a dead control to every reader whose script never arrives, and that is
+invisible in the browser you tested in.
 
 ## Props
 
@@ -274,6 +294,16 @@ state (no decorative escape); missing or zero `width`/`height`; a pair whose
 aspect ratios differ by more than 1% (superimposed mismatched shapes read as
 a fake difference between the states — the component's worst failure mode);
 `start` outside 0–100; an unrecognized `orientation`.
+
+**On the hand-written path**, `assertBeforeAfterMarkup(body, file)` refuses
+the same set from the served markup — a missing state image or modifier
+class, blank/missing `alt`, missing or non-integer dimensions, the 1%
+shape-drift rule, a missing or unnamed `<input type="range">`, a `<label>`
+pointing at nothing, a rescaled `min`/`max`, a missing `aria-valuetext`, and
+a range or control row served without `hidden`. Run it over your content
+bodies (see Usage); in `"mdx"` mode it refuses hand-written comparison
+markup outright, because MDX passes literal HTML through as JSX where none
+of these checks would run.
 
 **Runtime bail-outs**: a missing range, control row, or label (or a label
 with no text) makes the runtime refuse to enhance, leaving the served

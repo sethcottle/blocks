@@ -11,7 +11,7 @@
   ("overview", "overview-1"), and non-ASCII survives intact rather than being
   flattened to nothing.
 
-  IT TAKES PLAIN DATA, not a framework type. `TocHeading` is `{ slug, text,
+  IT TAKES PLAIN DATA, not a framework type. `TableOfContentsHeading` is `{ slug, text,
   depth }`, which is structurally what Astro's `MarkdownHeading` is — so
   `headings={headings}` from a markdown render type-checks — and is also what a
   CMS query, a hand-written array, or (Wave 4) a markdown-pipeline plugin can
@@ -42,10 +42,13 @@
   §7). This file is served HTML + guards + one import.
 */
 
-import type { TocHistoryMode } from "@blocks-md/core/behaviors/table-of-contents";
-
-import TocList from "./TocList.astro";
-import type { TocHeading, TocLabelAs, TocPin, TocVariant } from "./guards";
+import type { TableOfContentsHistoryMode } from "@blocks-md/core/behaviors/table-of-contents";
+import type {
+  TableOfContentsHeading,
+  TableOfContentsLabelAs,
+  TableOfContentsPin,
+  TableOfContentsVariant,
+} from "./guards";
 import {
   assertDepthRange,
   assertDisclosureOnly,
@@ -60,10 +63,11 @@ import {
   buildTree,
   selectSections,
 } from "./guards";
+import TableOfContentsList from "./TableOfContentsList.astro";
 
 import "./table-of-contents.css";
 
-export type { TocHeading } from "./guards";
+export type { TableOfContentsHeading } from "./guards";
 
 interface Props {
   /**
@@ -72,7 +76,7 @@ interface Props {
    * render; anywhere else it is whatever your pipeline produced. `slug` is the
    * heading element's id verbatim, with no leading "#".
    */
-  headings: TocHeading[];
+  headings: TableOfContentsHeading[];
   /**
    * The visible label, which is ALSO the navigation landmark's accessible
    * name — one string, so the two can never say different things. Blank fails
@@ -88,10 +92,18 @@ interface Props {
    * cascade contract, conventions §2) — the component doc prints the one-rule
    * `revert-layer` opt-out.
    */
-  labelAs?: TocLabelAs;
+  labelAs?: TableOfContentsLabelAs;
   /** 2 to 6, for `labelAs="heading"`. Default 2. Passing it with the paragraph
-      label fails the build rather than doing nothing. */
-  labelLevel?: number;
+      label fails the build rather than doing nothing.
+
+      `headingLevel`, not `labelLevel`: a heading level is one concept, and
+      every other component in the kit that renders a heading calls it this.
+      `label` itself keeps its name — it is the navigation landmark's
+      accessible name first and a visible string second, which is what
+      `label` means everywhere else in the kit (link-list, gallery, video,
+      tabs, product-shelf), and calling it `heading` would claim a heading
+      the default `labelAs="p"` does not render. */
+  headingLevel?: number;
   /** The shallowest heading level to list. Default 2. */
   minDepth?: number;
   /** The deepest heading level to list. Default 2 — one level, which keeps the
@@ -102,19 +114,19 @@ interface Props {
   minimum?: number;
   /** `"rail"` (default) or `"disclosure"`. See the doc: they are alternatives,
       not layers. */
-  variant?: TocVariant;
+  variant?: TableOfContentsVariant;
   /** Which breakpoint the rail pins at: `"76rem"` (default), `"64rem"`, or
       `"never"`. Pinning also needs the column contract — mark the reading
-      column `blocks-toc-column` — and it fails soft to the flow layout when
+      column `blocks-table-of-contents-column` — and it fails soft to the flow layout when
       that mark is missing. */
-  pin?: TocPin;
+  pin?: TableOfContentsPin;
   /**
    * How a chosen section is written into session history: `"push"` (default,
    * `history.pushState` — copyable URL, working Back, and NO `hashchange`
    * event), `"hash"` (the platform's own fragment navigation, which does fire
    * `hashchange`), or `"none"`.
    */
-  history?: TocHistoryMode;
+  history?: TableOfContentsHistoryMode;
   /** Draw the decorative index column ("01", "02") on the top level. Default
       true. */
   numbered?: boolean;
@@ -132,7 +144,7 @@ const {
   headings,
   label = "On this page",
   labelAs = "p",
-  labelLevel,
+  headingLevel,
   minDepth = 2,
   maxDepth = 2,
   minimum = 3,
@@ -147,7 +159,7 @@ const {
 
 assertHeadings("TableOfContents", headings);
 assertLabel("TableOfContents", label);
-assertLabelElement("TableOfContents", labelAs, labelLevel);
+assertLabelElement("TableOfContents", labelAs, headingLevel);
 assertVariant("TableOfContents", variant);
 assertPin("TableOfContents", pin, variant);
 assertHistory("TableOfContents", history);
@@ -167,16 +179,17 @@ const shown = sections.length >= minimum;
 
 /* Unique per instance so two contents lists on one page never collide on the
    label reference. */
-const uid = id ?? `blocks-toc-${Math.random().toString(36).slice(2, 8)}`;
+const uid = id ?? `blocks-table-of-contents-${Math.random().toString(36).slice(2, 8)}`;
 const labelId = `${uid}-label`;
 
 /* A dynamic tag: Astro renders the element named by the capitalised binding.
    The level is already build-guarded to 2-6, so the template string cannot
    produce an element that is not a heading. */
-const LabelTag = labelAs === "heading" ? (`h${labelLevel ?? 2}` as "h2") : "p";
+const LabelTag = labelAs === "heading" ? (`h${headingLevel ?? 2}` as "h2") : "p";
 
 const isDisclosure = variant === "disclosure";
-const pinClass = pin === "never" ? undefined : `blocks-toc--pin-${pin === "76rem" ? "76" : "64"}`;
+const pinClass =
+  pin === "never" ? undefined : `blocks-table-of-contents--pin-${pin === "76rem" ? "76" : "64"}`;
 
 /* Restated defaults are attributes that can rot: the runtime's own default is
    "push", so the attribute is emitted only when it says something else. */
@@ -193,7 +206,7 @@ const historyAttr = history === "push" ? undefined : history;
     swap inserted, every time — and disconnectedCallback puts the served
     document back, so a TOC a router moves passes through served-complete.
 
-    It is also what makes a hand-written form honest: <blocks-toc> is plain
+    It is also what makes a hand-written form honest: <blocks-table-of-contents> is plain
     HTML, and a page template that writes it by hand writes exactly what this
     component renders.
   */
@@ -201,9 +214,9 @@ const historyAttr = history === "push" ? undefined : history;
 {
   shown &&
     (isDisclosure ? (
-      <blocks-toc
-        class:list={["blocks-toc", "blocks-toc--disclosure", className]}
-        data-blocks-part="toc"
+      <blocks-table-of-contents
+        class:list={["blocks-table-of-contents", "blocks-table-of-contents--disclosure", className]}
+        data-blocks-part="table-of-contents"
         history={historyAttr}
       >
         {/*
@@ -214,8 +227,8 @@ const historyAttr = history === "push" ? undefined : history;
           rather than duplicated, so the two cannot drift.
         */}
         <nav
-          class="blocks-toc__panel"
-          data-blocks-part="toc-panel"
+          class="blocks-table-of-contents__panel"
+          data-blocks-part="table-of-contents-panel"
           id={uid}
           aria-labelledby={labelId}
         >
@@ -227,26 +240,26 @@ const historyAttr = history === "push" ? undefined : history;
             copied source however it is edited (DECISIONS entry 12).
           */}
           <details
-            class="blocks-toc__disclosure"
-            data-blocks-part="toc-disclosure"
+            class="blocks-table-of-contents__disclosure"
+            data-blocks-part="table-of-contents-disclosure"
             open={open || undefined}
           >
-            <summary class="blocks-toc__summary" data-blocks-part="toc-summary">
-              <LabelTag class="blocks-toc__label" data-blocks-part="toc-label" id={labelId}>
+            <summary class="blocks-table-of-contents__summary" data-blocks-part="table-of-contents-summary">
+              <LabelTag class="blocks-table-of-contents__label" data-blocks-part="table-of-contents-label" id={labelId}>
                 {label}
               </LabelTag>
             </summary>
 
-            <div class="blocks-toc__body" data-blocks-part="toc-body" data-blocks-toc-scroll>
-              <TocList nodes={tree} numbered={numbered} level={1} />
+            <div class="blocks-table-of-contents__body" data-blocks-part="table-of-contents-body" data-blocks-table-of-contents-scroll>
+              <TableOfContentsList nodes={tree} numbered={numbered} level={1} />
             </div>
           </details>
         </nav>
-      </blocks-toc>
+      </blocks-table-of-contents>
     ) : (
-      <blocks-toc
-        class:list={["blocks-toc", "blocks-toc--rail", pinClass, className]}
-        data-blocks-part="toc"
+      <blocks-table-of-contents
+        class:list={["blocks-table-of-contents", "blocks-table-of-contents--rail", pinClass, className]}
+        data-blocks-part="table-of-contents"
         history={historyAttr}
       >
         {/*
@@ -257,18 +270,18 @@ const historyAttr = history === "push" ? undefined : history;
           the scroll stamp.
         */}
         <nav
-          class="blocks-toc__panel"
-          data-blocks-part="toc-panel"
+          class="blocks-table-of-contents__panel"
+          data-blocks-part="table-of-contents-panel"
           id={uid}
           aria-labelledby={labelId}
-          data-blocks-toc-scroll
+          data-blocks-table-of-contents-scroll
         >
-          <LabelTag class="blocks-toc__label" data-blocks-part="toc-label" id={labelId}>
+          <LabelTag class="blocks-table-of-contents__label" data-blocks-part="table-of-contents-label" id={labelId}>
             {label}
           </LabelTag>
-          <TocList nodes={tree} numbered={numbered} level={1} />
+          <TableOfContentsList nodes={tree} numbered={numbered} level={1} />
         </nav>
-      </blocks-toc>
+      </blocks-table-of-contents>
     ))
 }
 

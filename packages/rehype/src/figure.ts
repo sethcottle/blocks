@@ -140,7 +140,7 @@ interface Standalone {
   skipped — a remote image with no width or height shipping with no message,
   which is the exact case rule 2 exists to refuse.
 */
-const LINK_DECORATION_PARTS = new Set(["prose-link-note", "prose-link-mark"]);
+const LINK_DECORATION_PARTS = new Set(["prose-link-new-tab", "prose-link-mark"]);
 
 function isLinkDecoration(node: ElementContent): boolean {
   return isElement(node) && LINK_DECORATION_PARTS.has(getString(node, "data-blocks-part") ?? "");

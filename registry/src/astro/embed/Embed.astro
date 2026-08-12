@@ -230,8 +230,7 @@ const stringsAttr =
    embedded ORIGIN keeps the stored bit meaning what the reader actually
    agreed to. Derived here at build, like everything else the runtime only
    reads. */
-const consentKey =
-  provider === "iframe" ? `iframe:${new URL(derived.embedSrc).origin}` : undefined;
+const consentKey = provider === "iframe" ? `iframe:${new URL(derived.embedSrc).origin}` : undefined;
 ---
 
 {
@@ -368,9 +367,20 @@ const consentKey =
                 enhanced control builds the frame in place and no longer
                 opens anything. The form variant carries no such suffix:
                 its GET submits in the same tab.
+
+                THE SEPARATING SPACE IS IN THE STRING, not here. It used to
+                be written into this template — ` {newTab}` — which meant a
+                translator overriding `strings.newTab` with the kit's own
+                documented form (" (opens in a new tab)", the leading space
+                load-bearing everywhere else) rendered two spaces, and
+                lifting this component's spaceless default into any other
+                component reproduced the word-run the space exists to
+                prevent. One contract, one place it lives.
               */
             }
-            <span class="blocks-embed__newtab blocks-visually-hidden"> {newTab}</span>
+            <span
+              class="blocks-embed__new-tab blocks-visually-hidden"
+              data-blocks-part="embed-new-tab">{newTab}</span>
           </a>
         )
       }
@@ -395,7 +405,9 @@ const consentKey =
         data-blocks-part="embed-escape"
         href={derived.linkHref}
         target="_blank"
-        rel="noopener">{escapeLabel}<span class="blocks-visually-hidden"> {newTab}</span></a
+        rel="noopener">{escapeLabel}<span
+          class="blocks-embed__new-tab blocks-visually-hidden"
+          data-blocks-part="embed-new-tab">{newTab}</span></a
       >
     </p>
 

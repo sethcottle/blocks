@@ -21,8 +21,17 @@
   content). The runtime enhances every `.blocks-figure[data-zoom]` in the
   document — <Figure zoom /> stamps that mark and knows nothing else
   about this component; the two are separate registry items coupled only
-  by the attribute contract. A second copy on one page is harmless (the
-  ready mark makes enhancement idempotent) but pointless.
+  by the attribute contract.
+
+  A SECOND COPY ON ONE PAGE IS NOT HARMLESS, and this comment used to say
+  it was. Ownership is page-wide because the behaviour is: the first
+  <blocks-lightbox> to connect claims every opted-in figure in the
+  document, so a second one's `wheel`, `fit`, `step`, `maxScale` and
+  `strings` apply to nothing at all. The runtime says so in the console
+  rather than leaving it silent, and it hands the page to the standby if
+  the owner is ever removed — but the fix is to render one, with the
+  options on it. An article body assembled from MDX partials is the shape
+  that trips this: put the component in the layout, not the partial.
 
   Everything interactive lives in @blocks-md/core
   (behaviors/lightbox.ts) so accessibility fixes reach this skin as

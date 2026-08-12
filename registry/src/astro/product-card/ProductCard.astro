@@ -136,8 +136,17 @@ export type {
 };
 
 interface Props {
-  /** The product's name. The card's heading, and the link's accessible name. */
-  name: string;
+  /**
+   * The product's name. The card's heading, and the link's accessible name.
+   *
+   * `heading`, not `name`: one name for one concept across the kit —
+   * call-to-action, product-shelf and subscribe all take `heading` beside
+   * `headingLevel`, and an author who learned one should be able to guess
+   * the next. The rendered element keeps its own vocabulary
+   * (`data-blocks-part="product-card-name"`), because a part names the
+   * element's role in the card and a prop names an input.
+   */
+  heading: string;
   /** Where the card goes. Omit it entirely for a product you cannot link to:
       the card renders identically with no anchor and no dead tab stop. */
   url?: string;
@@ -196,7 +205,7 @@ interface Props {
 }
 
 const {
-  name,
+  heading,
   url,
   reason,
   relationship,
@@ -225,7 +234,7 @@ const strings = mergeProductCardStrings(stringOverrides);
 
 /* Prop shapes fail here, at the file that set them (conventions §8). */
 assertProductCard({
-  name,
+  heading,
   url,
   reason,
   relationship,
@@ -275,14 +284,14 @@ const uid = disclosureText !== null && linked ? nextProductCardId() : null;
 const disclosureId = uid === null ? undefined : `${uid}-disclosure`;
 
 const Root = as;
-const Name = headingLevel === "none" ? "p" : (`h${headingLevel}` as "h2");
+const Heading = headingLevel === "none" ? "p" : (`h${headingLevel}` as "h2");
 
 const priceNote =
   price !== undefined && priceAsOf !== undefined
     ? strings.priceAsOf.replace("{date}", priceAsOf)
     : null;
 
-const monogram = mark?.trim() ?? productMonogram(name);
+const monogram = mark?.trim() ?? productMonogram(heading);
 ---
 
 <Root
@@ -348,7 +357,7 @@ const monogram = mark?.trim() ?? productMonogram(name);
     </div>
 
     <div class="blocks-product-card__text" data-blocks-part="product-card-text">
-      <Name class="blocks-product-card__name" data-blocks-part="product-card-name">
+      <Heading class="blocks-product-card__name" data-blocks-part="product-card-name">
         {
           linked ? (
             <a
@@ -360,7 +369,7 @@ const monogram = mark?.trim() ?? productMonogram(name);
               aria-describedby={disclosureId}
             >
               <span class="blocks-product-card__title" data-blocks-part="product-card-title">
-                {name}
+                {heading}
               </span>
               {hostText && (
                 /* The {" "} is load bearing: these are separate boxes, so
@@ -389,11 +398,11 @@ const monogram = mark?.trim() ?? productMonogram(name);
             </a>
           ) : (
             <span class="blocks-product-card__title" data-blocks-part="product-card-title">
-              {name}
+              {heading}
             </span>
           )
         }
-      </Name>
+      </Heading>
 
       {
         reason && (
