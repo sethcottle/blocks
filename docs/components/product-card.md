@@ -121,7 +121,7 @@ call `assertProductCardMarkup(entry.body, file)` from the content loader (see
         <a class="blocks-product-card__link" data-blocks-part="product-card-link"
            href="https://example.com/anker-737-power-bank" rel="sponsored"
            aria-describedby="card-1-disclosure">
-          <span class="blocks-product-card__title" data-blocks-part="product-card-title">Anker 737 Power Bank</span> <span class="blocks-product-card__host" data-blocks-part="product-card-host">example.com</span> <svg class="blocks-product-card__external" data-blocks-part="product-card-external" aria-hidden="true">…</svg>
+          <span class="blocks-product-card__title" data-blocks-part="product-card-title">Anker 737 Power Bank</span> <span class="blocks-product-card__host" data-blocks-part="product-card-host">example.com</span>
         </a>
       </h3>
       <p class="blocks-product-card__reason" data-blocks-part="product-card-reason">24,000 mAh with a 140W USB-C port.</p>
@@ -226,7 +226,7 @@ card prints the moment.
 | `layout` | `"stacked" \| "inline"` | `"stacked"` | Picture above the words, or beside them. |
 | `image` | `string` | — | The product photograph. Omit and the card draws its own monogram — no `<img>` is emitted at all. |
 | `imageAlt` | `string` | `""` | Alternative text. Empty is the right default: the name is already text beside it, so the picture is decoration unless it says something the words do not. |
-| `imageWidth` / `imageHeight` | `number` | — | Intrinsic size, both or neither. Optional — the plate is a fixed square, so layout cannot shift either way. |
+| `imageWidth` / `imageHeight` | `number` | — | Intrinsic size, both or neither. Optional — the plate is a fixed shape, so layout cannot shift either way. |
 | `mark` | `string` | derived from `heading` | Overrides the monogram drawn when there is no image. |
 | `price` | `string` | — | What it costs, as your string. Requires `priceAsOf`. |
 | `priceAsOf` | `string` | — | The day you checked the price, as your string in your locale. |
@@ -267,7 +267,6 @@ article.blocks-product-card                 [data-blocks-part="product-card"]
       │  └─ a.blocks-product-card__link     [product-card-link]   aria-describedby → disclosure
       │     ├─ span.…__title                [product-card-title]
       │     ├─ span.…__host                 [product-card-host]      (host="show")
-      │     ├─ svg.…__external             [product-card-external]  (external url; aria-hidden)
       │     └─ span.…__new-tab              [product-card-new-tab]   (newTab, visually hidden)
       ├─ p.blocks-product-card__reason      [product-card-reason]
       └─ div.blocks-product-card__facts     [product-card-facts]
@@ -288,8 +287,11 @@ it.
 | `--blocks-product-card-margin-block` | `0` on a shelf item, `--blocks-space-8` standalone | Flow spacing. A kit cannot name your flow system, so this is the knob (the tabs precedent, DECISIONS #8). |
 | `--blocks-product-card-radius` | `--blocks-radius-3` | The card's corner rounding. |
 | `--blocks-product-card-pad` | `--blocks-space-3` | Padding inside the disclosure and the text block. |
-| `--blocks-product-card-plate-ratio` | `1` | The picture plate's aspect ratio. |
+| `--blocks-product-card-plate-ratio` | `4 / 3` | The picture plate's aspect ratio. Every card in a row must share one, or the rows go ragged; `1` gives the marketplace square. |
 | `--blocks-product-card-plate-size` | `6rem` | The plate's column width in the `inline` layout. |
+| `--blocks-product-card-plate-bg` | `--blocks-bg-row` | The plate's plane — decoration behind the photograph. |
+| `--blocks-product-card-plate-inset` | `--blocks-space-2` | Air between the photograph and the plate's edge. |
+| `--blocks-product-card-reason-gap` | `--blocks-space-2` | The step between the link block (name + host) and the sentence under it. |
 | `--blocks-product-card-link-decoration` | `none` | Set to `underline` to underline the name at rest as well as on hover/focus. |
 
 Data-part styling:
@@ -303,18 +305,19 @@ Data-part styling:
 
 Contrast, computed with the WCAG 2.x relative-luminance formula (light · dark)
 against the kit's default palette and recorded in `product-card.css`:
-name/price 19.80:1 · 17.18:1; disclosure 14.55:1 · 14.30:1; reason, host and
-availability 8.45:1 · 9.65:1; monogram 4.95:1 · 7.66:1; hover underline
-17.93:1 · 14.23:1. The card hairline (1.26:1 · 1.26:1) and the plate's recess
-(1.00:1 · 1.10:1) carry no meaning and owe no text contrast — every fact on
-the card is words.
+name/price 19.80:1 · 17.18:1; disclosure, reason, host and availability
+8.45:1 · 9.65:1; monogram 7.75:1 · 8.14:1; hover underline 17.93:1 · 14.23:1.
+The card hairline (1.26:1 · 1.26:1), the plate's hairline (1.16:1 · 1.04:1)
+and the plate against the card (1.09:1 · 1.18:1) carry no meaning and owe no
+text contrast — every fact on the card is words.
 
-**In light mode the plate does not recess at all** (1.00:1): the kit's default
-raised plane and ground plane are both pure white there, because that is how
-shadcn's light theme is built — a card is separated from the page by
-`--border`, not by a tint. The hairline under the disclosure and under the
-plate is the whole boundary in light, which is why it is not optional. Dark
-keeps the tint at 1.10:1 and the hairline as well.
+**The plate's hairline is nearly invisible in dark (1.04:1), and that is the
+design.** On screen the picture region is bounded by the plane change — the
+plate is `--blocks-bg-row` against the card's `--blocks-bg-raised`. The
+hairline is there for the two states that drop backgrounds and so cannot use
+that boundary: forced colours, where the fill is the system's, and print,
+where browsers discard backgrounds by default. Darkening it to be visible on
+screen would only draw a second boundary beside one that already reads.
 
 These ratios describe the **defaults the kit ships**. Every colour above
 bridges a shadcn variable (`--foreground`, `--muted-foreground`, `--primary`,

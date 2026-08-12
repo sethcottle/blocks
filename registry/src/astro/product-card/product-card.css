@@ -19,18 +19,18 @@
   CONTRAST, computed with packages/specimens/src/colour.ts — the WCAG 2.x
   relative-luminance formula, never an estimate (conventions §2) — against the
   kit palette, for both themes, light first. The card's plane is
-  --blocks-bg-raised; the picture plate and the disclosure strip are recessed
-  to --blocks-bg-ground.
+  --blocks-bg-raised. The picture plate is the adjacent plane, --blocks-bg-row;
+  the disclosure has no plane of its own and sits on the card.
 
     name / price      --blocks-ink on raised        19.80:1 · 17.18:1   AAA
-    disclosure        --blocks-ink-2 on ground      14.55:1 · 14.30:1   AAA
+    disclosure /
     reason / host /
     availability      --blocks-ink-dim on raised     8.45:1 ·  9.65:1   AAA
-    monogram          --blocks-ink-faint on ground   4.95:1 ·  7.66:1   AA†
+    monogram          --blocks-ink-dim on row        7.75:1 ·  8.14:1   AAA†
     hover underline   --blocks-accent on raised     17.93:1 · 14.23:1   AAA
     card hairline     --blocks-rule on ground        1.26:1 ·  1.26:1   furniture
-    disclosure rule   --blocks-rule-strong on ground 1.48:1 ·  1.48:1   furniture
-    plate vs card     ground on raised               1.00:1 ·  1.10:1   furniture
+    plate hairline    --blocks-rule on row           1.16:1 ·  1.04:1   furniture‡
+    plate vs card     row on raised                  1.09:1 ·  1.18:1   furniture
 
   WHAT A RATIO HERE DESCRIBES. The kit's colour tokens bridge the consumer's
   shadcn variables with the kit's measured defaults as var() fallbacks
@@ -39,9 +39,23 @@
   --foreground, --muted-foreground, --primary and the rest paints its own
   palette through these same declarations and owns the ratios that result.
 
-  † The monogram keeps --blocks-ink-faint because it is aria-hidden decoration
-    standing in for a photograph, behind a name that is already text; it owes
-    nothing and clears AA anyway. The HOST is the value the audit of the source
+  † The monogram is aria-hidden decoration standing in for a photograph, behind
+    a name that is already text, so it owes no floor at all. It moved off
+    --blocks-ink-faint anyway when the plate became a lighter plane: faint on
+    row measures 4.54:1 light, which clears 4.5:1 with nothing whatever left
+    for a consumer's retheme. --blocks-ink-dim buys back three points and is
+    what the card's other secondary text already uses.
+
+  ‡ The plate's hairline is 1.04:1 in dark — invisible, and meant to be. On
+    SCREEN the boundary is the plane change (row against raised); the hairline
+    exists for the two states where that plane is dropped and cannot be relied
+    on: forced colours, where backgrounds are the system's, and print, where
+    browsers discard them by default. Both are handled at the foot of this
+    file. A line that is redundant on screen and load-bearing on paper is worth
+    keeping; making it darker to be visible on screen would only add a second
+    boundary next to one that already reads.
+
+    The HOST is the value the audit of the source
     component asked to be re-checked: it sat on --ink-faint at meta size, which
     measures 4.95:1 light · 6.94:1 dark on the card — over the 4.5:1 of WCAG
     1.4.3, but with little left over for a consumer's retheme. It is also no
@@ -156,29 +170,13 @@
   /* ==========================================================================
      THE DISCLOSURE
 
-     First in the DOM, first on the screen, and given the recessed plane and a
-     hairline under it so it reads as a band across the top of the card rather
-     than as the first line of its copy.
+     First in the DOM, first on the screen, and refused at build time if
+     absent — see the guard in ProductCard.astro. It is a quiet meta line
+     rather than a band; the comment on the rule below carries that argument
+     and the ink it settled on.
 
-     THE HAIRLINE IS NOW THE WHOLE OF THAT CHANNEL, which is why it is the
-     only line on this card drawn in --blocks-rule-strong. The recess used to
-     be a shade — --blocks-bg-ground against --blocks-bg-raised — and under
-     the neutral palette that pair is 1.00:1 in light (1.10:1 dark): in the
-     light theme the band has no fill of its own at all, and forced colours
-     flatten the dark one away too (see below). Against the ground plane
-     rule-strong measures 1.48:1 light · 1.48:1 dark where --blocks-rule
-     measures 1.26:1 · 1.26:1. Both are decorative hairlines with no floor to
-     clear, so this is not a compliance fix — it is the strongest achromatic
-     line the token layer publishes, spent on the one band in this kit that is
-     a legal-adjacent affordance, at the moment its other visual channel went
-     to zero. It also reads as deliberate: the card's own edge stays
-     --blocks-rule, so the band's boundary is the heavier of the two.
-
-     WHAT ACTUALLY CARRIES THE DISCLOSURE IS THE SENTENCE, and that got
-     louder rather than quieter: --blocks-ink-2 on the ground plane is
-     14.55:1 light · 14.30:1 dark, at --blocks-fs-small, first in the reading
-     order, refused-at-build-time if absent. No icon, no colour coding, no
-     badge. A badge is a token, and a token is the shape the FTC's own
+     WHAT CARRIES THE DISCLOSURE IS THE SENTENCE. No icon, no colour coding,
+     no badge. A badge is a token, and a token is the shape the FTC's own
      guidance names as the one ordinary readers do not understand — so the
      disclosure is a sentence, at reading size, in a text colour. It is
      deliberately NOT smaller than the reason it sits above.
@@ -229,19 +227,48 @@
      structurally impossible whether or not the dimensions are known.
      ========================================================================== */
 
+  /*
+    A MAT, NOT A HOLE. This was --blocks-bg-ground, which is DARKER than the
+    card in the dark theme (#0a0a0a behind #171717) and identical to it in
+    light (#ffffff on #ffffff) — so it read as a recess punched through the
+    card in one theme and as nothing at all in the other, and a product photo
+    ended up as a third rectangle nested inside two others.
+
+    --blocks-bg-row is the palette's own adjacent plane and behaves the same
+    way in both themes: a step AWAY from the card rather than through it
+    (#262626 on #171717 dark, #f5f5f5 on #ffffff light — 1.31:1 and 1.09:1).
+    Pure decoration behind a photograph, so it owes no floor; what it owes is
+    to look like a surface, which the ground plane did not.
+
+    THE SHAPE IS 4/3, NOT A SQUARE. Every card in a row needs the SAME picture
+    area or the rows go ragged, and the product is never cropped
+    (object-fit: contain), so the plate's shape decides how much empty plane a
+    given photograph sits in. A square maximised that for the landscape images
+    the web is mostly made of: a 3:2 photo in a 320px square letterboxes with
+    ~50px of dead plane above and below it and reads as a small picture
+    floating in a big box. At 4/3 the same photo has ~11px, and a square
+    product pays ~48px at the sides instead — a trade, but the cheaper side of
+    it, and it makes each card shorter, so a shelf reads as a row of cards
+    rather than a row of squares. No shape suits everything, which is why this
+    is a token: --blocks-product-card-plate-ratio: 1 restores the marketplace
+    square in one line.
+  */
   .blocks-product-card__plate {
     display: grid;
     place-items: center;
-    aspect-ratio: var(--blocks-product-card-plate-ratio, 1);
+    aspect-ratio: var(--blocks-product-card-plate-ratio, 4 / 3);
     overflow: hidden;
     border-block-end: var(--blocks-hairline, 1px) solid var(--blocks-rule, ButtonBorder);
-    background-color: var(--blocks-bg-ground, Canvas);
+    background-color: var(--blocks-product-card-plate-bg, var(--blocks-bg-row, Canvas));
   }
 
   .blocks-product-card__image {
     inline-size: 100%;
     block-size: 100%;
-    padding: var(--blocks-space-4, 1rem);
+    /* Enough air to read as a mat, not so much that the product becomes a
+       stamp in the middle of one. Was --blocks-space-4, which on the inline
+       card's 6rem plate left the photograph at barely half the square. */
+    padding: var(--blocks-product-card-plate-inset, var(--blocks-space-2, 0.5rem));
     /* `contain`, not `cover`. These are product photographs from an
        assortment of sources at an assortment of aspect ratios, and `cover` on
        an unknown aspect ratio crops the product — the one thing a card must
@@ -249,8 +276,11 @@
     object-fit: contain;
   }
 
+  /* --blocks-ink-dim, not ink-faint: see the ratio table's † note — the mat is
+     a lighter plane than the ground it replaced, and faint had no headroom
+     left on it. */
   .blocks-product-card__monogram {
-    color: var(--blocks-ink-faint, GrayText);
+    color: var(--blocks-ink-dim, GrayText);
     font-family: var(--blocks-font-display);
     font-size: var(--blocks-fs-display);
     line-height: var(--blocks-lh-none, 1);
@@ -382,19 +412,6 @@
     z-index: 0;
   }
 
-  /* The trailing external mark, the same one link-list draws and for the
-     same reasons: decoration in an aria-hidden wrapper, adding no word to
-     the name, because the host beside it already says the destination in
-     text and the new-tab note says the rest. currentColor so it follows the
-     link's ink through every state. */
-  .blocks-product-card__external {
-    flex: none;
-    inline-size: var(--blocks-product-card-external-size, 0.9em);
-    block-size: var(--blocks-product-card-external-size, 0.9em);
-    fill: currentColor;
-    translate: 0 0.05em;
-  }
-
   .blocks-product-card__host {
     display: block;
     color: var(--blocks-ink-dim, CanvasText);
@@ -404,8 +421,16 @@
     line-height: var(--blocks-lh-normal, 1.5);
   }
 
+  /*
+    THE SENTENCE IS NOT PART OF THE LINK BLOCK. The name and the host are one
+    unit — the same anchor, read as one name — so they sit tight at the text
+    column's own 4px gap. The reason is a different thought and was inheriting
+    the same 4px, which made name, host and sentence one undifferentiated
+    stack. A step up here is what separates the two.
+  */
   .blocks-product-card__reason {
     margin: 0;
+    margin-block-start: var(--blocks-product-card-reason-gap, var(--blocks-space-2, 0.5rem));
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-small, 0.8125rem);
     line-height: var(--blocks-lh-normal, 1.5);
@@ -577,7 +602,9 @@
      ========================================================================== */
 
   @media (forced-colors: active) {
-    .blocks-product-card__disclosure,
+    /* The plate's fill is the system's here, so its hairline is the only
+       thing left saying "a picture belongs in this region". The disclosure
+       needs nothing: it is words, in system text, first in the card. */
     .blocks-product-card__plate {
       border-color: CanvasText;
     }
@@ -593,8 +620,8 @@
 
      The card prints as the card. Backgrounds are the one thing browsers drop
      on paper by default, which is why nothing in this component depends on
-     one for meaning: the disclosure keeps its hairline, the plate keeps its
-     edge, and every fact is words. `break-inside: avoid` stops a
+     one for meaning: the disclosure is words in the card's own ink, the plate
+     keeps its edge, and every fact is words. `break-inside: avoid` stops a
      recommendation being split across two sheets — and, specifically, stops a
      disclosure printing at the foot of one page with the link it belongs to
      on the next, which is the paper version of putting it after the link.

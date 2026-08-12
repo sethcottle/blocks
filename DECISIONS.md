@@ -1468,3 +1468,49 @@ the kit introduces.
 - **Copy a ratio you did not compute.** The comments in tokens.css, the numbers
   in this entry and the numbers a specimen prints are three statements about
   one file; conventions §2 is what keeps them one statement.
+
+## 21. The product card's picture plate is a mat at 4/3, not a recess at 1:1
+
+*2026-08-12 — amends nothing; refines the paint chosen in #17 and #20.*
+
+Three changes to `product-card`, all visual, all reversible through tokens:
+
+**The plate's plane.** It was `--blocks-bg-ground`. Under the shadcn-derived
+neutral palette (#20) that is *darker than the card* in dark (#0a0a0a behind
+#171717) and *identical to it* in light (#ffffff on #ffffff) — so the picture
+region read as a hole punched through the card in one theme and as nothing at
+all in the other. It is now `--blocks-bg-row`, the palette's own adjacent
+plane, which steps away from the card in both (1.09:1 light · 1.18:1 dark).
+Decoration behind a photograph owes no contrast floor; what it owes is to look
+like a surface.
+
+**The plate's shape.** 1:1 → `4 / 3`. Cards in a row must share one shape or
+the rows go ragged, and the product is never cropped, so the plate's ratio
+decides how much dead plane a photograph sits in. A 3:2 image — what the web
+is mostly made of — letterboxed ~50px top and bottom in a 320px square and
+~11px at 4/3, and the shorter card makes a shelf read as a row of cards rather
+than a row of squares. A square product now pays at the sides instead: a
+trade, and the cheaper side of it. `--blocks-product-card-plate-ratio: 1`
+restores the marketplace square.
+
+**The external mark is gone.** The trailing ↗ after the host wrapped onto its
+own line at card widths and added a third object to a line that is already
+name + host. Nothing was lost: the link's new-tab behaviour was never carried
+by the glyph — it is in the accessible name, which the mark was `aria-hidden`
+from anyway.
+
+Two consequences that had to be re-measured rather than adjusted by hand
+(conventions §2): the monogram moved from `--blocks-ink-faint` to
+`--blocks-ink-dim`, because faint on the lighter mat measures 4.54:1 in light
+— clearing 4.5:1 with nothing left for a consumer's retheme — and the plate's
+hairline fell to 1.04:1 in dark, which is kept deliberately: on screen the
+plane change is the boundary, and the hairline exists for forced colours and
+print, where backgrounds are dropped.
+
+Also here, and not component-scoped: a heading now owns the gap to its own
+description in the playground layout and in `@blocks-md/specimens`. The
+playground's `.demo-section > h2` declared 8px under itself and never got it,
+because the file's `main p` element rule puts 16px on top of every paragraph
+and adjacent margins collapse to the larger — the fourth instance of the
+scoped-off-the-kit problem this repo has hit. The specimen caption's own
+half-step is a plain value change.

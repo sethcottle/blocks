@@ -346,6 +346,27 @@ const current = normalize(Astro.url.pathname);
   }
 
   /*
+    THE HEADING OWNS THE GAP TO ITS OWN DESCRIPTION. `.demo-section > h2`
+    declares 8px under itself, but the element rule further down this file
+    puts 16px on top of every paragraph in `main`, and adjacent margins
+    collapse to the LARGER of the two — so the heading's 8px never applied
+    and every section title sat a full flow-step away from the sentence
+    explaining it, which reads as two unrelated blocks rather than a title
+    and its description.
+
+    Zeroing the follower's top margin lets the heading's own value through
+    (max(8, 0) = 8). This is the same scoped-off-the-kit problem as the block
+    below, in miniature: element CSS reaching past the component that meant
+    to set its own spacing.
+  */
+  .demo-section > h2 + .demo-note,
+  .demo-section > h2 + p,
+  .demo-section > h2 + ul,
+  .demo-section > h2 + ol {
+    margin-block-start: 0;
+  }
+
+  /*
     SCOPED OFF THE KIT — the third rule in this file to need it, and the one
     that makes the pattern worth naming rather than patching again.
 

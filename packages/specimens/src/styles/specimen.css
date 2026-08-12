@@ -75,8 +75,15 @@
     `1em 0` is displaced by a real value rather than by a blanket zero.
   */
 
+  /*
+    The caption is a title and the head immediately under it is that title's
+    own descriptor — one unit, so they are set a half-step apart rather than a
+    full one. At --blocks-space-4 the pair read as two unrelated lines, and the
+    head's bottom margin (which IS a full step, and draws a rule) had nothing
+    to distinguish it from the gap above.
+  */
   .blocks-specimen__caption {
-    margin-block: 0 var(--blocks-space-4, 1rem);
+    margin-block: 0 var(--blocks-space-2, 0.5rem);
     /* --blocks-ink on raised: light 19.80:1 · dark 17.18:1 AAA. */
     color: var(--blocks-ink, CanvasText);
     font-size: var(--blocks-fs-prose);
