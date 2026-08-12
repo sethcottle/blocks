@@ -1514,3 +1514,59 @@ because the file's `main p` element rule puts 16px on top of every paragraph
 and adjacent margins collapse to the larger — the fourth instance of the
 scoped-off-the-kit problem this repo has hit. The specimen caption's own
 half-step is a plain value change.
+
+## 22. The accessibility tree is audited by machine; the screen reader is not
+
+*2026-08-12 — implements the AT-testing track in docs/ROADMAP.md.*
+
+`packages/a11y` is a private workspace package that drives headless Chrome
+over the built playground, pushes each component through the state transitions
+its docs make claims about, and reads back the computed accessibility tree
+through CDP. 21 claims, all holding.
+
+**Why a second layer exists at all.** Every "announces as" claim in this repo
+is a claim about the tree the engine computes — roles through HTML-AAM, names
+through accname, states from ARIA and from each element's own semantics. That
+is mechanisable, and until now not one of those claims had ever been read back.
+It is also where the bugs are: a state set once and never updated, a name
+concatenated from the wrong nodes, a control that leaves the tree when it is
+disabled.
+
+**Why it does not touch the support matrices.** A correct tree is necessary and
+not sufficient. Nothing here observes speech, order, verbosity, interruption,
+browse-versus-focus mode, or a rotor. AGENTS.md's rule stands unamended: a
+matrix cell stays "not yet verified" until a human runs the named pairing. What
+the harness buys that human is a session spent on announcement flow instead of
+on rediscovering a broken name. `docs/at-testing.md` carries the split, the
+manual script, and the matrix format (dated entries, 12-month expiry).
+
+**Two design points worth keeping.**
+
+*Not a tree snapshot.* The obvious harness diffs a whole-page dump against a
+committed file. It catches everything and is worthless: a copy edit on a demo
+page rewrites the snapshot, the snapshot gets regenerated without being read,
+and a real regression lands inside a hundred unreviewed lines. A check names
+one element and asserts only the properties that carry a claim.
+
+*Checks are written from the DOCS, not the source.* Both first-run failures
+were the check's fault, not the component's — most instructively, the
+annotated-image marker asserted as a `button` when it is a `link` on purpose
+("navigation, never a toggle"). An expectation invented from what a control
+looks like will contradict a component that chose its semantics deliberately,
+and the harness cannot tell those two apart.
+
+**One open finding, not fixed here.** `text-transform: uppercase` reaches the
+accessible name — Chrome computes names from rendered text — so 19 names
+across table-of-contents, footnote-preview, meta-list, breadcrumbs and
+playground reach the platform as `ON THIS PAGE` where the source says `On this
+page`. Not a WCAG failure; a real quality issue, since some screen readers
+spell a run of capitals out. The three ways out all cost something (small-caps
+changes the look, aria-label duplicates every string and contradicts
+conventions §5, accepting it is free but permanent), so it is recorded in
+docs/at-testing.md and left for a decision rather than settled quietly during
+a visual-polish pass.
+
+Also here: `check-distribution` now skips private packages when it requires a
+doc under docs/packages. That requirement is about DISTRIBUTION — a package
+doc is what an agent reads before installing something — and a package that is
+never published has no install to describe.

@@ -1,0 +1,18 @@
+{
+  "name": "@blocks-md/a11y",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The accessibility-tree harness: what a screen reader reads, checked against what each component says it exposes.",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "audit": "node --experimental-strip-types src/cli.ts",
+    "dump": "node --experimental-strip-types src/dump.ts",
+    "casing": "node --experimental-strip-types src/casing.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "puppeteer-core": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

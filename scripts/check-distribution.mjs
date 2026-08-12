@@ -513,6 +513,16 @@ for (const name of packageDocs) {
 
 for (const name of readdirSync(rel("packages"))) {
   if (packageDocs.includes(name)) continue;
+  /*
+    The doc requirement is about DISTRIBUTION: a package doc is what llms.txt,
+    the docs site and any agent read before installing something. A package
+    marked private is never published, so there is nothing for a consumer to
+    read and a doc in that shape would describe an install that cannot happen.
+    Private packages are internal tooling — packages/a11y is the audit harness
+    — and they are documented where they are used, not in docs/packages.
+  */
+  const manifest = JSON.parse(readFileSync(rel("packages", name, "package.json"), "utf8"));
+  if (manifest.private === true) continue;
   fail(
     `docs/packages/${name}.md`,
     `packages/${name} ships and has no package doc.`,
