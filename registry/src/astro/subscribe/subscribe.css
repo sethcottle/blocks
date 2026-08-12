@@ -139,10 +139,24 @@
     line-height: var(--blocks-lh-normal, 1.5);
   }
 
+  /*
+    THE ROWS ARE NOT ALL THE SAME DISTANCE APART, and the even gap was the
+    problem. One flat --blocks-space-4 between every row spaced the field, the
+    consent and the fine print as though they were three unrelated things,
+    when the consent sentence and the fine print are one thought about the
+    same data and the field is what they qualify. Tightened to space-3, with
+    the button taking a larger gap of its own below — a control the reader
+    presses last should sit apart from the text that explains it, rather than
+    being the fourth item in an even column.
+  */
   .blocks-subscribe__form {
     display: grid;
-    gap: var(--blocks-subscribe-gap, var(--blocks-space-4, 1rem));
+    gap: var(--blocks-subscribe-gap, var(--blocks-space-3, 0.75rem));
     margin-block-start: var(--blocks-space-5, 1.25rem);
+  }
+
+  .blocks-subscribe__submit {
+    margin-block-start: var(--blocks-subscribe-submit-gap, var(--blocks-space-2, 0.5rem));
   }
 
   .blocks-subscribe__field {
@@ -333,7 +347,14 @@
      dark  #a1a1a1 — raised 6.94:1 · ground 7.66:1   AA */
   .blocks-subscribe__fineprint {
     margin: 0;
-    max-inline-size: var(--blocks-measure, 65ch);
+    /*
+      NO MEASURE CAP. The reading measure is for PROSE — a column of text
+      tracked line to line — and this is the card's own fine print, two lines
+      of chrome under the control they describe. Capped at 65ch inside a card
+      wider than that it wrapped early and left a short second line beside
+      empty space, which reads as a mistake rather than as a paragraph. It
+      takes the card's width, like every other row in the form.
+    */
     color: var(--blocks-ink-faint, CanvasText);
     font-size: var(--blocks-fs-meta, 0.75rem);
     line-height: var(--blocks-lh-normal, 1.5);

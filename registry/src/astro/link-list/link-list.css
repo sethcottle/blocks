@@ -436,10 +436,21 @@
      colour and a fill would have been repainted away.
      ======================================================================== */
 
+  /*
+    CENTRED ON THE ROW, not on the baseline. The row is `align-items:
+    baseline` because the label and the host are text and their baselines
+    have to agree — but a mark is a shape, not a letter, and aligning a
+    square box's bottom edge to a baseline hangs it above the line: measured
+    2.5px above the row's centre and 4px above the label's, which is exactly
+    the "sitting too high" the eye reports without being able to name it.
+    `align-self` overrides the row for the two children that are not text and
+    leaves the text alignment alone.
+  */
   .blocks-link-list__icon {
     display: inline-flex;
     flex: none;
     align-items: center;
+    align-self: center;
     inline-size: var(--blocks-link-list-icon-size, 1.35em);
     block-size: var(--blocks-link-list-icon-size, 1.35em);
     color: currentColor;
@@ -453,15 +464,15 @@
 
   .blocks-link-list__external {
     flex: none;
-    /* Smaller than the leading mark on purpose: this one is a footnote to
-       the row, not a label for it. */
-    inline-size: var(--blocks-link-list-external-size, 0.9em);
-    block-size: var(--blocks-link-list-external-size, 0.9em);
+    align-self: center;
+    /* Still smaller than the leading mark — this one is a footnote to the
+       row, not a label for it — but no longer so small it reads as damage.
+       The translate that used to sit here was compensating for the baseline
+       alignment this rule now opts out of; centring is the correction, and
+       stacking both would push it back down. */
+    inline-size: var(--blocks-link-list-external-size, 1.15em);
+    block-size: var(--blocks-link-list-external-size, 1.15em);
     fill: currentColor;
-    /* Optically lifted to sit with the x-height rather than the baseline,
-       the same treatment the host text beside it already gets from the
-       row's baseline alignment. */
-    translate: 0 0.05em;
   }
 
 }

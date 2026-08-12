@@ -321,7 +321,8 @@ Component-local tokens (the per-instance API):
 | `--blocks-subscribe-bg`            | `--blocks-bg-raised`   | The card's plane. Every text ratio in `subscribe.css` is stated against this **and** against the ground plane, so switching it is safe. |
 | `--blocks-subscribe-rule`          | `--blocks-rule-strong` | The card's edge. Non-informational furniture; pinned to `CanvasText` under forced colours. |
 | `--blocks-subscribe-radius`        | `--blocks-radius-3`    | The card's corner radius.                                       |
-| `--blocks-subscribe-gap`           | `--blocks-space-4`     | Gap between form rows.                                          |
+| `--blocks-subscribe-gap`           | `--blocks-space-3`     | Gap between form rows. Tighter than a flat rhythm on purpose: the consent sentence and the fine print are one thought about the same data, and the field is what they qualify. |
+| `--blocks-subscribe-submit-gap`    | `--blocks-space-2`     | Extra space above the button, on top of the row gap. A control the reader presses last sits apart from the text that explains it rather than being the fourth item in an even column. |
 | `--blocks-subscribe-title-size`    | `--blocks-fs-title`    | Heading size.                                                   |
 | `--blocks-subscribe-field-bg`      | `--blocks-bg-ground`   | The input's plane.                                              |
 | `--blocks-subscribe-field-rule`    | `--blocks-ink-faint`   | The input's border. **Must clear 3:1 against both planes** (WCAG 1.4.11) — the default is 4.95:1 / 6.94:1 against the card. Not `--blocks-rule-strong`, which measures 1.48:1 / 1.34:1 there and fails. |

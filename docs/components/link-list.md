@@ -261,7 +261,7 @@ illustrates already reaches assistive technology in text — the host when
 another medium.
 
 Sizes are knobs: `--blocks-link-list-icon-size` (default `1.35em`) and
-`--blocks-link-list-external-size` (default `0.9em`), both in `em` so they
+`--blocks-link-list-external-size` (default `1.15em`), both in `em` so they
 track the row's type.
 
 ## Accessibility
