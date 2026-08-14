@@ -75,6 +75,26 @@ jobs:
       # against the docs' own frontmatter. Blocking on purpose (no
       # continue-on-error): a registry that disagrees with its docs installs a
       # component nobody described. Runs in well under a second, no network.
+      # A changeset naming a package that does not exist, or a private one, is
+      # accepted by the file format and only detonates in release.yml — after a
+      # merge, on a workflow nobody is watching. `status` resolves them against
+      # the workspace, so it fails here instead, on the PR that introduced it.
+      #
+      # Conditional on purpose. Run unconditionally, `status` ALSO fails when a
+      # package changed and no changeset was written, which is the policy
+      # "every PR touching a package must declare a release". That is a real
+      # policy with real friction and it is the author's to choose, not a side
+      # effect of wanting malformed changesets caught. Delete the `if` to adopt
+      # it.
+      - name: Changesets resolve against the workspace
+        run: |
+          if compgen -G ".changeset/*.md" > /dev/null && \
+             ls .changeset/*.md | grep -qv "README.md"; then
+            pnpm changeset status
+          else
+            echo "No changesets to validate."
+          fi
+
       - name: Distribution surface (registry / docs / llms.txt)
         run: pnpm check:distribution
 

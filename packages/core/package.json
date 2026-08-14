@@ -4,7 +4,7 @@
   "description": "Design tokens, base layer, and framework-neutral behaviors for blocks \u2014 the accessible component kit for the content layer.",
   "type": "module",
   "license": "MIT",
-  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "author": "Seth Cottle (https://github.com/sethcottle)",
   "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/core",
   "repository": {
     "type": "git",
@@ -28,10 +28,11 @@
     "node": ">=24.0.0"
   },
   "files": [
-    "dist",
-    "src",
     "AGENTS.md",
-    "LICENSE"
+    "LICENSE",
+    "README.md",
+    "dist",
+    "src"
   ],
   "sideEffects": [
     "**/*.css",

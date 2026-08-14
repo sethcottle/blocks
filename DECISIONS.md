@@ -1964,3 +1964,64 @@ while entries 26 and 27 were being committed with those numbers in their
 commit messages, so the uncommitted one moved to 28. And the tracked dangling
 symlink `node` → a local scratchpad path is deleted; it would have gone public
 on the first push and, latterly, was one of the things failing lint.
+
+## 30. Frameworks are separated by registry, not by item name
+
+*2026-08-14 — corrects the React-skins mechanic in docs/ROADMAP.md.*
+
+The roadmap said a React skin would make "the registry item grow a second
+files set". That is not implementable: a shadcn registry item has ONE `files`
+array and the CLI installs all of it, so `npx shadcn add @blocks/tabs` would
+drop the Astro *and* the React skin into the same project.
+
+The apparent fix — `tabs` and `tabs-react` — is the trap. It works perfectly
+on the day it is added and is permanent the day after: an item name is the
+install command a reader types and the folder their files land in, so renaming
+one once anybody has installed it is a breaking change to their working tree.
+It would also quietly break the one-item-per-doc mapping this repo asserts (26
+items against 26 component docs, with no `tabs-react.md` to pair with).
+
+**So: one registry per framework, bare item names in each.** `registry.json`
+and `registry-react.json`, namespaced by the consumer as `@blocks` and
+`@blocks-react`, both carrying an item called `tabs`. The install target
+`src/components/blocks/<name>/` is unchanged and shared — `Tabs.astro` and
+`Tabs.tsx` do not collide, so an Astro project using React islands gets both
+side by side in one folder.
+
+Nothing needs renaming today. What was missing is the thing that keeps it true
+when the React wave lands, so `check-distribution` now refuses an item name
+carrying a framework suffix.
+
+**That guard was written where it could never run**, below the `continue` for
+a missing item file — and a suffixed item arrives with exactly that kind of
+company, so the first thing it trips is another rule that bails out. Found by
+adding a `tabs-react` on purpose and watching four other guards fire while
+this one stayed silent. It is first in the loop now. Third time this session a
+guard has been proved by breaking something rather than by reading it, and the
+second where reading it would have been wrong.
+
+### The publish invariants are enforced now
+
+`check-distribution` section 7 refuses a public package missing any of
+description, license, repository, homepage, bugs, author or keywords, and
+refuses a `license` claim with no LICENSE file — or one on disk that `files[]`
+does not pack, which publishes the same nothing. `repository` is load bearing
+rather than decorative: npm requires it for provenance, and release.yml sets
+`NPM_CONFIG_PROVENANCE=true`, so a manifest without it fails the publish
+rather than going unsigned.
+
+Also cleared: the personal email is out of `author` in all four manifests (a
+published manifest is permanently public and scraped; name and URL identify
+the author, the address only adds something to harvest); `files[]` no longer
+drifts between packages; release.yml's activation checklist no longer tells a
+reader to add a changesets CLI that is already there.
+
+**`changeset status` runs in CI, conditionally, and the condition is the
+point.** It catches a changeset naming a package that does not exist or is
+private — which the file format accepts and which otherwise only detonates in
+release.yml, after a merge, on a workflow nobody is watching. Run
+unconditionally it ALSO fails when a package changed and no changeset was
+written, which is the policy "every PR touching a package must declare a
+release". That is a real policy with real friction and it is the author's to
+choose, not a side effect of wanting malformed changesets caught. The `if` is
+one line to delete.

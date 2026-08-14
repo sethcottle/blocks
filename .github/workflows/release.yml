@@ -14,8 +14,9 @@
 #      GitHub repo `sethcottle/blocks`, workflow `release.yml`, no environment.
 #      Trusted publishing uses the OIDC token granted by `id-token: write`
 #      below — no NPM_TOKEN secret exists or should ever be added.
-#   3. Add @changesets/cli to the root devDependencies and commit an initial
-#      `.changeset/config.json` (baseBranch "main", access "public").
+#   3. DONE — @changesets/cli is in the root devDependencies and
+#      `.changeset/config.json` is committed (baseBranch "main", access
+#      "public", the three private packages ignored).
 #   4. Replace the `on:` block with:
 #        on:
 #          push:

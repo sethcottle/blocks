@@ -4,7 +4,7 @@
   "description": "Design-token specimens that cannot drift \u2014 colour ramps, type scales, and spacing scales rendered from the same custom properties the components paint with, with WCAG contrast ratios recomputed from the token file on every build.",
   "type": "module",
   "license": "MIT",
-  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "author": "Seth Cottle (https://github.com/sethcottle)",
   "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/specimens",
   "repository": {
     "type": "git",

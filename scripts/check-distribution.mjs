@@ -217,6 +217,32 @@ if (JSON.stringify(indexNames) !== JSON.stringify(sortedNames)) {
 
 for (const item of registry.items) {
   const file = `registry/items/${item.name}.json`;
+
+  /*
+    NO FRAMEWORK SUFFIX IN AN ITEM NAME (DECISIONS 30).
+
+    Frameworks are separated by REGISTRY, not by item name: registry.json and
+    registry-react.json, namespaced by the consumer as @blocks and
+    @blocks-react, each carrying an item called `tabs`. A `tabs-react` would
+    work exactly as well on the day it was added and be permanent the day
+    after — an item name is the install command a reader types and the folder
+    their files land in, so renaming one after anybody has installed it is a
+    breaking change to their working tree.
+
+    Deliberately FIRST in this loop, above the `continue` for a missing item
+    file. Written below it, the check never ran: the first thing a bad item
+    trips is another rule that bails out, and a suffixed name arrives with
+    exactly that kind of company. Found by adding a `tabs-react` on purpose and
+    watching four other guards fire while this one stayed silent.
+  */
+  if (/-(react|vue|svelte|solid|astro|angular|preact)$/.test(item.name)) {
+    fail(
+      file,
+      `"${item.name}" carries a framework suffix.`,
+      "Frameworks are separated by registry, not by item name — put the skin in registry-react.json (or its equivalent) as an item with the bare name, so the install command and the folder it writes to never encode a framework. See DECISIONS 30.",
+    );
+  }
+
   if (!existsSync(rel(file))) continue;
 
   const stored = readJson(file);
@@ -593,7 +619,7 @@ for (const [kind, names, dir] of [
   }
 }
 
-/* ========================================================= 4. label casing
+/* ========================================================= 5. label casing
    `text-transform` is not a purely visual declaration: Chrome computes both
    accessible NAMES and StaticText runs from rendered text, so an uppercased
    "Note" reaches the platform as "NOTE" and no attribute can rename a text
@@ -623,7 +649,7 @@ for (const file of readdirSync(rel("registry/src/astro"))) {
   }
 }
 
-/* ================================================================== 5. exports
+/* ================================================================== 6. exports
    An `exports` map is a promise about files in a tarball that does not exist
    yet, and nothing in this repository was checking that the promise can be
    kept. `tsc` typechecks source and never reads the manifest. `pnpm build`
@@ -1012,6 +1038,65 @@ for (const name of readdirSync(rel("packages"))) {
         `Add an entry covering ${published} (files[] is currently ${JSON.stringify(manifest.files ?? null)}). Everything local resolves through the package directory, where files[] does not apply; files[] is what npm packs, so the consumer gets ERR_MODULE_NOT_FOUND. Confirm with \`npm pack --dry-run\` in packages/${name}.`,
       );
     }
+  }
+}
+
+/* ====================================================== 7. publish metadata
+   THE INVARIANTS A FIRST PUBLISH CREATED, AND NOTHING KEPT.
+
+   Four manifests declared "license": "MIT" for months with no LICENSE file
+   anywhere in the repo, and npm does not hoist a root LICENSE into member
+   tarballs — so every one of them would have published a licence claim with
+   no licence. That was fixed by hand; this is what stops it coming back, and
+   what stops the same class of drift in the fields npm needs to publish at
+   all.
+
+   `repository` is load bearing rather than decorative: npm requires it to
+   generate provenance, and release.yml sets NPM_CONFIG_PROVENANCE=true, so a
+   manifest missing it does not publish unsigned — it fails.
+
+   Private packages are skipped, the same rule section 3 uses for package
+   docs: nothing here describes a tarball that will never exist.
+   ======================================================================== */
+
+const PUBLISH_FIELDS = [
+  "description",
+  "license",
+  "repository",
+  "homepage",
+  "bugs",
+  "author",
+  "keywords",
+];
+
+for (const name of readdirSync(rel("packages"))) {
+  const manifestPath = `packages/${name}/package.json`;
+  const manifest = readJson(manifestPath);
+  if (manifest.private === true) continue;
+
+  for (const field of PUBLISH_FIELDS) {
+    if (manifest[field] !== undefined) continue;
+    fail(
+      manifestPath,
+      `"${field}" is missing.`,
+      field === "repository"
+        ? 'npm requires it to generate provenance, and release.yml sets NPM_CONFIG_PROVENANCE=true — without it the publish fails rather than going unsigned. Include a "directory" for the workspace member.'
+        : `Add it. Every other publishable package here has one, and npm shows it on the package page.`,
+    );
+  }
+
+  if (!existsSync(rel("packages", name, "LICENSE"))) {
+    fail(
+      manifestPath,
+      `license is ${JSON.stringify(manifest.license ?? null)} and packages/${name}/LICENSE does not exist.`,
+      "npm does not hoist the root LICENSE into a member tarball, so this package would publish a licence claim with no licence. Copy the root LICENSE into the package.",
+    );
+  } else if (packedBy(manifest.files, "LICENSE") === null) {
+    fail(
+      manifestPath,
+      `packages/${name}/LICENSE exists but no files[] entry packs it.`,
+      `Add "LICENSE" to files[] (currently ${JSON.stringify(manifest.files ?? null)}). It is on disk and absent from the tarball, which is the same outcome as not having one.`,
+    );
   }
 }
 

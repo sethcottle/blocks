@@ -4,7 +4,7 @@
   "description": "Directive authoring and accessibility lint rules for blocks \u2014 compiles :::callout, :::disclosure, ::::tabs, ::outcome and :::pull-quote to the kit's served markup, and turns the kit's build guards into remark-lint rules.",
   "type": "module",
   "license": "MIT",
-  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "author": "Seth Cottle (https://github.com/sethcottle)",
   "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/remark",
   "repository": {
     "type": "git",

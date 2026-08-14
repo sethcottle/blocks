@@ -4,7 +4,7 @@
   "description": "rehype plugins that upgrade markdown-pipeline HTML into blocks served markup \u2014 footnote previews, figures, lightbox opt-in, tabs, and the prose hardening \u2014 with the kit's accessibility invariants enforced as build errors.",
   "type": "module",
   "license": "MIT",
-  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "author": "Seth Cottle (https://github.com/sethcottle)",
   "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/rehype",
   "repository": {
     "type": "git",

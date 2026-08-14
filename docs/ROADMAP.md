@@ -878,10 +878,21 @@ requirements forward; none may ship without them.
   parity target 0.5. Gate each React skin on the Astro version's AT matrix
   having at least one verified combo first — never ship a skin ahead of
   evidence.
-- **Mechanics:** `registry/src/react/<name>/` mirrors the Astro layout; the
-  registry item grows a second files set; each framework's usage example is
-  its own addressable markdown (AI-native research: framework-tabbed examples
-  collapse badly when scraped).
+- **Mechanics:** `registry/src/react/<name>/` mirrors the Astro layout, and
+  each framework's usage example is its own addressable markdown (AI-native
+  research: framework-tabbed examples collapse badly when scraped).
+
+  **One registry per framework, not a second files set on one item** — the
+  original wording here was unimplementable. A shadcn registry item has ONE
+  `files` array and the CLI installs all of it, so a second set would make
+  `npx shadcn add @blocks/tabs` drop the Astro *and* React skins into the same
+  project. `registry.json` and `registry-react.json`, namespaced by the
+  consumer as `@blocks` and `@blocks-react`, keep item names bare — `tabs` in
+  both, never `tabs-react` — which is what preserves the one-item-per-doc
+  mapping check-distribution asserts. The install target
+  `src/components/blocks/<name>/` is unchanged and shared: `Tabs.astro` and
+  `Tabs.tsx` do not collide, so an Astro project using React islands gets both
+  side by side in one folder. See DECISIONS 30.
 
 ### Theming
 
