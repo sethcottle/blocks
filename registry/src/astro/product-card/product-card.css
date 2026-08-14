@@ -162,51 +162,28 @@
     translate: 0 calc(-2px * var(--blocks-motion-scale, 0));
   }
 
+  /*
+    THE PLANE MOVES TOO, on a whole-card target only — which is exactly where
+    the name's underline used to be the channel a reader actually caught. The
+    border step alone is quiet by design (1.26:1 → 1.48:1 light, 1.14:1 →
+    1.34:1 dark, at hairline weight) and the lift is decorative and removed
+    under reduced motion, so without this a whole-card hover would have been
+    left with almost nothing.
+
+    --blocks-bg-row against the card's --blocks-bg-raised measures 1.09:1
+    light · 1.18:1 dark — the same adjacent plane the picture plate uses
+    (DECISIONS 21). It encodes nothing a reader must decode, so it owes no
+    contrast floor; what it owes is to be noticed, and a whole-card fill is
+    far easier to notice than a hairline. Hover only: the keyboard path has
+    base.css's focus outline, which is a shape and needs no help.
+  */
+  .blocks-product-card[data-blocks-whole-card] .blocks-product-card__body:hover {
+    background-color: var(--blocks-product-card-hover-bg, var(--blocks-bg-row, Canvas));
+  }
+
   .blocks-product-card__body:focus-within {
     border-color: var(--blocks-rule-strong, ButtonBorder);
     translate: 0 calc(-2px * var(--blocks-motion-scale, 0));
-  }
-
-  /* ==========================================================================
-     THE DISCLOSURE
-
-     First in the DOM, first on the screen, and refused at build time if
-     absent — see the guard in ProductCard.astro. It is a quiet meta line
-     rather than a band; the comment on the rule below carries that argument
-     and the ink it settled on.
-
-     WHAT CARRIES THE DISCLOSURE IS THE SENTENCE. No icon, no colour coding,
-     no badge. A badge is a token, and a token is the shape the FTC's own
-     guidance names as the one ordinary readers do not understand — so the
-     disclosure is a sentence, at reading size, in a text colour. It is
-     deliberately NOT smaller than the reason it sits above.
-     ========================================================================== */
-
-  /*
-    A LINE, NOT A BANNER. This used to be a full-width bar with its own
-    plane and a rule under it, which made the card's most legally-loaded
-    sentence also its loudest object — a reader met the chrome before the
-    product. Nothing about the obligation asked for that: FTC-style
-    "clear and conspicuous" is about PROXIMITY and unavoidability, which the
-    DOM order already guarantees (first child, before the picture and the
-    name, wired to the link with aria-describedby). None of that is being
-    softened here; only the paint is.
-
-    So it is a quiet meta-type line sitting above the content, in the same
-    ink as the card's other secondary text. --blocks-ink-dim on the card,
-    8.45:1 light · 9.65:1 dark — AAA at a size that owes 4.5:1, which is the
-    thing that actually matters for a sentence a reader has to be able to
-    take in.
-  */
-  .blocks-product-card__disclosure {
-    margin: 0;
-    padding: var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem))
-      var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem)) 0;
-    color: var(--blocks-ink-dim, CanvasText);
-    font-size: var(--blocks-fs-meta, 0.75rem);
-    letter-spacing: var(--blocks-tracking-meta);
-    line-height: var(--blocks-lh-normal, 1.5);
-    text-wrap: pretty;
   }
 
   /* ==========================================================================
@@ -363,8 +340,20 @@
      accent now the palette's deepest ink rather than a mid-lightness violet,
      this underline is drawn in very nearly the name's own colour — the SHAPE
      is what says "hovered", which is what it was always supposed to be. */
-  .blocks-product-card__link:hover,
-  .blocks-product-card__link:focus-visible {
+  /*
+    ONLY WHEN THE NAME IS THE TARGET. An underline under one word is the right
+    hover signal for a link; on a whole-card target it is the wrong shape — it
+    points at the heading while the hit area is the whole card, so it reads as
+    though the heading alone were clickable. The card's own response is what
+    says "pressable" there, and the pointer cursor is a shape channel of its
+    own.
+
+    Focus is untouched: base.css draws a 2px :focus-visible outline on every
+    focusable element, so the keyboard indicator never depended on this
+    underline and loses nothing.
+  */
+  .blocks-product-card:not([data-blocks-whole-card]) .blocks-product-card__link:hover,
+  .blocks-product-card:not([data-blocks-whole-card]) .blocks-product-card__link:focus-visible {
     text-decoration: underline;
     text-decoration-color: var(--blocks-accent, LinkText);
     text-decoration-thickness: from-font;
@@ -516,10 +505,6 @@
         wrapper element the DOM does not need. */
     display: grid;
     grid-template-columns: var(--blocks-product-card-plate-size, 6rem) 1fr;
-  }
-
-  .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__disclosure {
-    grid-column: 1 / -1;
   }
 
   /*

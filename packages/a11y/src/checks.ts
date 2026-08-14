@@ -71,7 +71,9 @@ export const CHECKS: Check[] = [
     select: part("tabs-tab"),
     nth: 0,
     before: async (page) => {
-      await page.click(`${part("tabs-tab")}:nth-of-type(2), ${part("tabs-tab")} ~ ${part("tabs-tab")}`);
+      await page.click(
+        `${part("tabs-tab")}:nth-of-type(2), ${part("tabs-tab")} ~ ${part("tabs-tab")}`,
+      );
       await settle();
     },
     expect: { props: { selected: false } },
@@ -214,17 +216,34 @@ export const CHECKS: Check[] = [
     expect: { role: "tab", props: { selected: true } },
   },
 
-  // ── product card (the disclosure is a legal affordance, so it is wired) ────
+  /*
+    THE CARD PRINTS NO DISCLOSURE OF ITS OWN (DECISIONS 27), so the claim that
+    used to live here — "the disclosure is the link's aria-describedby target"
+    — is no longer true and this suite caught it the first run after the
+    change, which is the whole point of the coverage guard.
+
+    What the doc claims NOW is the accessible name: the product and its
+    destination host and nothing else, so a link rotor meets a phrase rather
+    than the paragraph a whole-card anchor would concatenate. That survives
+    the card being the hit area, which is the part worth checking.
+  */
   {
     page: "/product-card/",
-    claim: "the affiliate disclosure is attached to the link as its description",
+    claim: "the link's accessible name is the product and its host and nothing else, even though the whole card is the hit area",
     select: part("product-card-link"),
-    expect: { role: "link", description: /.+/ },
+    expect: { role: "link", name: /^[^.]+ [a-z0-9.-]+\.[a-z]{2,}$/ },
+  },
+  {
+    page: "/product-card/",
+    claim: "no card prints a disclosure of its own — the sentence lives on the shelf or in the description",
+    select: part("product-card-disclosure"),
+    count: 0,
   },
   // ── breadcrumbs ───────────────────────────────────────────────────────────
   {
     page: "/breadcrumbs/",
-    claim: "the trail is a navigation landmark named by document text, wrapping real list semantics",
+    claim:
+      "the trail is a navigation landmark named by document text, wrapping real list semantics",
     select: part("breadcrumbs"),
     expect: { role: "navigation", name: /.+/ },
   },
@@ -233,7 +252,8 @@ export const CHECKS: Check[] = [
     /* MARKUP, NOT TREE. No CDP call serialises aria-current, so this proves
        the attribute is authored — not that Chrome exposed it. The screen
        reader half of this claim is layer 2's. */
-    claim: "the current page is a span carrying aria-current=page, never a self-link (markup only — the tree cannot see aria-current)",
+    claim:
+      "the current page is a span carrying aria-current=page, never a self-link (markup only — the tree cannot see aria-current)",
     select: part("breadcrumbs-current"),
     attrs: { "aria-current": "page", href: null },
   },
@@ -281,7 +301,8 @@ export const CHECKS: Check[] = [
   },
   {
     page: "/link-list/",
-    claim: "the destination host is read by everyone — it is part of the link's own name, not hidden from AT",
+    claim:
+      "the destination host is read by everyone — it is part of the link's own name, not hidden from AT",
     select: part("link-list-link"),
     expect: { role: "link", name: /chromewebstore\.google\.com$/ },
   },
@@ -335,7 +356,8 @@ export const CHECKS: Check[] = [
        counted the controls of all nine cards at once. Scoped with :has() to
        the one card the claim is about, and to the LINK variant: the form
        variant legitimately holds a field and a submit. */
-    claim: "a link card holds exactly one focusable control, so AT meets a short name rather than the whole card",
+    claim:
+      "a link card holds exactly one focusable control, so AT meets a short name rather than the whole card",
     select: `${part("call-to-action")}:has(${part("call-to-action-action")}):first-child :is(a, button, input, select, textarea)`,
     count: 1,
   },
@@ -355,7 +377,8 @@ export const CHECKS: Check[] = [
   // ── outcome ───────────────────────────────────────────────────────────────
   {
     page: "/outcome/",
-    claim: "the value and its basis are one sentence — no nested control, heading or region splits the claim",
+    claim:
+      "the value and its basis are one sentence — no nested control, heading or region splits the claim",
     select: `${part("outcome")}:first-of-type :is(a, button, h1, h2, h3, h4, h5, h6, [role])`,
     count: 0,
   },
@@ -365,7 +388,8 @@ export const CHECKS: Check[] = [
        StaticText children, so asserting a distinct paragraph object would fail
        on correct markup. What the claim is actually about is that the sentence
        reaches AT whole and holds no separate labelled parts. */
-    claim: "the outcome reaches AT as one paragraph of text with no separately-named parts inside it",
+    claim:
+      "the outcome reaches AT as one paragraph of text with no separately-named parts inside it",
     select: part("outcome"),
     expect: { role: "paragraph", hiddenFromAt: false },
   },

@@ -1,9 +1,9 @@
 ---
 name: product-card
 title: Product card
-description: A single product recommendation inside an article, where the affiliate/sponsored/gifted disclosure is a build guard — a marked card with no disclosure refuses to build, and the disclosure always precedes the link in reading order and is programmatically associated with it. One link per card, no whole-card link, no truncated text, no network calls. Zero JavaScript.
+description: A single product recommendation inside an article. A card declaring an affiliate/sponsored/gifted relationship must name where its disclosure lives — the enclosing shelf, or the description in your own words — and refuses to build otherwise. The name is one link inside one heading; the whole card is the hit area. No truncated text, no network calls. Zero JavaScript.
 category: content
-a11y_summary: The card is not clickable — its name is, as one link inside one heading, whose accessible name is the product and its destination host and nothing else; the disclosure is the first element in the card, is real document text every reader gets, and is the link's aria-describedby target, all three enforced at build; prices and availability are consumer-supplied strings the kit never fetches.
+a11y_summary: The accessible name is one link inside one heading — the product and its destination host and nothing else — while the whole card is the hit area, so a link rotor meets a phrase rather than a paragraph; a declared relationship must name where its disclosure lives (shelf or description) or the build fails, because the card prints no sentence of its own; prices and availability are consumer-supplied strings the kit never fetches.
 ---
 
 ## Install
@@ -112,7 +112,6 @@ call `assertProductCardMarkup(entry.body, file)` from the content loader (see
 <article class="blocks-product-card" data-blocks-part="product-card"
          data-blocks-layout="stacked" data-blocks-relationship="affiliate" data-blocks-linked>
   <div class="blocks-product-card__body" data-blocks-part="product-card-body">
-    <p class="blocks-product-card__disclosure" data-blocks-part="product-card-disclosure" id="card-1-disclosure">Paid link: if you buy through it, we earn a commission.</p>
     <div class="blocks-product-card__plate" data-blocks-part="product-card-plate">
       <img class="blocks-product-card__image" data-blocks-part="product-card-image" src="/images/anker-737.jpg" alt="" loading="lazy" decoding="async">
     </div>
@@ -218,7 +217,7 @@ card prints the moment.
 | `reason` | `string` | — | One sentence on why it is here. Rendered in full; there is no clamp. |
 | `relationship` | `"affiliate" \| "sponsored" \| "gifted"` | — | The material connection. Setting it requires a disclosure (there is a default for each). `affiliate` on a card with no `url` is a build error. |
 | `disclosure` | `string` | the relationship's default | Your wording for the disclosure. Cannot be empty; cannot be a bare label. Requires `relationship`. |
-| `disclosedBy` | `"self" \| "shelf"` | `"self"` | `"shelf"` says this card's disclosure is the one printed above a `<ProductShelf disclosure>`, so the card prints none of its own. A declaration of where the sentence lives, not a mute switch — see Accessibility. |
+| `disclosedBy` | `"shelf" \| "description"` | — | **Required whenever `relationship` is set**, and a build error to omit. `"shelf"` says the enclosing `<ProductShelf disclosure>` prints one sentence for the row; `"description"` says you have written the connection into `reason` yourself. The card prints no sentence of its own — see Accessibility. |
 | `wholeCard` | `boolean` | `true` | Stretches the link's hit area over the whole card. The accessible name is unaffected: the anchor still wraps the title alone and only its `::after` grows. Set `false` where the card's text should be selectable with a mouse — an overlay intercepts pointer events, which is the honest cost. |
 | `host` | `"show" \| "off"` | `"show"` | `"show"` renders the destination host inside the link, where it joins the accessible name. `"off"` renders it for nobody. There is no third mode. |
 | `newTab` | `boolean` | `false` | Opens the link in a new tab (WCAG G200: off by default). When on, the link announces it and carries `rel="noopener noreferrer"`. |
@@ -257,7 +256,6 @@ article.blocks-product-card                 [data-blocks-part="product-card"]
 │  data-blocks-relationship="affiliate|sponsored|gifted"   (when set)
 │  data-blocks-linked                                      (when there is a url)
 └─ div.blocks-product-card__body            [product-card-body]
-   ├─ p.blocks-product-card__disclosure     [product-card-disclosure]   FIRST, always
    ├─ div.blocks-product-card__plate        [product-card-plate]
    │  └─ img.blocks-product-card__image     [product-card-image]
    │     — or —
@@ -293,13 +291,14 @@ it.
 | `--blocks-product-card-plate-inset` | `--blocks-space-2` | Air between the photograph and the plate's edge. |
 | `--blocks-product-card-facts-push` | `0` | Set to `auto` to push the price and availability to the card's bottom edge, so prices line up across a shelf's row. Only does anything on a card something else has made taller than its content — a shelf that is not `hug`. Worth it when every card in the row *has* a price; when they do not, it puts a hole between the name and the price of the ones that do, which is why it is not the default. |
 | `--blocks-product-card-reason-gap` | `--blocks-space-2` | The step between the link block (name + host) and the sentence under it. |
-| `--blocks-product-card-link-decoration` | `none` | Set to `underline` to underline the name at rest as well as on hover/focus. |
+| `--blocks-product-card-link-decoration` | `none` | Set to `underline` to underline the name at rest. Note that the hover/focus underline applies only when `wholeCard` is off: on a whole-card target it points at the heading while the hit area is the card, so the card's own response carries the state instead. |
+| `--blocks-product-card-hover-bg` | `--blocks-bg-row` | The plane a whole-card target moves to on hover. Measured against the card at 1.09:1 light · 1.18:1 dark — it encodes nothing, so it owes no floor; what it owes is to be noticed. |
 
 Data-part styling:
 
 ```css
-[data-blocks-part="product-card-disclosure"] {
-  background-color: var(--brand-notice);
+[data-blocks-part="product-card-price"] {
+  font-variant-numeric: tabular-nums;
   font-weight: var(--blocks-weight-medium);
 }
 ```

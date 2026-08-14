@@ -95,8 +95,9 @@ const cameras = [
       layout="inline"
       heading="Anker 737 Power Bank"
       url="https://example.com/anker-737-power-bank"
-      reason="24,000 mAh with a 140W USB-C port, which is enough to charge a laptop at full speed on a train."
+      reason="Paid link: if you buy through it, we earn a commission. 24,000 mAh with a 140W USB-C port, which is enough to charge a laptop at full speed on a train."
       relationship="affiliate"
+      disclosedBy="description"
       price="£129"
       priceAsOf="4 August 2026"
       availability="In stock"
@@ -129,8 +130,9 @@ const cameras = [
       headingLevel={3}
       heading="Roost Laptop Stand"
       url="https://example.com/roost"
-      reason="Folds to the size of a pencil case and still holds a 16-inch machine at eye level."
+      reason="Sponsored: the maker paid for this placement. Folds to the size of a pencil case and still holds a 16-inch machine at eye level."
       relationship="sponsored"
+      disclosedBy="description"
       price="$89"
       priceAsOf="4 August 2026"
     />
@@ -139,8 +141,9 @@ const cameras = [
       layout="inline"
       headingLevel={3}
       heading="Field Notes Steno Pad"
-      reason="No link: this one is bought in person, and a card with no url renders with no anchor rather than an empty promise."
+      reason="Gifted: the maker provided this product free of charge. No link: this one is bought in person, and a card with no url renders with no anchor rather than an empty promise."
       relationship="gifted"
+      disclosedBy="description"
     />
 
     <ProductCard
@@ -169,8 +172,9 @@ const cameras = [
       host="off"
       heading="Sony WH-1000XM6"
       url="https://example.com/sony-wh1000xm6"
-      reason="The host is rendered for nobody here — check the accessible name: it is the product, and nothing else."
+      reason="Paid link: if you buy through it, we earn a commission. The host is rendered for nobody here — check the accessible name: it is the product, and nothing else."
       relationship="affiliate"
+      disclosedBy="description"
       newTab
     />
 
@@ -196,8 +200,9 @@ const cameras = [
         headingLevel={3}
         heading="Anker 737 Power Bank"
         url="https://example.com/anker-737-power-bank"
-        reason="24,000 mAh, 140W USB-C."
+        reason="Paid link: if you buy through it, we earn a commission. 24,000 mAh, 140W USB-C."
         relationship="affiliate"
+        disclosedBy="description"
         image="/placeholder-600x400.svg"
         price="£129"
         priceAsOf="4 August 2026"
@@ -206,8 +211,9 @@ const cameras = [
         headingLevel={3}
         heading="Roost Laptop Stand"
         url="https://example.com/roost"
-        reason="Folds to the size of a pencil case."
+        reason="Paid link: if you buy through it, we earn a commission. Folds to the size of a pencil case."
         relationship="affiliate"
+        disclosedBy="description"
       />
     </div>
   </section>
@@ -224,7 +230,7 @@ const cameras = [
       name and the hint are removed together — never while the shelf holds focus.
     </p>
 
-    <ProductShelf heading="Cameras" headingLevel={3}>
+    <ProductShelf heading="Cameras" headingLevel={3} disclosure>
       {
         cameras.map((item) => (
           <ProductCard
@@ -234,6 +240,7 @@ const cameras = [
             url={item.url}
             reason={item.reason}
             relationship={item.url ? "affiliate" : undefined}
+            disclosedBy={item.url ? "shelf" : undefined}
             price={item.price}
             priceAsOf="4 August 2026"
             image="/placeholder-600x400.svg"
@@ -265,8 +272,9 @@ const cameras = [
       headingLevel={3}
       heading="Anker 737 Power Bank"
       url="https://example.com/anker-737-power-bank"
-      reason="24 000 mAh, port USB-C 140 W."
+      reason="Paid link: if you buy through it, we earn a commission. 24 000 mAh, port USB-C 140 W."
       relationship="affiliate"
+      disclosedBy="description"
       price="129 €"
       priceAsOf="4 août 2026"
       newTab

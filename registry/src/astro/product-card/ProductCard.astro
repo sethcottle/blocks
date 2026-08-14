@@ -121,7 +121,6 @@ import {
   type ProductCardLayout,
   type ProductCardStrings,
   type ProductRelationship,
-  productDisclosure,
   productMonogram,
 } from "./guards";
 
@@ -177,15 +176,27 @@ interface Props {
    */
   wholeCard?: boolean;
   /**
-   * Set to `"shelf"` on a card inside a <ProductShelf disclosure> to take the
-   * shelf's single sentence instead of printing its own. The guard checks the
-   * claim: a card that says this while sitting outside such a shelf fails the
-   * build, because the disclosure would then exist nowhere.
+   * WHERE THIS CARD'S DISCLOSURE LIVES. Required whenever `relationship` is
+   * set, and a build error to omit — a paid, placed or gifted recommendation
+   * disclosed nowhere is the defect this whole feature exists to prevent.
+   *
+   * `"shelf"` — the enclosing <ProductShelf disclosure> prints one sentence
+   * for the row. The shelf checks the claim: a card saying this inside a
+   * shelf that declares nothing fails the build.
+   *
+   * `"description"` — you have written it into `reason`, in your own words.
+   * This is a TYPED CLAIM in the sense the video component uses the term
+   * (DECISIONS 12): deliberate, unverifiable by any build, and a real defect
+   * when false. Nothing can read your sentence and tell whether it discloses
+   * anything, which is exactly why saying so has to be an explicit act.
+   *
+   * The card no longer prints a sentence of its own. It used to, at the top,
+   * above the picture — and a row of them looked like a stack of legal
+   * banners with products underneath rather than a shelf of recommendations.
+   * The FTC-style requirement is proximity and unavoidability, and both of
+   * these placements are adjacent, in reading order, at reading size.
    */
-  disclosedBy?: "self" | "shelf";
-  /** Your own wording for the disclosure. Defaults to the relationship's
-      sentence from the strings surface; cannot be emptied. */
-  disclosure?: string;
+  disclosedBy?: "shelf" | "description";
   /**
    * Whether the destination host is rendered inside the link — where it joins
    * the accessible name. `"off"` renders it for nobody. There is no mode that
@@ -233,8 +244,7 @@ const {
   reason,
   relationship,
   wholeCard = true,
-  disclosedBy = "self",
-  disclosure,
+  disclosedBy,
   host = "show",
   newTab = false,
   headingLevel = 3,
@@ -264,7 +274,6 @@ assertProductCard({
   reason,
   relationship,
   disclosedBy,
-  disclosure,
   host,
   newTab,
   layout,
@@ -300,18 +309,6 @@ const rel =
     .filter(Boolean)
     .join(" ") || undefined;
 
-const disclosureText = productDisclosure(relationship, disclosure, strings);
-
-/* An id only when there is a link for it to describe. A card that discloses a
-   gifted product it cannot link to still shows the sentence; there is simply
-   nothing to point at it. Deterministic per build, so built HTML stays
-   byte-stable (the figure component's device). */
-/* The shelf's sentence covers this card, so it prints none of its own — the
-   guard has already refused the claim if no such shelf exists. */
-const printsDisclosure = disclosedBy !== "shelf" && disclosureText !== null;
-const uid = printsDisclosure && linked ? nextProductCardId() : null;
-const disclosureId = uid === null ? undefined : `${uid}-disclosure`;
-
 const Root = as;
 const Heading = headingLevel === "none" ? "p" : (`h${headingLevel}` as "h2");
 
@@ -335,27 +332,9 @@ const monogram = mark?.trim() ?? productMonogram(heading);
   data-blocks-whole-card={linked && wholeCard ? "" : undefined}
   {/* Stamped so ProductShelf can scan its own slot for members pointing at
       its disclosure — the one half of this claim a build CAN check. */}
-  data-blocks-disclosed-by={disclosedBy === "shelf" ? "shelf" : undefined}
+  data-blocks-disclosed-by={disclosedBy}
 >
   <div class="blocks-product-card__body" data-blocks-part="product-card-body">
-    {
-      /*
-        FIRST. Before the picture, before the name, before the link — the
-        order is the contract, not a layout preference, and it is why this
-        block is at the top of the template rather than next to the price
-        where it would visually balance better.
-      */
-      printsDisclosure && (
-        <p
-          id={disclosureId}
-          class="blocks-product-card__disclosure"
-          data-blocks-part="product-card-disclosure"
-        >
-          {disclosureText}
-        </p>
-      )
-    }
-
     <div class="blocks-product-card__plate" data-blocks-part="product-card-plate">
       {
         image ? (
@@ -402,7 +381,6 @@ const monogram = mark?.trim() ?? productMonogram(heading);
               href={trimmedUrl}
               rel={rel}
               target={newTab ? "_blank" : undefined}
-              aria-describedby={disclosureId}
             >
               <span class="blocks-product-card__title" data-blocks-part="product-card-title">
                 {heading}

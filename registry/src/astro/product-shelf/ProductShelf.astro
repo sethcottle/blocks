@@ -107,7 +107,6 @@ import {
   assertProductShelf,
   assertShelfCoverage,
   assertShelfDisclosure,
-  assertShelfDisclosureIsSingular,
   mergeProductShelfStrings,
   nextProductShelfId,
   type ProductShelfHeadingLevel,
@@ -239,7 +238,6 @@ const shelfDisclosure =
       : null;
 
 assertShelfCoverage(members, shelfDisclosure);
-assertShelfDisclosureIsSingular(members, shelfDisclosure);
 const Heading = `h${headingLevel}` as "h2";
 ---
 

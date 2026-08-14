@@ -161,7 +161,7 @@ const power = [
       named by it, and nothing is drawn.
     </p>
 
-    <ProductShelf label="Desk">
+    <ProductShelf label="Desk" disclosure="Gifted: the maker provided these products free of charge.">
       {
         [
           { name: "Roost V3", url: "https://example.com/roost", reason: "Folds flat." },
@@ -177,6 +177,7 @@ const power = [
             url={item.url}
             reason={item.reason}
             relationship={item.url ? "gifted" : undefined}
+            disclosedBy={item.url ? "shelf" : undefined}
           />
         ))
       }

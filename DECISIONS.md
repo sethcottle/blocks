@@ -1843,3 +1843,64 @@ That is unlayered app element CSS reaching inside a kit component for the
 fifth time (DECISIONS 3's cascade contract working as designed, and as
 documented). The consumer guidance is no longer sufficient as prose: the next
 component that uses list items will hit it again.
+
+## 27. The card prints no disclosure; it names where its disclosure lives
+
+*2026-08-14 — supersedes the card half of #17 and retires the guard added in #25.*
+
+`<ProductCard>` no longer renders a disclosure sentence. `disclosedBy` is now
+`"shelf" | "description"` and is **required whenever `relationship` is set** —
+a build error to omit.
+
+**Why it went.** The sentence was rendered first, above the picture, and a
+shelf of them read as a stack of legal banners with products underneath rather
+than a shelf of recommendations. It also made the row ragged: a disclosed
+card's plate started three lines below an undisclosed one's. The FTC-style
+requirement is proximity and unavoidability, and both surviving placements
+meet it — a line touching the row (the shelf's), or the author's own words in
+the card's description. Neither is fine print; both are adjacent, in reading
+order, at reading size.
+
+**What is refused is silence.** A card declaring a material connection and
+naming no home for the disclosure fails the build. That is the whole point of
+the feature and it is stronger than before, because the author now has to make
+an explicit statement rather than accept a default sentence they may never
+have read.
+
+**Both values are typed claims, and that is stated rather than implied.**
+`"shelf"` is half-checkable: ProductShelf scans its own rendered slot and
+refuses to build when a member points at a disclosure it does not have. What
+nothing catches is a lone card claiming shelf coverage with no shelf anywhere
+— Astro has no context API, and the card's guard runs before any shelf has
+seen it. `"description"` cannot be checked at all: no build can read a
+sentence and tell whether it discloses anything. Both are therefore claims of
+exactly the kind `<Video>`'s `silent` is (DECISIONS 12) — deliberate,
+unverifiable, a real defect when false.
+
+**#25's singular-disclosure guard is deleted, not weakened.** It refused a
+shelf that printed a disclosure while its cards printed theirs. Cards cannot
+print one any more, so the state it guarded is now unreachable and the guard
+was dead code that would have passed forever.
+
+**The name no longer underlines on hover when the whole card is the target.**
+An underline under one word points at the heading while the hit area is the
+card, so it reads as though the heading alone were pressable. It is kept for
+`wholeCard={false}`, where the name really is the only target. The card's
+hover response grew a second channel to replace it: the body moves to
+`--blocks-bg-row`, 1.09:1 light · 1.18:1 dark against the card — the border
+step alone is quiet by design and the lift is removed under reduced motion, so
+without it a whole-card hover would have had almost nothing. Focus is
+untouched: base.css draws the `:focus-visible` outline, which never depended
+on the underline.
+
+**The audit caught its own stale claim.** `packages/a11y` asserted "the
+affiliate disclosure is attached to the link as its description", which this
+change made false, and the suite failed on the first run afterwards. That is
+the coverage guard from #23 doing exactly what it was built for.
+
+Also found: `check-distribution` verifies every emitted `data-blocks-part`
+appears in its doc's anatomy tree, but NOT that every anatomy entry still
+exists in the component. The doc listed `product-card-disclosure` after the
+element was gone and the guard stayed green. Not fixed here — the file is
+being edited by another change in flight — but it is the same one-way-check
+weakness that let the casing claims drift in #24.

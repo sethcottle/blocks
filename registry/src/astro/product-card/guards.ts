@@ -427,14 +427,6 @@ export function assertProductCard(input: ProductCardInput): void {
     ]);
   }
 
-  if (input.disclosure !== undefined && relationship === undefined) {
-    fail(subject, [
-      "disclosure is set but relationship is not.",
-      'A disclosure with no declared relationship is a sentence about a connection the card never says it has, and it will not carry the rel="sponsored" or the description that make the claim machine-readable.',
-      'Set relationship="affiliate" | "sponsored" | "gifted" alongside it.',
-    ]);
-  }
-
   if (relationship === "affiliate" && url === "") {
     fail(subject, [
       'relationship="affiliate" is set on a card with no url.',
@@ -443,98 +435,50 @@ export function assertProductCard(input: ProductCardInput): void {
     ]);
   }
 
-  if (relationship !== undefined) {
-    const disclosure = productDisclosure(
-      relationship as ProductRelationship,
-      typeof input.disclosure === "string" ? input.disclosure : undefined,
-      input.strings,
-    );
+  /*
+    THE CARD NO LONGER PRINTS A DISCLOSURE, so what this guard checks changed
+    shape: it used to refuse an empty or wordless SENTENCE, and now it refuses
+    a card that does not say WHERE its sentence lives.
 
-    /*
-      DISCLOSED BY THE SHELF. A row of six affiliate cards printed the same
-      sentence six times, which is noise, and noise is what stops a
-      disclosure being read. A shelf that declares one covers the links
-      inside it — they all come after it in the DOM and on screen, which is
-      the proximity the obligation is actually about.
+    Why the sentence left the card: it was rendered first, above the picture,
+    and a shelf of them read as a stack of legal banners with products
+    underneath. Worse, it made the row ragged — a disclosed card's plate
+    started three lines below an undisclosed one's. The obligation is about
+    proximity and unavoidability, and it is met by a line touching the row
+    (the shelf's) or by the author's own words in the card's description.
+    Neither is fine print; both are adjacent, in reading order, at reading
+    size.
 
-      This is a DECLARATION OF WHERE THE SENTENCE LIVES, not a mute switch,
-      and the distinction is the whole reason it is safe: the card is saying
-      "the disclosure for this link is the one above the row", and the shelf
-      is refused if it does not have one. What no card can do is claim
-      coverage from nothing — a card outside a shelf, or inside a shelf that
-      declares nothing, still owes its own sentence and still fails without
-      it. ProductShelf passes the flag down; an author writing it by hand on
-      a lone card gets the refusal below.
-    */
-    if (input.disclosedBy === "shelf") {
-      /*
-        WHAT CHECKS THIS, and what cannot, stated rather than implied.
+    What is REFUSED is silence. A card that declares a material connection and
+    names no home for the disclosure is the exact failure this feature exists
+    to prevent, so it fails the build rather than rendering a paid link that
+    says nothing.
 
-        Astro has no context API and a shelf receives its cards through a
-        slot, so a card cannot ask at build time whether the shelf above it
-        declares anything — this function runs while the card renders, before
-        any shelf has seen it. What DOES check it is the shelf: ProductShelf
-        scans its own rendered slot for members carrying this claim and
-        refuses to build if it declares no disclosure of its own, which
-        catches the realistic mistake (a shelf whose disclosure was dropped
-        or never added while its cards still point at it).
+    Neither value can be fully verified from here, and that is stated rather
+    than implied:
 
-        What nothing catches is a LONE card claiming shelf coverage with no
-        shelf anywhere. That makes this a typed claim of exactly the kind
-        <Video>'s `silent` is: deliberate, unverifiable from here, and a real
-        defect when it is false. It is not a mute switch — the wording of the
-        prop says where the sentence lives, and an author who writes it while
-        printing no sentence anywhere has removed a disclosure by hand.
-      */
-      return;
-    }
+    - "shelf" is checked by ProductShelf, which scans its own rendered slot
+      for members carrying the claim and refuses to build when it declares no
+      sentence of its own. What nothing catches is a LONE card claiming shelf
+      coverage with no shelf anywhere — Astro has no context API, and this
+      function runs while the card renders, before any shelf has seen it.
+    - "description" cannot be checked at all. No build can read a sentence and
+      tell whether it discloses anything.
 
-    const shown = (disclosure ?? "").trim();
-
-    /* The printed fix quotes the KIT's default rather than `input.strings`,
-       and that is not a slip: the way to reach the empty case through the
-       strings surface is to have emptied that very entry, so echoing it back
-       would print `""` where the corrective message belongs. */
-    if (shown === "") {
-      fail(subject, [
-        `relationship="${String(relationship)}" is declared and the disclosure is empty.`,
-        "This is the one thing this component refuses outright. A paid, placed, or gifted recommendation that does not say so is the failure the disclosure exists to prevent, and an empty string is a disclosure that passed a presence check and told the reader nothing.",
-        `The fix is to write the sentence, or delete the override and take the kit's: "${PRODUCT_CARD_STRINGS[DISCLOSURE_KEY[relationship as ProductRelationship]]}"`,
-        "If there is genuinely no material connection, remove the relationship prop instead of blanking its disclosure.",
-      ]);
-    }
-
-    /*
-      A DISCLOSURE WITH NO WORDS IN IT IS THE EMPTY STRING WEARING A MARK.
-      The BARE_LABELS lookup below cannot catch these: its normalisation drops
-      every non-letter, so "*", "—", "💰" and "123" all reduce to the empty
-      token, which is not in the set and would pass — including the asterisk
-      this component's own doc names as insufficient.
-
-      Tested on the RAW string with `\p{L}`, deliberately, rather than on the
-      normalised token: that normalisation is ASCII-only, so a Japanese or
-      Arabic disclosure also reduces to the empty token, and those are
-      sentences. A letterless string says strictly LESS than a bare label,
-      never more, which is why it is refused rather than merely flagged.
-    */
-    if (!/\p{L}/u.test(shown)) {
-      fail(subject, [
-        `the disclosure is "${shown}", which contains no words.`,
-        "An asterisk, a dagger, an emoji or a bare number is a mark the reader has to decode rather than a statement of the connection — the same failure as an empty disclosure, which this component already refuses outright.",
-        `Say what the connection is: "${PRODUCT_CARD_STRINGS[DISCLOSURE_KEY[relationship as ProductRelationship]]}"`,
-        "(This is a shape check, not legal advice — see docs/components/product-card.md.)",
-      ]);
-    }
-
-    const token = shown.toLowerCase().replace(/[^a-z]/g, "");
-    if (BARE_LABELS.has(token)) {
-      fail(subject, [
-        `the disclosure is "${shown}", which is a label rather than a statement.`,
-        "The FTC's endorsement guidance names exactly these shapes — abbreviations like sp and spon, one-word tags, and thank-yous — as the ones ordinary readers do not understand, and a disclosure that is not understood is not a disclosure.",
-        `Say what the connection is: "${PRODUCT_CARD_STRINGS[DISCLOSURE_KEY[relationship as ProductRelationship]]}"`,
-        "(This is a shape check, not legal advice — see docs/components/product-card.md.)",
-      ]);
-    }
+    Both are therefore TYPED CLAIMS in the sense <Video>'s `silent` is
+    (DECISIONS 12): deliberate, unverifiable, and a real defect when false.
+    That is the honest description of them, and it is why saying either one
+    has to be an explicit act rather than a default.
+  */
+  if (relationship !== undefined && input.disclosedBy === undefined) {
+    fail(subject, [
+      `relationship="${String(relationship)}" is declared and disclosedBy is not set.`,
+      "A paid, placed, or gifted recommendation that does not say so is the failure the disclosure exists to prevent, and this card names nowhere the disclosure lives.",
+      'Set disclosedBy="shelf" and give the enclosing <ProductShelf> a `disclosure`, or set disclosedBy="description" and write the connection into `reason` in your own words — for example: "' +
+        PRODUCT_CARD_STRINGS[DISCLOSURE_KEY[relationship as ProductRelationship]] +
+        '"',
+      "If there is genuinely no material connection, remove the relationship prop instead.",
+    ]);
   }
 
   /* ------------------------------------------------------------- the price */
