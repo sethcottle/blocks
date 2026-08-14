@@ -97,11 +97,11 @@ Pipelines with no components hand-write the markup and call
 `assertProductShelfMarkup(entry.body, file)` from the content loader:
 
 ```html
-<blocks-product-shelf class="blocks-product-shelf" data-blocks-part="product-shelf">
+<blocks-product-shelf class="blocks-product-shelf" data-blocks-part="product-shelf"
+                      data-blocks-card-height="content" data-blocks-disclosure-placement="below">
   <div class="blocks-product-shelf__head" data-blocks-part="product-shelf-head">
     <h2 id="shelf-power" class="blocks-product-shelf__heading" data-blocks-part="product-shelf-heading">Power</h2>
   </div>
-  <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">Paid links: if you buy through them, we earn a commission.</p>
   <div class="blocks-product-shelf__scroller" data-blocks-part="product-shelf-scroller">
     <div class="blocks-product-shelf__viewport" data-blocks-part="product-shelf-viewport"
          data-blocks-scroller role="group" tabindex="0"
@@ -111,6 +111,7 @@ Pipelines with no components hand-write the markup and call
       </ul>
     </div>
   </div>
+  <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">Paid links: if you buy through them, we earn a commission.</p>
   <span id="shelf-power-hint" class="blocks-product-shelf__hint blocks-visually-hidden"
         data-blocks-part="product-shelf-hint" data-blocks-scroll-hint
         data-blocks-scroll-keys="Home and End jump to its ends.">Scrolls sideways. While it is focused, the arrow keys scroll it.</span>
@@ -156,7 +157,9 @@ true. The text comes from the document, so a translator owns it.
 | `heading` | `string` | — | The shelf's name, rendered visibly as a real heading. Required unless `label` is passed. |
 | `label` | `string` | — | The same heading element, visually hidden, for a shelf the prose above already names. Cannot be combined with `heading`. |
 | `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | The heading element to render. There is deliberately no `"none"`. |
-| `disclosure` | `string \| boolean` | — | One disclosure for the whole row, printed above it. `true` takes the kit's group wording; a string is your own; empty is a build error. Member cards then set `disclosedBy="shelf"` — see [product-card](./product-card.md#one-disclosure-for-a-shelf). A shelf carrying such cards while declaring nothing fails the build. |
+| `disclosure` | `string \| boolean` | — | One disclosure for the whole row, printed once — beneath it by default, see `disclosurePlacement`. `true` takes the kit's group wording; a string is your own; empty is a build error. Member cards then set `disclosedBy="shelf"` — see [product-card](./product-card.md#one-disclosure-for-a-shelf). A shelf carrying such cards while declaring nothing fails the build, and so does a shelf that declares one while its cards also print their own. |
+| `disclosurePlacement` | `"below" \| "above"` | `"below"` | Which side of the row the shelf's disclosure sits on. `"above"` is the stricter reading of "clear and conspicuous" — every link the sentence covers comes after it in the DOM and on screen. `"below"` keeps it adjacent but puts the heading and the products first, which is the shape most editorial shelves take. Both are one line, touching the row, in reading order, at reading size; neither is fine print. |
+| `cardHeight` | `"content" \| "equal"` | `"content"` | Whether cards stretch to the row's tallest. `"content"` sizes each card to what it holds, so a card with no price is shorter — nothing reserves space for a field nobody filled in. `"equal"` stretches every card and pushes its facts to the bottom edge so prices line up across the row. Worth it when every card *has* a price; when they do not, stretching only draws holes. |
 | `strings` | `Partial<ProductShelfStrings>` | English defaults | See below. |
 | `class` | `string` | — | Added to the root element. |
 
@@ -179,8 +182,9 @@ blocks-product-shelf.blocks-product-shelf        [data-blocks-part="product-shel
 │  data-blocks-ready        (runtime attached)
 │  data-scrollable          (there is somewhere to go)
 │  data-overflow-start / data-overflow-end
+│  data-blocks-card-height          content | equal
+│  data-blocks-disclosure-placement below | above  (only when a disclosure is set)
 ├─ div.blocks-product-shelf__head                [product-shelf-head]
-├─ p.blocks-product-shelf__disclosure           [product-shelf-disclosure]  (disclosure set)
 │  ├─ h2.blocks-product-shelf__heading           [product-shelf-heading]   id → labelledby
 │  └─ div.blocks-product-shelf__nav              [product-shelf-nav]       aria-hidden
 │     └─ button.blocks-product-shelf__step ×2    [product-shelf-step]      tabindex="-1", disabled
@@ -191,6 +195,9 @@ blocks-product-shelf.blocks-product-shelf        [data-blocks-part="product-shel
 │        aria-labelledby → heading  aria-describedby → hint
 │     └─ ul.blocks-product-shelf__track          [product-shelf-track]
 │           role="list" data-blocks-shelf-track
+├─ p.blocks-product-shelf__disclosure            [product-shelf-disclosure]
+│     the disclosure set — AFTER the scroller by default, before the head's
+│     sibling scroller when disclosurePlacement="above"
 │        └─ <slot />  — the cards
 └─ span.blocks-product-shelf__hint               [product-shelf-hint]
       data-blocks-scroll-hint  data-blocks-scroll-keys="…"
@@ -216,6 +223,7 @@ a pointer step button.
 | `--blocks-product-shelf-bleed` | `--blocks-space-2` | Focus-ring room at the track's ends and on the viewport's block axis. The head is padded by the same amount so the heading lines up with the first card. |
 | `--blocks-product-shelf-fade` | `--blocks-space-8` | The width of each edge fade, and the `scroll-padding-inline` that keeps a focused card clear of one. One number, two mechanisms — the runtime reads it from the computed style. |
 | `--blocks-product-shelf-fade-color` | `--blocks-bg-ground` | What the fades paint. Set it to whatever the shelf is sitting on: a fade in the wrong colour is a smear. |
+| `--blocks-product-shelf-disclosure-gap` | `--blocks-space-3` | Space between the disclosure and the row, applied on whichever side `disclosurePlacement` puts it. |
 | `--blocks-product-shelf-margin-block` | `--blocks-space-12` | Flow spacing. |
 | `--blocks-product-shelf-print-basis` | `16rem` | Card width when the track wraps on paper. |
 
@@ -375,11 +383,15 @@ No cell leaves "not yet verified" without a named human test and a date
 
 ## Anti-patterns
 
-- **Do not put a single disclosure at the top of the shelf instead of one per
-  card.** A reader who arrives at the fourth card — from a search result, a
-  deep link, or by scrolling — never saw it. There is deliberately no
-  shelf-level `disclosure` prop for this reason. Put a page-level statement
-  above the shelf if you want one, and keep the per-card sentences.
+- **Do not disclose twice around one row.** A shelf that prints its own
+  `disclosure` while its cards also print theirs leaves a reader unable to
+  tell which sentence covers which link, and repeating one sentence per card
+  is the noise that stops it being read at all — it also drops every disclosed
+  card's picture below its neighbours', because three lines of disclosure push
+  the plate down. The build refuses it. Set `disclosedBy="shelf"` on the cards
+  the shelf's sentence covers; if one card needs a *different* sentence — a
+  gift among affiliate links — then the shelf does not cover the row, so drop
+  its `disclosure` and let every card carry its own.
 - **Do not put non-`<li>` children in the track.** The track is a
   `<ul role="list">`, and a `<div>` or an `<article>` inside it is content
   that happens to be in a list rather than an item of it — the count a reader

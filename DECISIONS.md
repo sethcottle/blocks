@@ -1666,3 +1666,45 @@ is not evidence, and neither is its noise.
 inserted after check-distribution's success exit, so it was dead code and
 passed a deliberately broken file. Found by breaking a file on purpose and
 expecting a failure. Every guard added here should be proved that way.
+
+## 25. One disclosure per shelf, beneath the row; cards are as tall as they are
+
+*2026-08-14 — amends #17 and the shelf half of #21.*
+
+Three changes to `product-shelf`, and a guard that makes the old state
+unbuildable.
+
+**The disclosure is printed once, for the row, beneath it.** It could already
+be — the `disclosure` prop existed — but the demo and the docs both argued
+*against* using it, on the grounds that a reader arriving at the fourth card
+never saw a line at the top. The result was six copies of one sentence, which
+is not six times the diligence: it is the noise that stops a disclosure being
+read. It also made the row ragged, because three lines of disclosure push a
+card's picture down while an undisclosed card's starts at the top.
+`disclosurePlacement` keeps `"above"` available for anyone who wants the
+stricter reading of "clear and conspicuous"; the default is `"below"`, which
+is the shape most editorial shelves take. Either way it is one line, touching
+the row, in reading order, at reading size — the thing that would make this a
+real defect is fine print, and neither placement is that.
+
+**Two disclosures around one row is now a build error.** Not because
+repetition is untidy, but because it is ambiguous: a reader meeting two
+sentences cannot tell which covers which link. And a card whose relationship
+needs its OWN sentence is a card the shelf's sentence does not cover — in
+which case the shelf should not be claiming the row. Either way the fix is a
+decision, not a mute switch, which is why it fails rather than hides one.
+
+**Cards are as tall as their content.** The track was `align-items: stretch`
+with the card's facts on `margin-block-start: auto`, so a card with no reason
+and no price showed a third of a card's worth of empty plane above a price
+pinned to the floor. `cardHeight="equal"` restores it for a row where every
+card really does have a price and lining them up is worth the holes; it also
+sets the facts push itself, so the two halves of "equal" stay together.
+
+**The guard's first version silently passed.** It keyed on
+`data-blocks-disclosed-by="self"`, and the card stamps that attribute only for
+`"shelf"` — the self case is unmarked. So the check matched nothing and a
+deliberately broken page built clean. It keys on the printed
+`product-card-disclosure` element now, which is what the guard is actually
+about. Found the same way as the casing guard in #24: by breaking a file on
+purpose and expecting a failure. That is now twice, and it is the standard.

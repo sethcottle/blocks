@@ -409,9 +409,19 @@
     ring-room padding with it. base.css wraps its equivalent in `:where()`, so
     it carries zero specificity and this rule wins without a child combinator.
   */
+  /*
+    CARDS ARE AS TALL AS WHAT THEY HOLD. `align-items: stretch` — flex's
+    default, and what this was — makes every card as tall as the tallest, and
+    a card with no reason and no price then shows a third of a card's worth of
+    empty plane. Aligned prices are worth having when every card HAS one;
+    when they do not, stretching only draws holes. `cardHeight="equal"`
+    restores the old behaviour for a row where that trade is the right one,
+    and pushes the facts to the floor so the prices actually line up (the
+    stretch alone never did that on its own).
+  */
   .blocks-product-shelf__track {
     display: flex;
-    align-items: stretch;
+    align-items: start;
     gap: var(--blocks-product-shelf-gap);
     margin: 0;
     /* Ring room at the two ends. On the CONTENT rather than on the scroll
@@ -432,6 +442,17 @@
     is `per-view` cards wide plus `per-view − 1` gaps, so one card is
     `(100% − (per-view − 1) × gap) / per-view`.
   */
+  .blocks-product-shelf[data-blocks-card-height="equal"] .blocks-product-shelf__track {
+    align-items: stretch;
+  }
+
+  /* Only under `equal`: with content-height cards there is no free space for
+     an auto margin to eat, so this would be inert — but stating it here keeps
+     the two halves of "equal" (the stretch and the floor) in one place. */
+  .blocks-product-shelf[data-blocks-card-height="equal"] .blocks-product-shelf__track > * {
+    --blocks-product-card-facts-push: auto;
+  }
+
   .blocks-product-shelf__track > * {
     flex: 0 0
       calc(
@@ -551,12 +572,26 @@
     sentence a reader has to go looking for is not conspicuous.
   */
   .blocks-product-shelf__disclosure {
-    margin: 0 0 var(--blocks-space-3, 0.75rem);
+    /*
+      Margin on the side facing the row, so the sentence reads as belonging to
+      it from either placement. Set per placement rather than as a symmetric
+      block margin: a `below` disclosure needs no space above the shelf's own
+      bottom edge, and an `above` one needs none under the heading.
+    */
+    margin: 0;
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-meta, 0.75rem);
     letter-spacing: var(--blocks-tracking-meta);
     line-height: var(--blocks-lh-normal, 1.5);
     text-wrap: pretty;
+  }
+
+  .blocks-product-shelf[data-blocks-disclosure-placement="above"] .blocks-product-shelf__disclosure {
+    margin-block-end: var(--blocks-product-shelf-disclosure-gap, var(--blocks-space-3, 0.75rem));
+  }
+
+  .blocks-product-shelf[data-blocks-disclosure-placement="below"] .blocks-product-shelf__disclosure {
+    margin-block-start: var(--blocks-product-shelf-disclosure-gap, var(--blocks-space-3, 0.75rem));
   }
 
 }

@@ -453,8 +453,15 @@
     card read as three things adrift rather than one block of facts. The
     inline layout below cancels it.
   */
+  /*
+    NOT `auto` ANY MORE. Pushing the facts to the card's bottom edge is only
+    right when something else has made the card taller than its content —
+    i.e. a shelf running `cardHeight="equal"`, which sets the push itself. On
+    a content-height card the auto margin did nothing; on a stretched one it
+    was what turned a missing price into a visible hole.
+  */
   .blocks-product-card__facts {
-    margin-block-start: auto;
+    margin-block-start: var(--blocks-product-card-facts-push, 0);
     padding-block-start: var(--blocks-space-2, 0.5rem);
   }
 

@@ -69,13 +69,15 @@ const power = [
   <section class="demo-section" aria-labelledby="basic-heading">
     <h2 id="basic-heading">The shelf</h2>
     <p class="demo-note">
-      Six products, every one of them an affiliate link with its own disclosure. The shelf does not
-      disclose for its cards, deliberately: a single line at the top is not where somebody arriving
-      at the fourth card is looking, and the reader has to be able to take in the disclosure and
-      the link together.
+      Six products, most of them affiliate links, and <strong>one sentence for the row</strong> —
+      printed once beneath it, not once per card. Six copies of the same disclosure is not six
+      times the diligence; it is the noise that stops a disclosure being read, and it dropped every
+      disclosed card's picture three lines below its neighbours'. A shelf that declares a
+      disclosure while its cards also print their own is now a build error, because two
+      disclosures around one row leave a reader unable to tell which covers which link.
     </p>
 
-    <ProductShelf heading="Power">
+    <ProductShelf heading="Power" disclosure>
       {
         power.map((item) => (
           <ProductCard
@@ -85,6 +87,7 @@ const power = [
             url={item.url}
             reason={item.reason}
             relationship={item.url ? "affiliate" : undefined}
+            disclosedBy={item.url ? "shelf" : undefined}
             price={item.price}
             priceAsOf="4 August 2026"
             image="/placeholder-600x400.svg"
@@ -92,6 +95,15 @@ const power = [
         ))
       }
     </ProductShelf>
+
+    <p class="demo-note">
+      Note the third card. It has no link, no price and a one-line reason, and it is <strong>shorter
+      than the others</strong> — nothing reserves space for a field nobody filled in. Cards used to
+      stretch to the row's tallest with their prices pinned to the floor, which turned that card
+      into a third of a card's worth of empty plane above nothing. Pass <code>cardHeight="equal"</code>
+      to get the old behaviour on a row where every card really does have a price and lining them
+      up is worth the holes.
+    </p>
 
     <p class="demo-note">
       <strong>Keyboard.</strong> Tab to the shelf itself — the viewport is the tab stop, because
@@ -175,7 +187,7 @@ const power = [
     </ProductShelf>
 
     <p class="demo-note">
-      One sentence above the row rather than one per card. Six copies of the same disclosure is
+      One sentence for the row rather than one per card. Six copies of the same disclosure is
       noise, and noise is what stops a disclosure being read — but it is a
       <em>declaration of where the sentence lives</em>, not a mute switch. Drop
       <code>disclosure</code> from the shelf while the cards still point at it and the build

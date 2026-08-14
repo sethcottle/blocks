@@ -106,6 +106,7 @@
 import {
   assertProductShelf,
   assertShelfCoverage,
+  assertShelfDisclosureIsSingular,
   assertShelfDisclosure,
   mergeProductShelfStrings,
   nextProductShelfId,
@@ -145,6 +146,37 @@ interface Props {
    * in a shelf that declares nothing is a build error.
    */
   disclosure?: string | boolean;
+  /**
+   * WHERE THE SHELF'S DISCLOSURE SITS. Default `"below"`.
+   *
+   * `"above"` is the stricter reading of FTC-style "clear and conspicuous":
+   * every link the sentence covers comes after it in the DOM and on screen,
+   * so a reader meets it on the way to the first card. `"below"` keeps the
+   * sentence adjacent to the row it describes but puts the heading and the
+   * products first, which is the shape most editorial shelves actually take
+   * and what this kit ships as the default.
+   *
+   * Both are unavoidable — one line, immediately touching the row, in reading
+   * order, at reading size. Neither is a fine print. If you are disclosing
+   * something you expect a reader to resent, choose `"above"`.
+   */
+  disclosurePlacement?: "below" | "above";
+  /**
+   * WHETHER MEMBER CARDS ARE ALL AS TALL AS THE TALLEST. Default `"content"`.
+   *
+   * `"content"` lets each card be exactly as tall as what it holds, so a card
+   * with no price is shorter than one with a price and a two-line reason —
+   * nothing reserves space for a field nobody filled in. `"equal"` stretches
+   * every card to the row's tallest and pushes each card's facts to its
+   * bottom edge, so prices line up across the row.
+   *
+   * The default changed to `"content"` because `"equal"` was producing the
+   * defect it exists to prevent: one card with no reason and no price showed
+   * a third of a card's worth of empty plane above a price pinned to the
+   * floor. Aligned prices are worth having when every card HAS one; when they
+   * do not, stretching just draws holes.
+   */
+  cardHeight?: "content" | "equal";
   /** Overrides for the component's own text (conventions §6). */
   strings?: Partial<ProductShelfStrings>;
   class?: string;
@@ -155,6 +187,8 @@ const {
   label,
   headingLevel = 2,
   disclosure,
+  disclosurePlacement = "below",
+  cardHeight = "content",
   strings: stringOverrides,
   class: className,
 }: Props = Astro.props;
@@ -201,6 +235,7 @@ const shelfDisclosure =
       : null;
 
 assertShelfCoverage(members, shelfDisclosure);
+assertShelfDisclosureIsSingular(members, shelfDisclosure);
 const Heading = `h${headingLevel}` as "h2";
 ---
 
@@ -215,6 +250,8 @@ const Heading = `h${headingLevel}` as "h2";
 <blocks-product-shelf
   class:list={["blocks-product-shelf", className]}
   data-blocks-part="product-shelf"
+  data-blocks-card-height={cardHeight}
+  data-blocks-disclosure-placement={shelfDisclosure !== null ? disclosurePlacement : undefined}
 >
   <div class="blocks-product-shelf__head" data-blocks-part="product-shelf-head">
     <Heading
@@ -292,12 +329,17 @@ const Heading = `h${headingLevel}` as "h2";
       OUTSIDE the scroll container so they do not travel with its content. */}
   {
     /*
-      BEFORE THE ROW, which is the whole point: every link this sentence
-      covers comes after it in the DOM and on the screen, so a reader meets
-      the disclosure on the way to the first card rather than after the sixth.
-      One line for the group, where six identical lines were noise.
+      ONE SENTENCE FOR THE WHOLE ROW, printed once, on whichever side
+      `disclosurePlacement` names. It is the same element either way — the
+      order is the only difference — so the accessible text, the size and the
+      ink cannot drift apart between the two placements.
+
+      Six cards used to print six copies of this sentence, which is noise
+      rather than diligence, and noise is exactly what stops a disclosure
+      being read. Worse, it made the row ragged: a disclosed card's picture
+      started three lines lower than an undisclosed one's.
     */
-    shelfDisclosure !== null && (
+    shelfDisclosure !== null && disclosurePlacement === "above" && (
       <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">
         {shelfDisclosure}
       </p>
@@ -324,6 +366,14 @@ const Heading = `h${headingLevel}` as "h2";
       </ul>
     </div>
   </div>
+
+  {
+    shelfDisclosure !== null && disclosurePlacement === "below" && (
+      <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">
+        {shelfDisclosure}
+      </p>
+    )
+  }
 
   {/*
     The hint sits OUTSIDE the group on purpose: inside, a screen reader
