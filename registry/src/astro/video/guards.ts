@@ -230,7 +230,7 @@ export function assertCaptions(
   if (nonSpeechAudio && tracks.length > 0) {
     fail(component, `src: ${src}`, [
       "nonSpeechAudio and captions were both set.",
-      "A caption track is the better answer whenever it can be written: captions carry non-speech sound too, and \"[gentle music]\" tells a deaf viewer more than a claim on the component does.",
+      'A caption track is the better answer whenever it can be written: captions carry non-speech sound too, and "[gentle music]" tells a deaf viewer more than a claim on the component does.',
       "Drop nonSpeechAudio and keep the captions, or drop the captions if there is genuinely nothing for them to say.",
     ]);
   }
@@ -788,10 +788,6 @@ export function assertVideoMarkup(
        find every video that said its audio carries no speech. */
     const nonSpeech =
       hasFlag(tag, "data-non-speech-audio") || attr(tag, "data-non-speech-audio") !== null;
-
-
-
-
 
     if (silent && nonSpeech) {
       refuse(

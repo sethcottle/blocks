@@ -129,9 +129,7 @@ export function assertStartIndex(component: string, start: number, count: number
 export function assertSlideImage(component: string, slide: CarouselSlideData): void {
   const src = typeof slide.src === "string" && slide.src.trim() !== "" ? slide.src : null;
   if (src === null) {
-    fail(component, 'slide src=""', [
-      "every slide needs a src: it is the image being shown.",
-    ]);
+    fail(component, 'slide src=""', ["every slide needs a src: it is the image being shown."]);
   }
 
   for (const [name, value] of [

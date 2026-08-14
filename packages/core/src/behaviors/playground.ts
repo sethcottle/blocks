@@ -123,7 +123,7 @@
   import and every playground would ship served-only with no error anywhere.
 */
 
-import { windowRegistry } from "./shared";
+import { windowRegistry } from "./shared.ts";
 
 /* ==========================================================================
    PANES

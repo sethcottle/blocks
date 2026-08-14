@@ -93,7 +93,7 @@
  *   (conventions §6); the source hardcoded "Footnote " and "Note ".
  */
 
-import { onPageLoad, windowRegistry } from "./shared";
+import { onPageLoad, windowRegistry } from "./shared.ts";
 
 /** References the pipeline emitted. Nothing else is touched. */
 const REFERENCE = "a[data-footnote-ref]";
@@ -590,7 +590,9 @@ function enhance(state: State): void {
     if (section.hasAttribute(READY)) continue;
 
     section.setAttribute("data-blocks-part", "footnote-preview-notes");
-    section.querySelector(":scope > h2")?.setAttribute("data-blocks-part", "footnote-preview-label");
+    section
+      .querySelector(":scope > h2")
+      ?.setAttribute("data-blocks-part", "footnote-preview-label");
     for (const list of section.querySelectorAll(":scope > ol")) {
       list.setAttribute("data-blocks-part", "footnote-preview-list");
     }

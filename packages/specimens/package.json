@@ -1,9 +1,17 @@
 {
   "name": "@blocks-md/specimens",
   "version": "0.0.0",
-  "description": "Design-token specimens that cannot drift — colour ramps, type scales, and spacing scales rendered from the same custom properties the components paint with, with WCAG contrast ratios recomputed from the token file on every build.",
+  "description": "Design-token specimens that cannot drift \u2014 colour ramps, type scales, and spacing scales rendered from the same custom properties the components paint with, with WCAG contrast ratios recomputed from the token file on every build.",
   "type": "module",
   "license": "MIT",
+  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/specimens",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sethcottle/blocks.git",
+    "directory": "packages/specimens"
+  },
+  "bugs": "https://github.com/sethcottle/blocks/issues",
   "keywords": [
     "design-tokens",
     "design-system",
@@ -13,28 +21,43 @@
     "contrast",
     "astro"
   ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "files": [
+    "dist",
     "src",
     "AGENTS.md",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": [
     "**/*.css"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./node": "./src/node.ts",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
     "./styles/specimen.css": "./src/styles/specimen.css",
     "./astro/ColourRamp.astro": "./src/astro/ColourRamp.astro",
     "./astro/TypeScale.astro": "./src/astro/TypeScale.astro",
-    "./astro/SpacingScale.astro": "./src/astro/SpacingScale.astro"
+    "./astro/SpacingScale.astro": "./src/astro/SpacingScale.astro",
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
     "check": "tsc --noEmit -p .",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test \"test/*.test.ts\""
   },
   "peerDependencies": {
     "@blocks-md/core": "*"

@@ -1,11 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    /* The published artefact. Unlike @blocks-md/core — whose consumers are
-       bundlers, so it ships raw `.ts` through its exports map — this package
-       is imported by Node itself (remark-cli, `.remarkrc.mjs`, eleventy,
-       an Astro config's plugin array), and Node refuses to strip types from
-       anything inside node_modules. So this one compiles. */
+    /* The published artefact. This package is imported by Node itself
+       (remark-cli, `.remarkrc.mjs`, eleventy, an Astro config's plugin
+       array), and Node refuses to strip types from anything inside
+       node_modules, so it has to compile. @blocks-md/core compiles too now
+       (DECISIONS #26) for a related but distinct reason: its consumers really
+       are bundlers, but a bundler being present is not the same as a bundler
+       being configured to transpile a dependency. */
     "outDir": "dist",
     "rootDir": "src",
     "declaration": true,

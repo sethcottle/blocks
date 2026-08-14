@@ -263,7 +263,9 @@ function idFor(...parts: string[]): string {
 
 const labelId = `blocks-video-label-${idFor(src, label)}`;
 const describedBy = description ? `blocks-video-desc-${idFor(src, description)}` : undefined;
-const transcriptId = hasTranscript ? `blocks-video-transcript-${idFor(src, "transcript")}` : undefined;
+const transcriptId = hasTranscript
+  ? `blocks-video-transcript-${idFor(src, "transcript")}`
+  : undefined;
 
 const needsRuntime = demo || describedSrc !== undefined;
 

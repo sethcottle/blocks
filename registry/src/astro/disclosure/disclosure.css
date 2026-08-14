@@ -177,8 +177,9 @@
     /* The text stops before the mark rather than running under it: the
        gutter the mark sits in, a gap, and the mark's own painted width. */
     padding-inline-end: calc(
-      var(--blocks-space-4, 1rem) + var(--blocks-space-3, 0.75rem) +
-        var(--blocks-disclosure-mark-size)
+      var(--blocks-space-4, 1rem) +
+      var(--blocks-space-3, 0.75rem) +
+      var(--blocks-disclosure-mark-size)
     );
     /*
       So the hover fill follows the box's corners rather than squaring them
@@ -324,8 +325,15 @@
     /* The plain value is the fallback for an engine without `lh`, which
        lands the mark at the top of the first line rather than nowhere. */
     --blocks-disclosure-mark-top: var(--blocks-space-3, 0.75rem);
+    /* biome-ignore lint/suspicious/noDuplicateCustomProperties: the duplicate
+       IS the fallback. An engine that cannot parse `1lh` discards this
+       declaration while parsing and keeps the one above; an engine that can
+       overwrites it. Collapsing the pair into one — which is what the rule
+       asks for — is the defect, not the fix. */
     --blocks-disclosure-mark-top: calc(
-      var(--blocks-space-3, 0.75rem) + (1lh - var(--blocks-disclosure-mark-size)) / 2
+      var(--blocks-space-3, 0.75rem) +
+      (1lh - var(--blocks-disclosure-mark-size)) /
+      2
     );
 
     /* --blocks-ink-dim on the ground plane: light 8.45:1 · dark 10.65:1 —
@@ -344,13 +352,14 @@
   .blocks-disclosure > summary::after {
     inset-inline-end: var(--blocks-space-4, 1rem);
     inset-block-start: calc(
-      var(--blocks-disclosure-mark-top) + var(--blocks-disclosure-mark-half) -
-        var(--blocks-disclosure-mark-stroke) / 2
+      var(--blocks-disclosure-mark-top) +
+      var(--blocks-disclosure-mark-half) -
+      var(--blocks-disclosure-mark-stroke) /
+      2
     );
     inline-size: var(--blocks-disclosure-mark-size);
     block-size: 0;
-    border-block-start: var(--blocks-disclosure-mark-stroke) solid
-      var(--blocks-ink-dim, CanvasText);
+    border-block-start: var(--blocks-disclosure-mark-stroke) solid var(--blocks-ink-dim, CanvasText);
   }
 
   /* The vertical arm: the mark's full height, no width, its line drawn on
@@ -358,8 +367,10 @@
   .blocks-disclosure__summary::before,
   .blocks-disclosure > summary::before {
     inset-inline-end: calc(
-      var(--blocks-space-4, 1rem) + var(--blocks-disclosure-mark-half) -
-        var(--blocks-disclosure-mark-stroke) / 2
+      var(--blocks-space-4, 1rem) +
+      var(--blocks-disclosure-mark-half) -
+      var(--blocks-disclosure-mark-stroke) /
+      2
     );
     inset-block-start: var(--blocks-disclosure-mark-top);
     inline-size: 0;

@@ -229,13 +229,15 @@ export const CHECKS: Check[] = [
   */
   {
     page: "/product-card/",
-    claim: "the link's accessible name is the product and its host and nothing else, even though the whole card is the hit area",
+    claim:
+      "the link's accessible name is the product and its host and nothing else, even though the whole card is the hit area",
     select: part("product-card-link"),
     expect: { role: "link", name: /^[^.]+ [a-z0-9.-]+\.[a-z]{2,}$/ },
   },
   {
     page: "/product-card/",
-    claim: "no card prints a disclosure of its own — the sentence lives on the shelf or in the description",
+    claim:
+      "no card prints a disclosure of its own — the sentence lives on the shelf or in the description",
     select: part("product-card-disclosure"),
     count: 0,
   },

@@ -54,11 +54,22 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Build before typecheck, same as ci.yml and for the same reason: the
+      # publishable packages export compiled dist/, dist/ is gitignored, and a
+      # release runner is always a clean checkout — so `pnpm check` cannot
+      # resolve them until they have been built once.
+      - name: Build publishable packages
+        run: pnpm build
+
       - name: Typecheck
         run: pnpm check
 
-      - name: Build publishable packages
-        run: pnpm build
+      # Between the build and the publish, because a tarball is forever: npm
+      # allows an unpublish for 72 hours and the wider ecosystem caches the
+      # bad version long past that. The suites run against src/, so this
+      # gates the code that was just compiled, not the compiler.
+      - name: Test (rehype / remark / specimens)
+        run: pnpm test
 
       - name: Create release PR or publish to npm
         uses: changesets/action@v1

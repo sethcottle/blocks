@@ -55,12 +55,8 @@
 import type { HTMLAttributes } from "astro/types";
 
 import { assertNewTabMark, assertProseText, assertSiteUrl } from "./guards";
-import { isExternalHref, isWebHref, proseLinkSite, type ProseLinkSite } from "./links";
-import {
-  defaultProseLinkStrings,
-  mergeProseStrings,
-  type ProseLinkStrings,
-} from "./strings";
+import { isExternalHref, isWebHref, type ProseLinkSite, proseLinkSite } from "./links";
+import { defaultProseLinkStrings, mergeProseStrings, type ProseLinkStrings } from "./strings";
 
 import "./prose-link.css";
 
@@ -161,7 +157,8 @@ assertNewTabMark("ProseLink", showMark, opensNewTab);
   it is not made to say it twice.
 */
 const relTokens = new Set((typeof rel === "string" ? rel : "").split(/\s+/).filter(Boolean));
-if (opensNewTab) relTokens.add(typeof rel === "string" && rel.trim() !== "" ? "noopener" : "noreferrer");
+if (opensNewTab)
+  relTokens.add(typeof rel === "string" && rel.trim() !== "" ? "noopener" : "noreferrer");
 const relValue = relTokens.size > 0 ? [...relTokens].join(" ") : undefined;
 
 const targetValue = opensNewTab ? "_blank" : authorTarget;

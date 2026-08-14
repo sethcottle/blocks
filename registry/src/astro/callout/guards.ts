@@ -182,9 +182,8 @@ export function assertCalloutMarkup(body: string | undefined, file: string): voi
   }
 
   const tags = /class\s*=\s*"([^"]*\bblocks-callout\b[^"]*)"/g;
-  let hit: RegExpExecArray | null;
 
-  while ((hit = tags.exec(source)) !== null) {
+  for (const hit of source.matchAll(tags)) {
     const attr = hit[1] ?? "";
     const classes = attr.split(/\s+/).filter(Boolean);
     /* Defensive: skip anything that is a part of a callout rather than a

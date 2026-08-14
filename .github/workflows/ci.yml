@@ -1,4 +1,5 @@
-# CI — type-safety, distribution-surface consistency, playground build, lint.
+# CI — type-safety, tests, distribution-surface consistency, playground build,
+# the accessibility-tree audit, lint.
 #
 # pnpm version comes from the root package.json "packageManager" field (single
 # source of truth — pnpm/action-setup reads it when no version input is given).
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   check:
-    name: check / distribution / build / lint
+    name: check / test / distribution / build / audit / lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -34,8 +35,39 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # FIRST, and the position is not cosmetic — it has to precede both the
+      # typecheck and the playground build. All four published packages —
+      # @blocks-md/core, /rehype, /remark and /specimens — resolve through
+      # exports maps that point into dist/, and
+      # dist/ is gitignored, so on a clean checkout it does not exist. Both
+      # later steps then fail on a fresh tree, and only passed locally because
+      # a previous `pnpm build` had left a dist/ behind:
+      #
+      #   pnpm check      ts(2307): Cannot find module '@blocks-md/remark'
+      #                   or its corresponding type declarations.
+      #   playground      [vite]: Rolldown failed to resolve import
+      #                   "@blocks-md/rehype" from markdown.astro
+      #
+      # It is also the only step that exercises the publishable emit at all:
+      # `pnpm check` runs tsc with noEmit, so until this existed nothing in CI
+      # proved the artefact consumers actually install compiles.
+      - name: Build publishable packages
+        run: pnpm build
+
       - name: Typecheck (astro check + tsc across the workspace)
         run: pnpm check
+
+      # The suites in @blocks-md/rehype, /remark and /specimens — the plugins
+      # that rewrite a consumer's HTML and the contrast arithmetic the token
+      # specimens publish as fact. They existed before this step did and gated
+      # nothing; a green tree said only that the code type-checked.
+      #
+      # `pnpm -r test` runs the packages that HAVE a test script, which is
+      # those three. core, a11y, registry and the playground have none, so
+      # nothing here covers the behaviors or the components — the audit step
+      # below is what reads those, and it reads them through the browser.
+      - name: Test (rehype / remark / specimens)
+        run: pnpm test
 
       # The kit's rule — invariants are build errors, not lint warnings — applied
       # to the surface a consumer meets first: registry index vs item documents,
@@ -49,9 +81,58 @@ jobs:
       - name: Build playground
         run: pnpm --filter @blocks-md/playground build
 
-      # Non-blocking for now: Biome's a11y rules are on and some findings are
-      # queued for cleanup. Remove continue-on-error once the tree is clean so
-      # lint regressions block merges like every other check.
+      # THE ACCESSIBILITY-TREE AUDIT — every claim in packages/a11y/src/checks.ts
+      # read back out of Chrome's computed tree, plus the coverage assertion
+      # that no component doc goes unchecked. docs/at-testing.md called this
+      # "green in CI" while it ran in no workflow at all, which made the
+      # sentence false; this step is what makes it true.
+      #
+      # It belongs in THIS job because it audits the shipped output — the
+      # dist/ the step above just wrote. A separate job would have to build the
+      # playground a second time, or carry it across as an artifact, to audit
+      # the same bytes.
+      #
+      # A dev server is not a substitute: it injects its own overlay markup and
+      # the harness would audit that (packages/a11y/src/cli.ts). Hence a plain
+      # static server over dist/ — and http.server rather than `astro preview`
+      # because Astro 7's preview runs as a background daemon with its own
+      # start/stop lifecycle, which is a second thing to get right in CI for no
+      # gain over serving the directory that was just built.
+      #
+      # puppeteer-core ships no browser. findChrome (packages/a11y/src/tree.ts)
+      # looks in puppeteer's own cache before the system install, so installing
+      # there means the audit reads a browser this workflow put on the runner
+      # rather than whatever the image happens to carry this week. The version
+      # floats with Chrome stable deliberately: what is being checked is what a
+      # shipping browser computes, so a run that reddens after a Chrome release
+      # is a finding about the tree, not CI noise.
+      - name: Install Chrome for Testing
+        run: npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+
+      # timeout-minutes because the failure mode of a browser that never hands
+      # back a DevTools endpoint is a hang rather than an error, and a hung job
+      # otherwise sits on the runner until GitHub's six-hour ceiling.
+      - name: Accessibility tree audit (headless Chrome over the built playground)
+        timeout-minutes: 10
+        run: |
+          # 8123 is the harness's own default (BLOCKS_PLAYGROUND, packages/a11y/src/cli.ts).
+          python3 -m http.server 8123 --directory apps/playground/dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 30 --retry-delay 1 --retry-connrefused -fsS -o /dev/null http://localhost:8123/
+          # `run` is not optional here: `pnpm --filter <pkg> audit` resolves to
+          # pnpm's own audit command and fails with "Unknown option: recursive".
+          pnpm --filter @blocks-md/a11y run audit
+
+      # Blocking, like every other step. What that gates is Biome's ERRORS:
+      # formatter drift, unsorted imports, and the lint rules it raises to
+      # error. It does not gate Biome's warnings, and there are ~250 of them,
+      # nearly all one thing — Biome reads an .astro file's frontmatter without
+      # reading the template it feeds, so every component and every prop a page
+      # uses only in markup is reported as unused. They are false positives;
+      # acting on the offered fix deletes imports the playground needs. Silencing
+      # them means turning noUnusedVariables and noUnusedImports off for .astro,
+      # which would also stop them catching the real thing, so that call is left
+      # to a person.
       - name: Biome
         run: pnpm lint
-        continue-on-error: true

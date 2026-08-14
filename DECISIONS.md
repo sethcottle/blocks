@@ -1743,68 +1743,6 @@ deliberately broken page built clean. It keys on the printed
 about. Found the same way as the casing guard in #24: by breaking a file on
 purpose and expecting a failure. That is now twice, and it is the standard.
 
-## 26. core compiles too; the CSS still ships as authored (amends #9)
-
-*2026-08-14 — amends #9's sideEffects paths and #18's "core ships source".*
-
-`@blocks-md/core` had a `check` script and no `build`. Its exports map pointed
-at `src/`, which meant the published package would have handed every consumer
-raw TypeScript and asked their toolchain to compile a dependency. It now
-compiles to `dist/` on the rehype/remark pattern — `tsconfig.build.json`,
-`declaration`, `declarationMap`, `sourceMap`, `.ts` specifiers rewritten to
-`.js` on emit — and the behaviors subpath exports `{types, default}` pointing
-at `./dist/behaviors/*.d.ts` and `*.js`.
-
-**Why, given the consumers really are bundlers.** That was the argument for
-shipping source, and it confuses two different things: a bundler being present
-with a bundler being *configured to transpile a dependency*. Vite does;
-webpack's ts-loader and Next.js exclude `node_modules` by default. Worse, it
-left everything that reads types **without** compiling — an editor resolving
-the installed package, `tsc` over a consumer's own project, `astro check` —
-nothing to read but source it may not be set up for. Compiling costs one
-script and removes the whole class.
-
-**The CSS did not move, and that is deliberate.** `tsc` has no opinion about
-stylesheets, so copying them into `dist/` would have meant a bespoke copy step
-for zero gain. The three stylesheet subpaths still resolve to
-`./src/styles/*.css`, byte-identical to before, and `files` still ships `src/`
-— which is needed anyway, because that is where the declaration and source
-maps resolve to. Verified through Node's own resolver against the real exports
-map: the three CSS paths land in `src/`, the behaviors in `dist/`.
-
-**#9's list now names emitted files.** `sideEffects` has to name what the
-bundler resolves, so its thirteen entries moved from `./src/behaviors/x.ts` to
-`./dist/behaviors/x.js`. The rule #9 left behind is unchanged and so is its
-failure mode — silent, and it looks like a component that ships no script.
-
-**A guard, because the map is a wildcard.** `packages/core/scripts/check-dist.mjs`
-runs as the second half of the build. It expands `./behaviors/*` against the
-modules on disk and fails if any promised `.js` or `.d.ts` is missing; it
-re-derives the side-effect set by finding `customElements.define` in each
-source (block comments stripped first — every behavior discusses its own
-registration in prose) and fails in **both** directions, a registering module
-absent from the list and a listed module that registers nothing. Proved by
-breaking things on purpose and expecting failures — a deleted `dist/tabs.js`,
-a dropped `tabs` entry, an invented `footnote-preview` entry — as #24 and #25
-established. It is a build error, not a lint warning (conventions §8).
-
-**CI built nothing, and that was already broken.** Neither workflow ran
-`pnpm build`, so nothing proved the published artefact compiles — `pnpm check`
-is `noEmit`. It was also latently broken *before* core changed: `dist/` is
-gitignored, so on a clean checkout the playground could not resolve
-`@blocks-md/rehype` (Rolldown resolve error) and `pnpm check` reported
-ts(2307) for `@blocks-md/remark`; both steps passed locally only because an
-earlier `pnpm build` had left a `dist/` behind. `pnpm build` now runs first in
-`ci.yml`, and `release.yml`'s build moved ahead of its typecheck for the same
-reason.
-
-Must not quietly undo: pointing a behaviors subpath back at `src/`; copying
-the stylesheets into `dist/` (or repointing the CSS subpaths) without the copy
-step and the guard to match; dropping `src` from `files`, which orphans every
-`.d.ts.map` and takes the CSS with it; removing the `types` condition, which
-is the half that fixes editors; running `pnpm check` before `pnpm build` in
-either workflow.
-
 ## 26. Equal-height shelf cards by default, `hug` to opt out
 
 *2026-08-14 — amends #25, which had this backwards.*
@@ -1904,3 +1842,125 @@ exists in the component. The doc listed `product-card-disclosure` after the
 element was gone and the guard stayed green. Not fixed here — the file is
 being edited by another change in flight — but it is the same one-way-check
 weakness that let the casing claims drift in #24.
+
+## 28. core compiles too; the CSS still ships as authored (amends #9)
+
+*2026-08-14 — amends #9's sideEffects paths and #18's "core ships source".*
+
+`@blocks-md/core` had a `check` script and no `build`. Its exports map pointed
+at `src/`, which meant the published package would have handed every consumer
+raw TypeScript and asked their toolchain to compile a dependency. It now
+compiles to `dist/` on the rehype/remark pattern — `tsconfig.build.json`,
+`declaration`, `declarationMap`, `sourceMap`, `.ts` specifiers rewritten to
+`.js` on emit — and the behaviors subpath exports `{types, default}` pointing
+at `./dist/behaviors/*.d.ts` and `*.js`.
+
+**Why, given the consumers really are bundlers.** That was the argument for
+shipping source, and it confuses two different things: a bundler being present
+with a bundler being *configured to transpile a dependency*. Vite does;
+webpack's ts-loader and Next.js exclude `node_modules` by default. Worse, it
+left everything that reads types **without** compiling — an editor resolving
+the installed package, `tsc` over a consumer's own project, `astro check` —
+nothing to read but source it may not be set up for. Compiling costs one
+script and removes the whole class.
+
+**The CSS did not move, and that is deliberate.** `tsc` has no opinion about
+stylesheets, so copying them into `dist/` would have meant a bespoke copy step
+for zero gain. The three stylesheet subpaths still resolve to
+`./src/styles/*.css`, byte-identical to before, and `files` still ships `src/`
+— which is needed anyway, because that is where the declaration and source
+maps resolve to. Verified through Node's own resolver against the real exports
+map: the three CSS paths land in `src/`, the behaviors in `dist/`.
+
+**#9's list now names emitted files.** `sideEffects` has to name what the
+bundler resolves, so its thirteen entries moved from `./src/behaviors/x.ts` to
+`./dist/behaviors/x.js`. The rule #9 left behind is unchanged and so is its
+failure mode — silent, and it looks like a component that ships no script.
+
+**A guard, because the map is a wildcard.** `packages/core/scripts/check-dist.mjs`
+runs as the second half of the build. It expands `./behaviors/*` against the
+modules on disk and fails if any promised `.js` or `.d.ts` is missing; it
+re-derives the side-effect set by finding `customElements.define` in each
+source (block comments stripped first — every behavior discusses its own
+registration in prose) and fails in **both** directions, a registering module
+absent from the list and a listed module that registers nothing. Proved by
+breaking things on purpose and expecting failures — a deleted `dist/tabs.js`,
+a dropped `tabs` entry, an invented `footnote-preview` entry — as #24 and #25
+established. It is a build error, not a lint warning (conventions §8).
+
+**CI built nothing, and that was already broken.** Neither workflow ran
+`pnpm build`, so nothing proved the published artefact compiles — `pnpm check`
+is `noEmit`. It was also latently broken *before* core changed: `dist/` is
+gitignored, so on a clean checkout the playground could not resolve
+`@blocks-md/rehype` (Rolldown resolve error) and `pnpm check` reported
+ts(2307) for `@blocks-md/remark`; both steps passed locally only because an
+earlier `pnpm build` had left a `dist/` behind. `pnpm build` now runs first in
+`ci.yml`, and `release.yml`'s build moved ahead of its typecheck for the same
+reason.
+
+Must not quietly undo: pointing a behaviors subpath back at `src/`; copying
+the stylesheets into `dist/` (or repointing the CSS subpaths) without the copy
+step and the guard to match; dropping `src` from `files`, which orphans every
+`.d.ts.map` and takes the CSS with it; removing the `types` condition, which
+is the half that fixes editors; running `pnpm check` before `pnpm build` in
+either workflow.
+
+## 29. Every publishable package emitted unresolvable type imports
+
+*2026-08-14 — found by the guard added in #28, fixed here.*
+
+All four packages shipped `.d.ts` files importing `./name.ts`. **66
+specifiers across core, rehype, remark and specimens**, every one of which
+would have failed a consumer's typecheck: resolving a `.ts` specifier needs
+`allowImportingTsExtensions`, which itself requires `noEmit` or
+`emitDeclarationOnly`, so most consumers cannot enable it.
+
+**Why it existed, and why the obvious fix is wrong.** Sources import each
+other as `./scroll-region.ts` on purpose — the tests, the accessibility
+harness and the ratio audit all run the TypeScript directly under
+`node --experimental-strip-types`, which resolves the specifier literally, so
+the canonical `./scroll-region.js` convention is unavailable here.
+`rewriteRelativeImportExtensions` handles the JS emit correctly; it does not
+rewrite declaration output. `scripts/fix-dts-specifiers.mjs` now runs in every
+build and rewrites the emit rather than the source.
+
+**Nothing could have caught it.** tsc is happy, biome is happy, `pnpm check`
+is happy, and the playground resolves core through source rather than through
+the exports map. It surfaced only when a guard started reading emitted
+specifiers back — which is the general lesson: every check in this repo asked
+whether a promised file EXISTS, and none of them opened one.
+
+Section 5 of `check-distribution.mjs` now reads them, for every package.
+
+### The adversarial pass earned its cost
+
+Five of six areas came back `works: false`, with three `breaks-publish`
+findings. All three were real and all three are fixed here:
+
+**The exports guard passed two classes of broken export.** It inferred a
+source path from a target (strip outDir, swap the extension, prepend rootDir)
+and checked THAT existed, because `check:distribution` once ran in a CI that
+never built. So it ignored the build config's include/exclude — an export into
+`dist/` passed whenever a same-named source existed anywhere under rootDir,
+even when the build was configured to skip it — and its extension mapping did
+the opposite of its own comment, passing a `dist/*.css` target on finding the
+source when tsc copies nothing. CI now builds before the guard runs, so the
+indirection is deleted and the check reads the file the consumer resolves.
+Both cases proved by construction.
+
+**`check-dist.mjs` never opened a file.** It verified that every promised
+emit existed and that side effects were declared, and passed a `dist` whose
+modules imported each other extensionlessly. That check now lives in
+check-distribution, once, for all four packages — two copies of one rule
+drift.
+
+**CI would have failed on every run.** The Biome step was made blocking while
+`pnpm lint` exited 1 — not on the 249 Astro false positives, which are
+warnings, but on three formatter diffs and a `biome.json` schema pinned two
+minor versions behind the CLI. Migrated and formatted; `pnpm lint` exits 0.
+
+Also fixed: two DECISIONS entries were both numbered 26 — an agent appended
+while entries 26 and 27 were being committed with those numbers in their
+commit messages, so the uncommitted one moved to 28. And the tracked dangling
+symlink `node` → a local scratchpad path is deleted; it would have gone public
+on the first push and, latterly, was one of the things failing lint.

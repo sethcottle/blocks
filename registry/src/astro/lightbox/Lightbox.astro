@@ -73,14 +73,7 @@ interface Props {
   class?: string;
 }
 
-const {
-  wheel = "zoom",
-  fit = "contain",
-  step,
-  maxScale,
-  strings,
-  class: className,
-} = Astro.props;
+const { wheel = "zoom", fit = "contain", step, maxScale, strings, class: className } = Astro.props;
 
 assertWheel("Lightbox", wheel);
 assertFit("Lightbox", fit);

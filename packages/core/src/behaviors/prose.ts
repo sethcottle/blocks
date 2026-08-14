@@ -34,7 +34,7 @@
   a reader debugs by name.
 */
 
-import { BlocksScrollRegion } from "./scroll-region";
+import { BlocksScrollRegion } from "./scroll-region.ts";
 
 const TAG_TABLE = "blocks-prose-table";
 const TAG_PRE = "blocks-prose-pre";

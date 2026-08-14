@@ -1,9 +1,17 @@
 {
   "name": "@blocks-md/rehype",
   "version": "0.0.0",
-  "description": "rehype plugins that upgrade markdown-pipeline HTML into blocks served markup — footnote previews, figures, lightbox opt-in, tabs, and the prose hardening — with the kit's accessibility invariants enforced as build errors.",
+  "description": "rehype plugins that upgrade markdown-pipeline HTML into blocks served markup \u2014 footnote previews, figures, lightbox opt-in, tabs, and the prose hardening \u2014 with the kit's accessibility invariants enforced as build errors.",
   "type": "module",
   "license": "MIT",
+  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/rehype",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sethcottle/blocks.git",
+    "directory": "packages/rehype"
+  },
+  "bugs": "https://github.com/sethcottle/blocks/issues",
   "keywords": [
     "rehype",
     "rehype-plugin",
@@ -14,10 +22,14 @@
     "a11y",
     "blocks"
   ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "files": [
     "dist",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "types": "./dist/index.d.ts",
@@ -31,7 +43,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
     "check": "tsc --noEmit -p .",
     "test": "node --test test/*.test.ts"
   },

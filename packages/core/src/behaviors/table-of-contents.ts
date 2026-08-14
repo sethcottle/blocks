@@ -206,7 +206,7 @@
   elements; the loser's copy simply never instantiates.
 */
 
-import { prefersReducedMotion } from "./shared";
+import { prefersReducedMotion } from "./shared.ts";
 
 /* The full component name, not `blocks-toc`. Conventions §5 names custom
    elements `blocks-<component>` and parts `<component>-<part>`, and this

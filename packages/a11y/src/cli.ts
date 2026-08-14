@@ -7,18 +7,22 @@
   its own overlay markup and this harness would happily audit that.
 
     pnpm --filter @blocks-md/playground build
-    pnpm --filter @blocks-md/playground preview    # or any static server
-    pnpm --filter @blocks-md/a11y audit
+    python3 -m http.server 8123 --directory apps/playground/dist &
+    pnpm --filter @blocks-md/a11y run audit
+
+  `run` is not optional in that last line: `pnpm --filter <pkg> audit` resolves
+  to pnpm's own audit command, which fails on the recursive flag rather than
+  running this file. CI (.github/workflows/ci.yml) uses the same three lines.
 */
 
-import { launch } from "puppeteer-core";
-import { findChrome } from "./tree.ts";
-import { runChecks } from "./harness.ts";
-import { CHECKS, COVERS } from "./checks.ts";
-import { findCasingLeaks } from "./casing-check.ts";
 import { readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launch } from "puppeteer-core";
+import { findCasingLeaks } from "./casing-check.ts";
+import { CHECKS, COVERS } from "./checks.ts";
+import { runChecks } from "./harness.ts";
+import { findChrome } from "./tree.ts";
 
 const BASE = process.env.BLOCKS_PLAYGROUND ?? "http://localhost:8123";
 
@@ -42,7 +46,9 @@ try {
     if (r.actual) {
       console.log(
         `        computed: role=${JSON.stringify(r.actual.role)} name=${JSON.stringify(r.actual.name)}` +
-          (Object.keys(r.actual.props).length ? `\n        props: ${JSON.stringify(r.actual.props)}` : ""),
+          (Object.keys(r.actual.props).length
+            ? `\n        props: ${JSON.stringify(r.actual.props)}`
+            : ""),
       );
     }
   }
@@ -66,7 +72,9 @@ try {
     `\n${results.length} claims checked against Chrome's computed accessibility tree — ` +
       `${results.length - failed} hold, ${failed} do not.`,
   );
-  console.log(`${components.length - uncovered.length}/${components.length} components have at least one checked claim.`);
+  console.log(
+    `${components.length - uncovered.length}/${components.length} components have at least one checked claim.`,
+  );
 
   /*
     THE CASING SWEEP is a whole-repo assertion rather than a per-component
@@ -78,12 +86,18 @@ try {
   */
   const leaks = await findCasingLeaks(browser, BASE, PAGES);
   if (leaks.length === 0) {
-    console.log("  ok    (all pages)          no accessible name differs from its source text by case alone");
+    console.log(
+      "  ok    (all pages)          no accessible name differs from its source text by case alone",
+    );
   } else {
     failed += leaks.length;
-    console.log(`\n  FAIL  ${leaks.length} accessible name(s) differ from their source text by case alone:`);
+    console.log(
+      `\n  FAIL  ${leaks.length} accessible name(s) differ from their source text by case alone:`,
+    );
     for (const l of leaks.slice(0, 12)) {
-      console.log(`        ${l.page} ${l.part}: ${JSON.stringify(l.source)} reaches the platform as ${JSON.stringify(l.exposed)} (text-transform: ${l.transform})`);
+      console.log(
+        `        ${l.page} ${l.part}: ${JSON.stringify(l.source)} reaches the platform as ${JSON.stringify(l.exposed)} (text-transform: ${l.transform})`,
+      );
     }
     if (leaks.length > 12) console.log(`        …and ${leaks.length - 12} more`);
     console.log("        Chrome computes names AND StaticText runs from RENDERED text.");

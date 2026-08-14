@@ -539,7 +539,7 @@
     flex: 0 0
       calc(
         (100% - (var(--blocks-carousel-per-view) - 1) * var(--blocks-carousel-gap)) /
-          var(--blocks-carousel-per-view)
+        var(--blocks-carousel-per-view)
       );
     padding: 0;
     border: 2px solid var(--blocks-rule, ButtonBorder);
@@ -701,7 +701,7 @@
     flex: 0 0
       calc(
         (100% - (var(--blocks-carousel-per-view) - 1) * var(--blocks-carousel-gap)) /
-          var(--blocks-carousel-per-view)
+        var(--blocks-carousel-per-view)
       );
     scroll-snap-align: start;
   }

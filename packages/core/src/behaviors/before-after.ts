@@ -81,7 +81,7 @@
   `before`/`after` entries are only the fallback for markup with no badges.
 */
 
-import { windowRegistry } from "./shared";
+import { windowRegistry } from "./shared.ts";
 
 const TAG_NAME = "blocks-before-after";
 
@@ -244,9 +244,7 @@ function nextId(): string {
   frontmatter.
 */
 const BaseElement: typeof HTMLElement =
-  typeof HTMLElement === "undefined"
-    ? (class {} as unknown as typeof HTMLElement)
-    : HTMLElement;
+  typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
 /** Everything teardown needs to restore the served arrangement. */
 interface BeforeAfterUi {
@@ -345,7 +343,10 @@ export class BlocksBeforeAfter extends BaseElement {
       only when the served markup did not already carry it.
     */
     let mintedOrientation = false;
-    if (this.getAttribute("orientation") === "vertical" && !range.hasAttribute("aria-orientation")) {
+    if (
+      this.getAttribute("orientation") === "vertical" &&
+      !range.hasAttribute("aria-orientation")
+    ) {
       range.setAttribute("aria-orientation", "vertical");
       mintedOrientation = true;
     }
@@ -498,9 +499,7 @@ export class BlocksBeforeAfter extends BaseElement {
 
     if (ui.mintedOrientation) ui.range.removeAttribute("aria-orientation");
     if (ui.mintedFor) {
-      const label = ui.control.querySelector<HTMLLabelElement>(
-        "label.blocks-before-after__label",
-      );
+      const label = ui.control.querySelector<HTMLLabelElement>("label.blocks-before-after__label");
       label?.removeAttribute("for");
     }
     if (ui.mintedRangeId) ui.range.removeAttribute("id");

@@ -15,7 +15,7 @@
 */
 
 import type { Browser, Page } from "puppeteer-core";
-import { openPage, type AxNode, type PageSession } from "./session.ts";
+import { type AxNode, openPage, type PageSession } from "./session.ts";
 
 export interface Expectation {
   /** WAI-ARIA role as the engine computed it. */
@@ -103,7 +103,9 @@ function compare(expect: Expectation, actual: AxNode): string[] {
   if (expect.hiddenFromAt === true && !actual.hiddenFromAt) {
     problems.push(
       `should be hidden from assistive technology, but the engine exposes it as ${actual.role || "(no role)"}` +
-        (actual.ignored ? ` (ignored only as ${actual.ignoredReasons.join(", ")}, which still exposes its text)` : ""),
+        (actual.ignored
+          ? ` (ignored only as ${actual.ignoredReasons.join(", ")}, which still exposes its text)`
+          : ""),
     );
     return problems;
   }
@@ -118,24 +120,34 @@ function compare(expect: Expectation, actual: AxNode): string[] {
     return problems;
   }
   if (expect.role !== undefined && expect.role !== actual.role) {
-    problems.push(`role: expected ${JSON.stringify(expect.role)}, computed ${JSON.stringify(actual.role)}`);
+    problems.push(
+      `role: expected ${JSON.stringify(expect.role)}, computed ${JSON.stringify(actual.role)}`,
+    );
   }
   if (expect.name !== undefined && !match(expect.name, actual.name)) {
-    problems.push(`accessible name: expected ${expect.name}, computed ${JSON.stringify(actual.name)}`);
+    problems.push(
+      `accessible name: expected ${expect.name}, computed ${JSON.stringify(actual.name)}`,
+    );
   }
   if (expect.description !== undefined && !match(expect.description, actual.description)) {
-    problems.push(`accessible description: expected ${expect.description}, computed ${JSON.stringify(actual.description)}`);
+    problems.push(
+      `accessible description: expected ${expect.description}, computed ${JSON.stringify(actual.description)}`,
+    );
   }
   for (const [key, want] of Object.entries(expect.props ?? {})) {
     const got = actual.props[key];
     if (want === null) {
       if (got !== undefined) {
-        problems.push(`property ${key}: expected the engine to compute none, got ${JSON.stringify(got)}`);
+        problems.push(
+          `property ${key}: expected the engine to compute none, got ${JSON.stringify(got)}`,
+        );
       }
     } else if (got === undefined) {
       problems.push(`property ${key}: expected ${want}, but the engine computed no ${key} at all`);
     } else if (String(want) !== got) {
-      problems.push(`property ${key}: expected ${JSON.stringify(String(want))}, computed ${JSON.stringify(got)}`);
+      problems.push(
+        `property ${key}: expected ${JSON.stringify(String(want))}, computed ${JSON.stringify(got)}`,
+      );
     }
   }
   return problems;
@@ -146,7 +158,11 @@ function compare(expect: Expectation, actual: AxNode): string[] {
  * with a `before` step get their own fresh load — a component driven into a
  * state must not leak that state into the next claim about its rest state.
  */
-export async function runChecks(browser: Browser, baseUrl: string, checks: Check[]): Promise<Result[]> {
+export async function runChecks(
+  browser: Browser,
+  baseUrl: string,
+  checks: Check[],
+): Promise<Result[]> {
   const results: Result[] = [];
   const byPage = new Map<string, Check[]>();
   for (const c of checks) byPage.set(c.page, [...(byPage.get(c.page) ?? []), c]);
@@ -177,11 +193,14 @@ async function run(session: PageSession, check: Check): Promise<Result> {
     if (check.count !== undefined) {
       const n = await session.page.$$eval(check.select, (els) => els.length).catch(() => 0);
       if (n !== check.count) {
-        problems.push(`expected ${check.count} element(s) matching ${JSON.stringify(check.select)}, found ${n}`);
+        problems.push(
+          `expected ${check.count} element(s) matching ${JSON.stringify(check.select)}, found ${n}`,
+        );
       }
       /* A count claim is complete on its own — there is no nth element to
          read a tree for when the claim is about how many there are. */
-      if (!check.expect && !check.attrs) return { check, ok: problems.length === 0, problems, actual: null };
+      if (!check.expect && !check.attrs)
+        return { check, ok: problems.length === 0, problems, actual: null };
     }
 
     if (check.attrs) {
@@ -221,6 +240,11 @@ async function run(session: PageSession, check: Check): Promise<Result> {
     problems.push(...compare(check.expect, actual));
     return { check, ok: problems.length === 0, problems, actual };
   } catch (error) {
-    return { check, ok: false, actual: null, problems: [`check threw: ${(error as Error).message}`] };
+    return {
+      check,
+      ok: false,
+      actual: null,
+      problems: [`check threw: ${(error as Error).message}`],
+    };
   }
 }

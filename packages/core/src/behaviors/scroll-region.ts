@@ -178,7 +178,7 @@
     and everything else behaves identically.
 */
 
-import { prefersReducedMotion } from "./shared";
+import { prefersReducedMotion } from "./shared.ts";
 
 /**
  * The attributes that are applied and removed in lockstep with the tab stop.

@@ -593,8 +593,6 @@ for (const [kind, names, dir] of [
   }
 }
 
-/* ------------------------------------------------------------------ output */
-
 /* ========================================================= 4. label casing
    `text-transform` is not a purely visual declaration: Chrome computes both
    accessible NAMES and StaticText runs from rendered text, so an uppercased
@@ -624,6 +622,400 @@ for (const file of readdirSync(rel("registry/src/astro"))) {
     }
   }
 }
+
+/* ================================================================== 5. exports
+   An `exports` map is a promise about files in a tarball that does not exist
+   yet, and nothing in this repository was checking that the promise can be
+   kept. `tsc` typechecks source and never reads the manifest. `pnpm build`
+   emits without asking what the manifest points at. The playground resolves
+   the four packages through pnpm's workspace symlink, which lands in the
+   package DIRECTORY — where `files` does not apply and a stale `dist/` from
+   some earlier build is sitting right there — so the app proves nothing about
+   the tarball. The first run that would notice a wrong target is `npm i` in a
+   stranger's project, after publish, and a published version cannot be
+   replaced.
+
+   Two ways an export goes wrong, both checked here:
+
+   1. The target does not exist. Either it was never built, or the path is
+      stale — a file renamed in `src` with the manifest left behind.
+   2. The target exists and is not in `files`, so it is real in the repo and
+      absent from the tarball. This is the nastier one: everything local
+      works, every test passes, and the consumer gets ERR_MODULE_NOT_FOUND.
+
+   HOW EXISTENCE IS DECIDED, given two distribution strategies in one repo.
+   core and specimens ship raw `.ts`/`.astro`/`.css` and their targets must
+   be on disk right now. rehype and remark compile, and their targets live
+   under the `outDir` their own tsconfig.build.json declares — for those this
+   deliberately does NOT look in `dist/`, it looks for the SOURCE that the
+   build would emit from (`dist/index.js` ← `src/index.ts`). That keeps one
+   verdict for one tree: CI runs this step on a fresh clone with no `dist/`
+   at all, a laptop has `dist/` left over from last week, and a guard that
+   answers differently in those two places is a guard nobody trusts.
+
+   NOT CHECKED HERE: condition ORDER within a subpath (Node takes the first
+   match, so a "default" above "types" is a real defect) — it needs a model of
+   which conditions a consumer sets, and all four maps are currently two
+   entries long. Root-level `main`/`types` are not walked separately because
+   in every manifest here they name a path the exports map already names; the
+   day one of them diverges, add it. */
+
+/** Files npm puts in the tarball whatever `files` says (npm docs: package.json,
+    README, LICENCE/LICENSE, CHANGELOG). Root only — `src/README.md` is not
+    special. */
+const ALWAYS_PACKED = /^(package\.json|readme|licen[cs]e|changelog)(\.[^.]+)?$/i;
+
+/**
+ * A `files` entry as a matcher. Entries are gitignore-flavoured globs, and a
+ * bare directory name covers everything under it — `"dist"` packs
+ * `dist/util/hast.js`. The glob translation is deliberately GENEROUS: a
+ * pattern this gets slightly wrong should over-match and stay quiet rather
+ * than fail a correct manifest, because a guard that cries wolf gets switched
+ * off (the same reasoning that keeps props tables out of this file). None of
+ * the four manifests uses a glob today; this exists so the first one to try
+ * is not silently mishandled.
+ */
+function globToRegExp(entry) {
+  const source = entry
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*\*\//g, "(?:.*/)?")
+    .replace(/\*\*/g, ".*")
+    .replace(/\*/g, "[^/]*")
+    .replace(/\?/g, "[^/]");
+  return new RegExp(`^${source}(?:/.*)?$`);
+}
+
+/**
+ * The `files` entry that packs `path`, or null when nothing does.
+ *
+ * Later entries win over earlier ones and a leading `!` un-packs, which is
+ * npm's own precedence.
+ *
+ * @param {unknown} files  The manifest's files array, or undefined.
+ * @param {string} path    Package-relative, no leading "./".
+ */
+function packedBy(files, path) {
+  /* No files[] at all means npm packs the whole directory: every target is
+     covered by definition, and there is nothing here to report. */
+  if (!Array.isArray(files)) return "(no files[]; npm packs the directory)";
+  if (!path.includes("/") && ALWAYS_PACKED.test(path)) return "(npm always packs this)";
+
+  let packed = null;
+  for (const raw of files) {
+    if (typeof raw !== "string") continue;
+    const negated = raw.startsWith("!");
+    const entry = (negated ? raw.slice(1) : raw).replace(/^\.\//, "").replace(/\/+$/, "");
+    const covers = /[*?]/.test(entry)
+      ? globToRegExp(entry).test(path)
+      : path === entry || path.startsWith(`${entry}/`);
+    if (covers) packed = negated ? null : raw;
+  }
+  return packed;
+}
+
+/**
+ * Every (subpath, condition, target) triple in an `exports` map, flattened.
+ *
+ * Handles the three shapes the spec allows — a bare string, a condition
+ * object, and an array of fallbacks — because a manifest is free to use any
+ * of them and a walker that only knows the shape this repo uses today stops
+ * checking the moment somebody adds a `"node"` condition.
+ */
+function exportTargets(exports, subpath = ".", conditions = []) {
+  if (exports === null) return []; // a deliberately blocked subpath
+  if (typeof exports === "string") return [{ subpath, conditions, target: exports }];
+  if (Array.isArray(exports)) {
+    return exports.flatMap((entry, i) =>
+      exportTargets(entry, subpath, [...conditions, `[${String(i)}]`]),
+    );
+  }
+  if (typeof exports !== "object") return [];
+
+  const keys = Object.keys(exports);
+  /* The top level is either all subpaths or all conditions; below it, always
+     conditions. Sugar ("exports": "./x.js") is handled by the string case. */
+  const isSubpathMap = conditions.length === 0 && keys.every((key) => key.startsWith("."));
+  return keys.flatMap((key) =>
+    isSubpathMap
+      ? exportTargets(exports[key], key, conditions)
+      : exportTargets(exports[key], subpath, [...conditions, key]),
+  );
+}
+
+/**
+ * JSON with the comments this house style asks for. tsconfig.build.json
+ * carries the statement of the whole distribution strategy in a block
+ * comment, so JSON.parse alone chokes on the file that has to be read to know
+ * where a build emits. Trailing commas are not handled — this throws, and the
+ * one caller turns that into a finding rather than a stack trace.
+ */
+function readJsonc(path) {
+  const text = readFileSync(rel(path), "utf8");
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  let inLine = false;
+  let inBlock = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const next = text[i + 1];
+
+    if (inLine) {
+      if (char === "\n") {
+        inLine = false;
+        out += char;
+      }
+      continue;
+    }
+    if (inBlock) {
+      if (char === "*" && next === "/") {
+        inBlock = false;
+        i += 1;
+      }
+      continue;
+    }
+    if (inString) {
+      out += char;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      out += char;
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      inLine = true;
+      i += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      inBlock = true;
+      i += 1;
+      continue;
+    }
+    out += char;
+  }
+  return JSON.parse(out);
+}
+
+/** Every emitted .js and .d.ts under a package's dist/, as { abs, rel }. */
+function emittedModules(packageDir) {
+  const out = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const abs = join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (entry.name.endsWith(".js") || entry.name.endsWith(".d.ts")) {
+        out.push({
+          abs,
+          rel: `packages/${packageDir}/dist/${abs.slice(abs.lastIndexOf("dist/") + 5)}`,
+        });
+      }
+    }
+  };
+  walk(rel("packages", packageDir, "dist"));
+  return out;
+}
+
+/**
+ * Every value a single `*` takes when `pattern` is matched against the tree,
+ * or null when the pattern's own directory is missing. `*` spans slashes, the
+ * way Node's resolver treats it, so this walks.
+ */
+function expandStar(packageDir, pattern) {
+  const star = pattern.indexOf("*");
+  const head = pattern.slice(0, star);
+  const tail = pattern.slice(star + 1);
+  const dir = head.slice(0, head.lastIndexOf("/") + 1);
+  const base = rel("packages", packageDir, dir);
+  if (!existsSync(base)) return null;
+
+  const found = [];
+  const visit = (absolute, prefix) => {
+    for (const entry of readdirSync(absolute, { withFileTypes: true })) {
+      /* npm never packs node_modules, and a pattern rooted at the package
+         directory ("./*": "./*.js") would otherwise walk the whole install. */
+      if (entry.name === "node_modules") continue;
+      const path = `${prefix}${entry.name}`;
+      if (entry.isDirectory()) visit(join(absolute, entry.name), `${path}/`);
+      else if (
+        path.startsWith(head) &&
+        path.endsWith(tail) &&
+        path.length >= head.length + tail.length
+      ) {
+        found.push(path.slice(head.length, path.length - tail.length));
+      }
+    }
+  };
+  visit(base, dir);
+  return found;
+}
+
+for (const name of readdirSync(rel("packages"))) {
+  const manifestPath = `packages/${name}/package.json`;
+  if (!existsSync(rel(manifestPath))) continue;
+
+  const manifest = readJson(manifestPath);
+  /* Same rule as §3, for the same reason: a private package is never
+     published, so it has no tarball for an exports map to be wrong about. */
+  if (manifest.private === true) continue;
+  if (manifest.exports === undefined) continue;
+
+  /* Where this package's build puts things, read from the build config rather
+     than assumed, so a package that renames outDir is followed rather than
+     reported wholesale. */
+  let layout = null;
+  const buildConfig = `packages/${name}/tsconfig.build.json`;
+  if (typeof manifest.scripts?.build === "string" && existsSync(rel(buildConfig))) {
+    try {
+      const options = readJsonc(buildConfig).compilerOptions ?? {};
+      if (typeof options.outDir === "string" && typeof options.rootDir === "string") {
+        layout = {
+          outDir: options.outDir.replace(/^\.\//, "").replace(/\/+$/, ""),
+          rootDir: options.rootDir.replace(/^\.\//, "").replace(/\/+$/, ""),
+        };
+      }
+    } catch (error) {
+      fail(
+        buildConfig,
+        `this file could not be parsed (${error instanceof Error ? error.message : String(error)}), so the exports check cannot tell what the build emits.`,
+        "Make it valid JSON with comments (no trailing commas). Until it parses, every dist/ target in this package's exports map is checked as though it shipped unbuilt, which will report targets that the build would in fact produce.",
+      );
+    }
+  }
+
+  /*
+    EMITTED SPECIFIERS, for every publishable package.
+
+    The checks around this one ask whether a promised file is on disk; none of
+    them opens one. A dist whose modules import each other with specifiers
+    Node cannot resolve passes all of them and fails on a consumer's first
+    import.
+
+    That was not hypothetical: every package here emitted .d.ts files
+    importing `./name.ts`, because sources use `.ts` specifiers so
+    `node --experimental-strip-types` can run them directly, and
+    `rewriteRelativeImportExtensions` rewrites the JS emit but not the
+    declarations. 66 specifiers across four packages, every one of which would
+    have failed a consumer's typecheck. scripts/fix-dts-specifiers.mjs runs in
+    each build; this is what proves it ran.
+  */
+  for (const file of emittedModules(name)) {
+    const text = readFileSync(file.abs, "utf8");
+    for (const match of text.matchAll(/(?:from\s*["']|import\(\s*["'])(\.[^"']*)["']/g)) {
+      const specifier = match[1];
+      if (specifier.endsWith(".js")) {
+        if (existsSync(join(dirname(file.abs), specifier))) continue;
+        fail(
+          file.rel,
+          `imports "${specifier}", which is not a file in the tarball.`,
+          "A relative specifier in published output is resolved literally. Point it at an emitted file.",
+        );
+        continue;
+      }
+      fail(
+        file.rel,
+        `imports "${specifier}", which a consumer cannot resolve.`,
+        specifier.endsWith(".ts")
+          ? "A .ts specifier in published output needs allowImportingTsExtensions, which itself requires noEmit — most consumers cannot enable it, so the types fail to resolve. scripts/fix-dts-specifiers.mjs rewrites these; check it ran in this package's build script."
+          : "Node's ESM resolver adds no extension, so this is ERR_MODULE_NOT_FOUND on first import. Write the source specifier with an explicit .ts extension — rewriteRelativeImportExtensions emits .js from it.",
+      );
+    }
+  }
+
+  for (const { subpath, conditions, target } of exportTargets(manifest.exports)) {
+    const at = `exports["${subpath}"]${conditions.length > 0 ? ` (${conditions.join(" → ")})` : ""}`;
+
+    if (typeof target !== "string") continue;
+    if (!target.startsWith("./")) {
+      fail(
+        manifestPath,
+        `${at} is "${target}", which is not a relative path.`,
+        'Every target in an exports map must start with "./" — Node rejects anything else, so this subpath resolves for nobody.',
+      );
+      continue;
+    }
+
+    const published = target.slice(2);
+    /*
+      THE EMITTED FILE, NOT A GUESS AT THE SOURCE BEHIND IT.
+
+      This used to infer a source path from the target (strip outDir, swap
+      .js/.d.ts for .ts, prepend rootDir) and check THAT existed, because
+      check:distribution once ran in a CI that never built. Two real defects
+      came out of the indirection, both found by an adversarial pass:
+
+        - it ignored the build config's include/exclude, so an export into
+          outDir passed whenever a same-named source existed anywhere under
+          rootDir — even when the build was configured to skip it, and so
+          would emit nothing (specimens excludes src/astro exactly this way);
+        - the extension mapping did the opposite of its own comment. For a
+          target that is neither .js nor .d.ts — a .css copied into dist by a
+          future step — it fell through to the source path unchanged and
+          PASSED on finding the source, when the comment claimed it would
+          fail. tsc copies nothing, so that export would be missing from the
+          tarball.
+
+      ci.yml now runs `pnpm build` before this script (and before `pnpm
+      check`, which needs the emitted types anyway), so the honest check is
+      the direct one: look at the file the consumer will actually resolve.
+    */
+    const onDisk = published;
+
+    if (published.includes("*")) {
+      const stars = expandStar(name, onDisk);
+      if (stars === null || stars.length === 0) {
+        fail(
+          manifestPath,
+          `${at} is "${target}" and matches no file in the package (nothing under packages/${name}/${onDisk.slice(0, onDisk.indexOf("*"))}).`,
+          `Point the pattern at a directory that has files in it, or drop the subpath. A wildcard export that expands to nothing is a subpath every consumer gets ERR_PACKAGE_PATH_NOT_EXPORTED from.`,
+        );
+        continue;
+      }
+
+      /* One finding per subpath, not one per match: sixteen behaviors falling
+         out of files[] is one mistake in one line, and printing it sixteen
+         times buries the other sections. */
+      const missed = stars
+        .map((star) => published.replace("*", star))
+        .filter((path) => packedBy(manifest.files, path) === null);
+      if (missed.length > 0) {
+        fail(
+          manifestPath,
+          `${at} is "${target}", and ${String(missed.length)} of the ${String(stars.length)} files it expands to are outside files[] — for example ${missed[0]}.`,
+          `Add a files[] entry covering them (files[] is currently ${JSON.stringify(manifest.files ?? null)}). Everything local resolves through the package directory, where files[] does not apply; files[] is what npm packs, so the consumer gets ERR_MODULE_NOT_FOUND. Confirm with \`npm pack --dry-run\` in packages/${name}.`,
+        );
+      }
+      continue;
+    }
+
+    if (!existsSync(rel("packages", name, onDisk))) {
+      fail(
+        manifestPath,
+        `${at} is "${target}", and packages/${name}/${published} does not exist.`,
+        layout && published.startsWith(`${layout.outDir}/`)
+          ? `That path is inside ${layout.outDir}/, so either the build has not run in this working tree (\`pnpm build\`) or nothing in ${layout.rootDir}/ emits it — check tsconfig.build.json's include/exclude as well as the file itself. Until it emits, the subpath is dead on arrival in the tarball.`
+          : "Fix the path or drop the subpath. This package ships this file as it stands, so the target is published exactly as written here and a consumer resolves this string literally.",
+      );
+      continue;
+    }
+
+    if (packedBy(manifest.files, published) === null) {
+      fail(
+        manifestPath,
+        `${at} is "${target}", which no files[] entry packs.`,
+        `Add an entry covering ${published} (files[] is currently ${JSON.stringify(manifest.files ?? null)}). Everything local resolves through the package directory, where files[] does not apply; files[] is what npm packs, so the consumer gets ERR_MODULE_NOT_FOUND. Confirm with \`npm pack --dry-run\` in packages/${name}.`,
+      );
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ output */
 
 if (problems.length === 0) {
   console.log(

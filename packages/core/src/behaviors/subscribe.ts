@@ -137,7 +137,7 @@
   hand-written form with no guard in front of it cannot break them either.
 */
 
-import { windowRegistry } from "./shared";
+import { windowRegistry } from "./shared.ts";
 
 /* ==========================================================================
    STRINGS (conventions §6)

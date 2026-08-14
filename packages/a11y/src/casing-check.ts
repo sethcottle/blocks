@@ -28,7 +28,11 @@ export interface CasingLeak {
   transform: string;
 }
 
-export async function findCasingLeaks(browser: Browser, base: string, pages: string[]): Promise<CasingLeak[]> {
+export async function findCasingLeaks(
+  browser: Browser,
+  base: string,
+  pages: string[],
+): Promise<CasingLeak[]> {
   const leaks: CasingLeak[] = [];
 
   for (const path of pages) {
@@ -36,7 +40,9 @@ export async function findCasingLeaks(browser: Browser, base: string, pages: str
     try {
       await page.goto(base + path, { waitUntil: "networkidle0" });
       await page
-        .waitForFunction(() => document.documentElement.hasAttribute("data-blocks-ready"), { timeout: 5000 })
+        .waitForFunction(() => document.documentElement.hasAttribute("data-blocks-ready"), {
+          timeout: 5000,
+        })
         .catch(() => {});
       const cdp = await page.createCDPSession();
       await cdp.send("DOM.enable");
@@ -47,7 +53,9 @@ export async function findCasingLeaks(browser: Browser, base: string, pages: str
         const ax = await axFor(cdp, nodeId);
         if (!ax.name) continue;
 
-        const { object } = (await cdp.send("DOM.resolveNode", { nodeId })) as { object: { objectId: string } };
+        const { object } = (await cdp.send("DOM.resolveNode", { nodeId })) as {
+          object: { objectId: string };
+        };
         const { result } = (await cdp.send("Runtime.callFunctionOn", {
           objectId: object.objectId,
           functionDeclaration: `function () {
@@ -67,7 +75,13 @@ export async function findCasingLeaks(browser: Browser, base: string, pages: str
         const key = `${dom.part}:${ax.name}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        leaks.push({ page: path, part: dom.part, source: dom.text, exposed: ax.name, transform: dom.transform });
+        leaks.push({
+          page: path,
+          part: dom.part,
+          source: dom.text,
+          exposed: ax.name,
+          transform: dom.transform,
+        });
       }
     } finally {
       await page.close();

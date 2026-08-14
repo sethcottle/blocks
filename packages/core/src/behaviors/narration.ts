@@ -136,7 +136,7 @@
   skin, not this behaviour.
 */
 
-import { windowRegistry } from "./shared";
+import { windowRegistry } from "./shared.ts";
 
 const TAG_NAME = "blocks-narration";
 

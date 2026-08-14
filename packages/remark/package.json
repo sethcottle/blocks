@@ -4,6 +4,14 @@
   "description": "Directive authoring and accessibility lint rules for blocks \u2014 compiles :::callout, :::disclosure, ::::tabs, ::outcome and :::pull-quote to the kit's served markup, and turns the kit's build guards into remark-lint rules.",
   "type": "module",
   "license": "MIT",
+  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/remark",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sethcottle/blocks.git",
+    "directory": "packages/remark"
+  },
+  "bugs": "https://github.com/sethcottle/blocks/issues",
   "keywords": [
     "remark",
     "remark-plugin",
@@ -16,10 +24,14 @@
     "a11y",
     "blocks"
   ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "files": [
     "dist",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -35,7 +47,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist",
     "check": "tsc --noEmit -p .",
     "test": "node --test \"test/*.test.ts\""
   },

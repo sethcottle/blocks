@@ -80,8 +80,8 @@
     scroll the page instead. Conventions §1.2, applied to a sentence.
 */
 
-import { BlocksScrollRegion, revealInline, type ScrollRegionState } from "./scroll-region";
-import { prefersReducedMotion } from "./shared";
+import { BlocksScrollRegion, revealInline, type ScrollRegionState } from "./scroll-region.ts";
+import { prefersReducedMotion } from "./shared.ts";
 
 const TAG_NAME = "blocks-product-shelf";
 

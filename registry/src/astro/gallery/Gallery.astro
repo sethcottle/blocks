@@ -93,15 +93,7 @@ interface Props {
   class?: string;
 }
 
-const {
-  cols = 2,
-  ratio,
-  size = "wide",
-  aspect,
-  caption,
-  label,
-  class: className,
-} = Astro.props;
+const { cols = 2, ratio, size = "wide", aspect, caption, label, class: className } = Astro.props;
 
 assertCols("Gallery", cols);
 assertGallerySize("Gallery", size);

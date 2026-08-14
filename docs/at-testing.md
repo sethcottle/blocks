@@ -24,9 +24,14 @@ Chrome DevTools Protocol.
 
 ```bash
 pnpm --filter @blocks-md/playground build
-pnpm --filter @blocks-md/playground preview   # or any static server on :8123
-pnpm --filter @blocks-md/a11y audit
+python3 -m http.server 8123 --directory apps/playground/dist &   # or any static server on :8123
+pnpm --filter @blocks-md/a11y run audit                          # `run` matters: `pnpm --filter … audit` is pnpm's own command
 ```
+
+The audit needs a Chrome. `puppeteer-core` ships none, and the harness looks
+in puppeteer's cache before the system install, so the reproducible one is
+`npx @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"`
+— which is what CI installs.
 
 **Layer 2 — what a screen reader actually says.** Layer 1 is *necessary* and
 not *sufficient*, and this document must never be read as claiming otherwise.

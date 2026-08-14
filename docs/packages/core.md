@@ -16,8 +16,14 @@ re-decide lives here and arrives as a versioned dependency:
 src/styles/blocks.css    single import: layer order + tokens + base
 src/styles/tokens.css    every --blocks-* token, @layer blocks.tokens
 src/styles/base.css      focus ring, resets, utilities, @layer blocks.base
-src/behaviors/*.ts       vanilla-TS behaviors (ESM, no framework imports)
+dist/behaviors/*.js      behaviors, compiled to ESM, with *.d.ts beside them
 ```
+
+The stylesheets ship as authored — CSS needs no build, and a token file you
+can open and read in `node_modules` is worth keeping. The behaviors are
+written in TypeScript under `src/` and compiled by `pnpm --filter
+@blocks-md/core build`; `src/` ships too, so the declaration and source maps
+resolve to real source in an editor.
 
 **Why the split.** A copied component stops receiving fixes the moment it is
 copied. An accessibility defect in a roving tab order, a scroll region's tab
@@ -418,11 +424,9 @@ reduced-motion collapse):
 - **The `@blocks` registry namespace is not hosted yet** — see *Installing
   components from the registry* above. Until it is, components are installed
   by copying source.
-- **The package ships `.ts` source today.** The exports map points at
-  `src/`, which is correct for this workspace and for any consumer whose
-  bundler compiles dependencies; a build step lands before the first npm
-  publish. The `@blocks-md` npm scope is a placeholder until the org is
-  registered (DECISIONS #6), so nothing is published yet.
+- **Nothing is published yet.** The build exists and the exports map resolves
+  to emitted `.js` and `.d.ts` (DECISIONS #26), but no version has been cut —
+  the release workflow is still manual-only pending its activation checklist.
 - **There is no root import.** `@blocks-md/core` on its own resolves
   nothing — use the four documented paths.
 - **Behaviors assume the served markup the kit's skins (or

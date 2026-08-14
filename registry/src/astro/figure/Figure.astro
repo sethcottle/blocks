@@ -201,8 +201,7 @@ const uid = captionDescribes || hasLongDescription ? nextFigureId() : null;
 const captionId = uid !== null && captionDescribes && caption ? `${uid}-caption` : undefined;
 const descriptionId = uid !== null && hasLongDescription ? `${uid}-description` : undefined;
 
-const describedBy =
-  [captionId, descriptionId].filter(Boolean).join(" ") || undefined;
+const describedBy = [captionId, descriptionId].filter(Boolean).join(" ") || undefined;
 
 const imageAttrs = {
   class: "blocks-figure__media",

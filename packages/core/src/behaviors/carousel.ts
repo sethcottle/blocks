@@ -142,8 +142,8 @@ import {
   overflowState,
   revealInline,
   type ScrollRegionHandle,
-} from "./scroll-region";
-import { prefersReducedMotion, windowRegistry } from "./shared";
+} from "./scroll-region.ts";
+import { prefersReducedMotion, windowRegistry } from "./shared.ts";
 
 const TAG_NAME = "blocks-carousel";
 
@@ -982,7 +982,11 @@ export class BlocksCarousel extends BaseElement {
     }
     for (const button of ui.steps) {
       const back = button.dataset.step === "-1";
-      const spent = this.wraps ? false : back ? this.current === 0 : this.current === this.total - 1;
+      const spent = this.wraps
+        ? false
+        : back
+          ? this.current === 0
+          : this.current === this.total - 1;
       button.setAttribute("aria-disabled", String(spent));
     }
   }

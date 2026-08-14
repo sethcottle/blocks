@@ -99,7 +99,9 @@ export async function openPage(browser: Browser, url: string): Promise<PageSessi
     served tree is the right thing to read there.
   */
   await page
-    .waitForFunction(() => document.documentElement.hasAttribute("data-blocks-ready"), { timeout: 5000 })
+    .waitForFunction(() => document.documentElement.hasAttribute("data-blocks-ready"), {
+      timeout: 5000,
+    })
     .catch(() => {});
 
   const cdp = await page.createCDPSession();
@@ -114,8 +116,13 @@ export async function openPage(browser: Browser, url: string): Promise<PageSessi
 }
 
 export async function queryAx(cdp: CDPSession, selector: string, nth = 0): Promise<AxNode | null> {
-  const { root } = (await cdp.send("DOM.getDocument", { depth: -1 })) as { root: { nodeId: number } };
-  const { nodeIds } = (await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector })) as {
+  const { root } = (await cdp.send("DOM.getDocument", { depth: -1 })) as {
+    root: { nodeId: number };
+  };
+  const { nodeIds } = (await cdp.send("DOM.querySelectorAll", {
+    nodeId: root.nodeId,
+    selector,
+  })) as {
     nodeIds: number[];
   };
   const nodeId = nodeIds[nth];
@@ -125,20 +132,35 @@ export async function queryAx(cdp: CDPSession, selector: string, nth = 0): Promi
 
 /** Every match for a selector, in document order — for dumps and for coverage counts. */
 export async function queryAll(cdp: CDPSession, selector: string): Promise<number[]> {
-  const { root } = (await cdp.send("DOM.getDocument", { depth: -1 })) as { root: { nodeId: number } };
-  const { nodeIds } = (await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector })) as {
+  const { root } = (await cdp.send("DOM.getDocument", { depth: -1 })) as {
+    root: { nodeId: number };
+  };
+  const { nodeIds } = (await cdp.send("DOM.querySelectorAll", {
+    nodeId: root.nodeId,
+    selector,
+  })) as {
     nodeIds: number[];
   };
   return nodeIds;
 }
 
 export async function axFor(cdp: CDPSession, nodeId: number): Promise<AxNode> {
-  const { nodes } = (await cdp.send("Accessibility.queryAXTree", { nodeId })) as { nodes: RawAxNode[] };
+  const { nodes } = (await cdp.send("Accessibility.queryAXTree", { nodeId })) as {
+    nodes: RawAxNode[];
+  };
   /* queryAXTree returns the element and its accessible descendants; the first
      entry is the element itself, including when it is ignored. */
   const self = nodes[0];
   if (!self) {
-    return { role: "", name: "", description: "", props: {}, ignored: true, ignoredReasons: ["notRendered"], hiddenFromAt: true };
+    return {
+      role: "",
+      name: "",
+      description: "",
+      props: {},
+      ignored: true,
+      ignoredReasons: ["notRendered"],
+      hiddenFromAt: true,
+    };
   }
 
   const props: Record<string, string> = {};

@@ -226,7 +226,8 @@
   /* Vertical: the after state occupies the top, the before state the
      bottom, so the names follow — after keeps the top-start corner, before
      moves to the bottom-end one. */
-  blocks-before-after[orientation="vertical"][data-blocks-ready] .blocks-before-after__badge--before {
+  blocks-before-after[orientation="vertical"][data-blocks-ready]
+  .blocks-before-after__badge--before {
     inset-block-start: auto;
     inset-block-end: var(--blocks-space-3, 0.75rem);
   }
@@ -459,7 +460,7 @@
     ring is untouched.
   */
   .blocks-before-after__stage:has(.blocks-before-after__range:focus-visible)
-    .blocks-before-after__knob {
+  .blocks-before-after__knob {
     border-color: var(--blocks-focus, CanvasText);
     color: var(--blocks-ink, CanvasText);
   }

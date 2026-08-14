@@ -40,6 +40,36 @@ export interface FileTokenSourceOptions extends Omit<TokenSourceOptions, "css"> 
   path?: string | URL;
 }
 
+/*
+  WHY THIS RESOLVES A PACKAGE NAME AND NOT A PATH, and what has to stay true
+  for it to keep working once this package is installed rather than symlinked.
+
+  `import.meta.resolve("@blocks-md/core/styles/tokens.css")` asks Node to run
+  core's own exports map. The tempting alternative — walk up from
+  `import.meta.url` to a sibling `node_modules/@blocks-md/core/src/styles/
+  tokens.css` — is wrong in three ways that only show up after publish: it
+  hardcodes core's INTERNAL layout (the exports map maps `./styles/tokens.css`
+  onto `./src/styles/tokens.css`, and core is free to move that file behind
+  the map), it breaks under pnpm's isolated store where the sibling directory
+  is not where a naive walk expects, and it cannot tell a hoisted install from
+  a nested one. Resolving the name delegates all three to the resolver that
+  the consumer's package manager actually laid the tree out for.
+
+  The contract that makes it safe: core's `files` ships `src`, so
+  `src/styles/tokens.css` is in the published tarball — not merely present in
+  the repository. That is the load-bearing fact, and it is the one that would
+  break silently. If core ever narrows `files`, or moves tokens.css out from
+  under `src`, this resolves to a path that is not there and every specimen in
+  every consuming docs site fails at build time with the read error below.
+  Verified against the actual tarball (`npm pack`), not against the worktree.
+
+  When core is absent entirely the throw below is the correct outcome, not a
+  regression: core is an OPTIONAL peer dependency, so a consumer who brings
+  their own token file never installs it, and this function is only ever
+  reached by the zero-configuration path that asked for core's tokens by
+  name. The message names both ways out.
+*/
+
 /**
  * Where `@blocks-md/core` keeps the token file, resolved through the exports
  * map so it follows the installed version rather than a guessed path.

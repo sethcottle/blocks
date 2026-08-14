@@ -1,7 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    /* Matches tsconfig.build.json so `check` reads the same specifiers the
+       build rewrites; see that file for why the sources are written `./x.ts`. */
+    "allowImportingTsExtensions": true
   },
   "include": ["src"]
 }

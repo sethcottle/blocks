@@ -622,7 +622,7 @@ export function assertLinkIconSlot(label: string, name: string, html: string | u
 
     fail(subject, [
       `the "${name}" icon slot contains ${pattern.what}.`,
-      'The mark is decoration inside an aria-hidden wrapper, and a focusable element in an aria-hidden subtree is reachable by Tab while absent from the accessibility tree — a tab stop with no name (WCAG 4.1.2).',
+      "The mark is decoration inside an aria-hidden wrapper, and a focusable element in an aria-hidden subtree is reachable by Tab while absent from the accessibility tree — a tab stop with no name (WCAG 4.1.2).",
       "The row is already a link; put nothing else focusable inside it.",
     ]);
   }

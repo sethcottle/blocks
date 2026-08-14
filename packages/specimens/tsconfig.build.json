@@ -1,0 +1,50 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    /* The published artefact, for the same reason @blocks-md/remark has one.
+       This package straddles the kit's two distribution strategies: the three
+       Astro components and the pure emitter are read by a bundler, which is
+       happy with raw `.ts`, but `@blocks-md/specimens/node` is a Node-shaped
+       API — readFileSync, import.meta.resolve — and the things that reach for
+       it (an eleventy config, a script that renders specimens to disk, an
+       `astro.config.mjs`) are loaded by Node itself. Node refuses to strip
+       types from anything under node_modules, so shipping that entry as `.ts`
+       made it unloadable the moment it was installed rather than symlinked:
+
+         Error [ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING]: Stripping types
+         is currently unsupported for files under node_modules, for
+         "…/node_modules/@blocks-md/specimens/src/node.ts"
+
+       The workspace never showed it, because in-workspace the package is a
+       pnpm symlink consumed through Vite, and neither path asks Node to load
+       the file. So this one compiles. */
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    /* Sources import siblings as `./x.ts` so they run unbuilt under Node's
+       type stripping; this rewrites those specifiers to `./x.js` on the way
+       out, which is what the emitted ESM needs. */
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    /* node.ts types `import.meta.resolve` and the `node:` builtins. */
+    "types": ["node"]
+  },
+  "include": ["src"],
+  /* `src/astro` is a bundler surface, not part of this artefact. A `.astro`
+     file is source by nature — only Astro's compiler reads one, and it is
+     shipped verbatim through the exports map — so `context.ts`, which exists
+     solely to be imported by those three components, stays beside them in
+     `src` and is compiled by whatever compiles them. Emitting it here would
+     put a module in dist/ that nothing in dist/ imports.
+
+     The consequence, recorded because it looks like a bug and is not: a page
+     that both imports the emitter from "@blocks-md/specimens" (dist) and
+     renders a component (src) has two copies of token-source.ts in its graph,
+     so the memo cache at module scope exists twice and the token file parses
+     twice. TokenSource is a structural interface of plain data and closures —
+     no classes, no instanceof, no symbols — so a source built by one copy is
+     read correctly by the other. The cost is a re-parse, not a wrong number. */
+  "exclude": ["src/astro"]
+}

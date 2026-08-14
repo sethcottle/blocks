@@ -129,7 +129,10 @@
     margin: 0 0 var(--blocks-space-3, 0.75rem);
     /* The marker gutter, so the label's text starts on the same line as the
        row text below it (see THE CURRENT SECTION for what the gutter is). */
-    padding-inline-start: var(--blocks-table-of-contents-mark-gutter, var(--blocks-space-3, 0.75rem));
+    padding-inline-start: var(
+      --blocks-table-of-contents-mark-gutter,
+      var(--blocks-space-3, 0.75rem)
+    );
     /* --blocks-ink-dim, measured (WCAG 2.x relative luminance):
        light #4d4d4d — ground 8.45:1 · raised 8.45:1   AAA on both
        dark  #bebebe — ground 10.65:1 · raised 9.65:1  AAA on both */
@@ -176,7 +179,7 @@
       --blocks-table-of-contents-indent,
       calc(
         var(--blocks-table-of-contents-index-size, var(--blocks-space-4, 1rem)) +
-          var(--blocks-space-3, 0.75rem)
+        var(--blocks-space-3, 0.75rem)
       )
     );
   }
@@ -207,7 +210,10 @@
     /* THE MARKER GUTTER: the strip the current-row bar is drawn in, INSIDE the
        row's own box (see THE CURRENT SECTION). Padding rather than a margin so
        the target stays the full width of the rail. */
-    padding-inline-start: var(--blocks-table-of-contents-mark-gutter, var(--blocks-space-3, 0.75rem));
+    padding-inline-start: var(
+      --blocks-table-of-contents-mark-gutter,
+      var(--blocks-space-3, 0.75rem)
+    );
     /* Rest state, same measured pair as the label above. */
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-body, 0.9375rem);
@@ -349,7 +355,10 @@
      ======================================================================== */
 
   [data-blocks-table-of-contents-heading] {
-    scroll-margin-block-start: var(--blocks-table-of-contents-scroll-margin, var(--blocks-space-8, 2rem));
+    scroll-margin-block-start: var(
+      --blocks-table-of-contents-scroll-margin,
+      var(--blocks-space-8, 2rem)
+    );
   }
 
   /*
@@ -421,7 +430,10 @@
          running on past it into whatever follows. */
       position: absolute;
       inset-block: 0;
-      inset-inline-start: calc(100% + var(--blocks-table-of-contents-gap, var(--blocks-space-10, 2.5rem)));
+      inset-inline-start: calc(
+        100% +
+        var(--blocks-table-of-contents-gap, var(--blocks-space-10, 2.5rem))
+      );
       inline-size: var(--blocks-table-of-contents-rail, 13rem);
       margin-block: 0;
     }
@@ -454,7 +466,10 @@
     .blocks-table-of-contents-column > .blocks-table-of-contents--pin-76 {
       position: absolute;
       inset-block: 0;
-      inset-inline-start: calc(100% + var(--blocks-table-of-contents-gap, var(--blocks-space-10, 2.5rem)));
+      inset-inline-start: calc(
+        100% +
+        var(--blocks-table-of-contents-gap, var(--blocks-space-10, 2.5rem))
+      );
       inline-size: var(--blocks-table-of-contents-rail, 13rem);
       margin-block: 0;
     }
@@ -656,7 +671,8 @@
     overflow-clip-margin: 4px;
     transition:
       block-size var(--blocks-table-of-contents-reveal, var(--blocks-transition-base)),
-      content-visibility var(--blocks-table-of-contents-reveal, var(--blocks-transition-base)) allow-discrete;
+      content-visibility var(--blocks-table-of-contents-reveal, var(--blocks-transition-base))
+      allow-discrete;
   }
 
   .blocks-table-of-contents__disclosure[open]::details-content {

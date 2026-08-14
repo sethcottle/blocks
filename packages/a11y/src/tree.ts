@@ -28,10 +28,9 @@
   harness is silent about it.
 */
 
-import { existsSync } from "node:fs";
+import { existsSync, globSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { globSync } from "node:fs";
 
 /*
   puppeteer-core ships no browser on purpose. Prefer a Chrome from puppeteer's
@@ -41,7 +40,9 @@ import { globSync } from "node:fs";
 */
 export function findChrome(): string {
   const cache = join(homedir(), ".cache", "puppeteer");
-  const cached = globSync(`${cache}/chrome/*/chrome-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`)
+  const cached = globSync(
+    `${cache}/chrome/*/chrome-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
+  )
     .concat(globSync(`${cache}/chrome/*/chrome-linux64/chrome`))
     .sort();
   if (cached.length > 0) return cached[cached.length - 1] as string;

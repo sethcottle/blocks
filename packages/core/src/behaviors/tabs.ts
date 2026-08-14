@@ -153,7 +153,7 @@
   and no focusable descendant on the kit's own /markdown/ page.
 */
 
-import { windowRegistry } from "./shared";
+import { windowRegistry } from "./shared.ts";
 
 /*
   Anything that already takes focus on its own, which is the question APG says
@@ -245,9 +245,7 @@ function nextGroup(): string {
   the guarded define below never runs without `customElements`.
 */
 const BaseElement: typeof HTMLElement =
-  typeof HTMLElement === "undefined"
-    ? (class {} as unknown as typeof HTMLElement)
-    : HTMLElement;
+  typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
 export class BlocksTabs extends BaseElement {
   connectedCallback(): void {
@@ -264,9 +262,7 @@ export class BlocksTabs extends BaseElement {
        contain another <blocks-tabs> one day, and a descendant query would hand
        this set the inner set's panels and wire a tab to a panel it does not
        own. */
-    const panels = Array.from(
-      this.querySelectorAll<HTMLElement>(":scope > .blocks-tabs__panel"),
-    );
+    const panels = Array.from(this.querySelectorAll<HTMLElement>(":scope > .blocks-tabs__panel"));
 
     /*
       Every bail out below leaves the document exactly as it was served, which

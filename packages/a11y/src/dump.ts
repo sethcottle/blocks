@@ -13,8 +13,8 @@
 */
 
 import { launch } from "puppeteer-core";
-import { findChrome } from "./tree.ts";
 import { axFor, queryAll } from "./session.ts";
+import { findChrome } from "./tree.ts";
 
 const BASE = process.env.BLOCKS_PLAYGROUND ?? "http://localhost:8123";
 
@@ -36,7 +36,9 @@ try {
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto(BASE + path, { waitUntil: "networkidle0" });
     await page
-      .waitForFunction(() => document.documentElement.hasAttribute("data-blocks-ready"), { timeout: 5000 })
+      .waitForFunction(() => document.documentElement.hasAttribute("data-blocks-ready"), {
+        timeout: 5000,
+      })
       .catch(() => {});
     const cdp = await page.createCDPSession();
     await cdp.send("DOM.enable");

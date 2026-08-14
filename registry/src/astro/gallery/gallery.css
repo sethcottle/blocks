@@ -156,7 +156,7 @@
     mode that reads the set out of order.
   */
   .blocks-gallery:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
-    > .blocks-span-2 {
+  > .blocks-span-2 {
     grid-row: span 2;
   }
 
@@ -174,7 +174,7 @@
      span-3 clamped to 2 columns is two tracks wide and must be two rows
      tall, not three. */
   .blocks-gallery--2:is(.blocks-gallery--cropped, .crop-1x1, .crop-4x3, .crop-3x2, .crop-16x9)
-    > :is(.blocks-span-3, .blocks-span-4) {
+  > :is(.blocks-span-3, .blocks-span-4) {
     grid-row: span 2;
   }
 

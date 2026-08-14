@@ -1,39 +1,68 @@
 {
   "name": "@blocks-md/core",
   "version": "0.0.0",
-  "description": "Design tokens, base layer, and framework-neutral behaviors for blocks — the accessible component kit for the content layer.",
+  "description": "Design tokens, base layer, and framework-neutral behaviors for blocks \u2014 the accessible component kit for the content layer.",
   "type": "module",
   "license": "MIT",
+  "author": "Seth Cottle <SethCottle@gmail.com> (https://github.com/sethcottle)",
+  "homepage": "https://github.com/sethcottle/blocks/tree/main/packages/core",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sethcottle/blocks.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/sethcottle/blocks/issues",
+  "keywords": [
+    "design-tokens",
+    "design-system",
+    "css",
+    "custom-elements",
+    "web-components",
+    "progressive-enhancement",
+    "markdown",
+    "accessibility",
+    "a11y",
+    "blocks"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "files": [
+    "dist",
     "src",
-    "AGENTS.md"
+    "AGENTS.md",
+    "LICENSE"
   ],
   "sideEffects": [
     "**/*.css",
-    "./src/behaviors/tabs.ts",
-    "./src/behaviors/narration.ts",
-    "./src/behaviors/before-after.ts",
-    "./src/behaviors/annotated-image.ts",
-    "./src/behaviors/playground.ts",
-    "./src/behaviors/carousel.ts",
-    "./src/behaviors/embed.ts",
-    "./src/behaviors/lightbox.ts",
-    "./src/behaviors/video.ts",
-    "./src/behaviors/table-of-contents.ts",
-    "./src/behaviors/prose.ts",
-    "./src/behaviors/product-shelf.ts",
-    "./src/behaviors/subscribe.ts"
+    "./dist/behaviors/tabs.js",
+    "./dist/behaviors/narration.js",
+    "./dist/behaviors/before-after.js",
+    "./dist/behaviors/annotated-image.js",
+    "./dist/behaviors/playground.js",
+    "./dist/behaviors/carousel.js",
+    "./dist/behaviors/embed.js",
+    "./dist/behaviors/lightbox.js",
+    "./dist/behaviors/video.js",
+    "./dist/behaviors/table-of-contents.js",
+    "./dist/behaviors/prose.js",
+    "./dist/behaviors/product-shelf.js",
+    "./dist/behaviors/subscribe.js"
   ],
   "exports": {
     "./styles/blocks.css": "./src/styles/blocks.css",
     "./styles/tokens.css": "./src/styles/tokens.css",
     "./styles/base.css": "./src/styles/base.css",
-    "./behaviors/*": "./src/behaviors/*.ts"
+    "./behaviors/*": {
+      "types": "./dist/behaviors/*.d.ts",
+      "default": "./dist/behaviors/*.js"
+    }
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/fix-dts-specifiers.mjs dist && node scripts/check-dist.mjs",
     "check": "tsc --noEmit -p ."
   },
   "devDependencies": {

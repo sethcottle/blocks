@@ -1,0 +1,30 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    /* The published artefact. Core's consumers are bundlers — that has not
+       changed — but "a bundler will be there" is not the same as "a bundler
+       will compile a dependency". Shipping `.ts` through the exports map made
+       every consumer's toolchain responsible for transpiling TypeScript found
+       inside node_modules, which webpack's ts-loader and Next.js decline by
+       default, and it left tooling that reads types WITHOUT compiling (editors
+       resolving a published package, `tsc` over a consumer's own project,
+       Astro's `astro check`) nothing to read but source it may not be
+       configured for. So this one compiles too, and the exports map points at
+       emitted `.js` with `.d.ts` beside it. */
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    /* Sources import siblings as `./x.ts`; this rewrites those specifiers to
+       `./x.js` on the way out, which is what the emitted ESM needs. Same pair
+       of flags, for the same reason, as @blocks-md/remark. */
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  /* CSS is not a tsc input and is not copied here: `src/styles/*.css` stays the
+     export target and keeps shipping via `files`, so the three stylesheet
+     subpaths a consumer imports are byte-identical to before this build
+     existed. `scripts/check-dist.mjs` is what proves that after every build. */
+  "include": ["src"]
+}

@@ -12,12 +12,13 @@ import from this package.
 src/styles/blocks.css    single import: layer order + tokens + base
 src/styles/tokens.css    every --blocks-* token, @layer blocks.tokens
 src/styles/base.css      focus ring, resets, utilities, @layer blocks.base
-src/behaviors/*.ts       vanilla-TS behaviors (ESM, no framework imports)
+dist/behaviors/*.js      behaviors, compiled to ESM, with *.d.ts beside them
 ```
 
-At the workspace/playground stage the package ships `.ts` source directly
-(the exports map points at `src/`); a build step is added before the first
-npm publish.
+The stylesheets ship as authored — CSS needs no build step, and a token file
+you can open in `node_modules` is worth keeping. The behaviors are written in
+TypeScript under `src/` and compiled; `src/` ships alongside `dist/` so the
+declaration and source maps resolve to real source in an editor.
 
 ## The layer and token model
 

@@ -109,8 +109,8 @@
   costing either of those.
 */
 
-import { overflowState } from "./scroll-region";
-import { windowRegistry } from "./shared";
+import { overflowState } from "./scroll-region.ts";
+import { windowRegistry } from "./shared.ts";
 
 const TAG_NAME = "blocks-lightbox";
 
