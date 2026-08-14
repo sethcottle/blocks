@@ -147,8 +147,12 @@ const platforms = "";
     <p class="demo-note">
       The same strip in a narrower column with the uppercasing turned off
       (<code>--blocks-meta-list-column</code>, <code>--blocks-meta-list-term-transform</code>).
-      Uppercasing is CSS only either way: the DOM text keeps its case, so assistive technology
-      receives “Role” and not “R O L E”, and machine translation still has a word to work with.
+      Terms are set in the case you wrote them. They were uppercased by CSS until DECISIONS 24:
+      Chrome computes accessible names and StaticText runs from <em>rendered</em> text, so a term
+      whose source said “Role” reached the platform as “ROLE”, and no attribute can rename a text
+      run. <code>--blocks-meta-list-term-transform</code> still exists and now chains to
+      <code>--blocks-label-transform</code>, so setting it to <code>uppercase</code> reintroduces
+      the leak knowingly rather than by accident.
     </p>
 
     <div class="meta-knobs">

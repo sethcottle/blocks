@@ -174,9 +174,9 @@
        dark  #fafafa on #171717 — 17.18:1  AAA */
     color: var(--blocks-ink, CanvasText);
     /* The source inherited its single site-wide face. The kit renders inside
-       prose it does not own, and an uppercase tracked micro label set in a
-       consumer's display serif stops reading as chrome — so the label asks
-       for the kit's text role explicitly. */
+       prose it does not own, and a tracked micro label set in a consumer's
+       display serif stops reading as chrome — so the label asks for the kit's
+       text role explicitly. */
     font-family: var(--blocks-font-text);
     /* --blocks-fs-micro is documented in tokens.css as "tracked labels only,
        never prose" — this is that use.

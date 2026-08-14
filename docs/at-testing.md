@@ -18,9 +18,10 @@ ARIA and from each element's own semantics. Every claim this kit makes about
 what something "announces as" is a claim about that tree, and it is fully
 mechanisable.
 
-This layer is `packages/a11y`. It runs headless Chrome, drives each component
-into the states its docs make claims about, and reads the tree back through the
-Chrome DevTools Protocol.
+This layer is `packages/a11y`. It runs headless Chrome over the BUILT
+playground, drives components into the states their docs make claims about,
+and reads the tree back through the Chrome DevTools Protocol. It is a blocking
+step in `.github/workflows/ci.yml`.
 
 ```bash
 pnpm --filter @blocks-md/playground build
@@ -60,20 +61,29 @@ layer 1 changes that.
 
 ---
 
-## Findings from the first layer-1 pass (2026-08-12)
+## Findings from the layer-1 passes (2026-08-12, extended 2026-08-14)
 
-**47 of 47 claims hold, across 26 of 26 components.** Coverage is asserted
-against `docs/components/*.md`, so a component added without a check fails the
-run — a suite that only reports on what it happens to cover is how something
-ships unaudited with everything green.
+**48 of 48 claims hold, across 26 of 26 components**, as of 2026-08-14.
+Coverage is asserted against `docs/components/*.md`, so a component added
+without a check fails the run — a suite that only reports on what it happens
+to cover is how something ships unaudited with everything green. The count
+moves as components change: it was 47 until `product-card` stopped printing
+its own disclosure (DECISIONS 27), which made a checked claim false, failed
+the suite on the first run afterwards, and was replaced by two — the link's
+accessible name, and a `count: 0` proving no card prints a disclosure at all.
+Treat any number written here as the reading on its date and re-run for
+today's.
 
-The pass drove disclosure, tabs, carousel, before/after, the lightbox, the
-table of contents and the embed façade through their state transitions and
-read the tree at each one. Every state was where its doc said it would be,
-including the ones easy to get half-right: tabs moving `aria-selected` OFF the
-old tab, the carousel re-enabling *Previous* after leaving the first slide,
-before/after's `valuetext` tracking the seam, and the TOC writing exactly one
-`aria-current="location"` — never two — once a section is in view.
+Six components are driven through a state transition rather than read at rest
+— disclosure, tabs, carousel, before/after, the lightbox and the table of
+contents — because the rest state of a state machine is the half that already
+works. Every state was where its doc said it would be, including the ones easy
+to get half-right: tabs moving `aria-selected` OFF the old tab, the carousel
+re-enabling *Previous* after leaving the first slide, before/after's
+`valuetext` tracking the seam, and the TOC writing exactly one
+`aria-current="location"` — never two — once a section is in view. The rest,
+the embed façade among them, make claims about their served state and are
+checked there.
 
 **Every check that failed was the check's fault, not a component's.** That is
 worth recording, because it is the failure mode of an audit like this:
@@ -122,14 +132,20 @@ a separate assertion channel, and every such check says so in its own text. A
 green run there proves the attribute is authored, not that the engine exposed
 it. The exposure half belongs to layer 2.
 
+A third channel came out of the same claim: a **count**. "Exactly one row is
+marked current" exists to prevent TWO, and no assertion about a single element
+can see a second one. It is what the table of contents' current row, the
+call-to-action's one-control-per-card rule, and product-card's
+prints-no-disclosure claim are all checked with.
+
 ### Closed: `text-transform` reached the accessible name
 
 **Resolved 2026-08-12 — see DECISIONS 24.** Kept here because the shape of
 the finding is the argument for the whole programme.
 
 Chrome computes accessible names **and StaticText runs** from *rendered* text,
-which has already been through `text-transform`. Eleven components uppercased
-their micro labels, so:
+which has already been through `text-transform`. Twelve declarations across
+ten components uppercased the kit's micro labels, so:
 
 | Component | Source text | Reached the platform as |
 |---|---|---|
@@ -141,7 +157,7 @@ their micro labels, so:
 | `page-nav` | `Previous` | `PREVIOUS` |
 | `narration` | `Synthesized narration` | `SYNTHESIZED NARRATION` |
 
-Three things about this are worth keeping.
+Four things about this are worth keeping.
 
 **The repo asserted the opposite, in four places.** `callout.css`,
 `docs/components/callout.md`, the callout demo page and the playground copy all
@@ -161,6 +177,14 @@ page (`<p style="text-transform:uppercase">Note</p>` exposes StaticText
 `Html` → `HTML`. Its labels are authored `HTML`, `CSS`, `JavaScript` — correct
 initialisms, never a leak. It was flagged by an all-caps heuristic and I wrote
 it into this table without checking the source.
+
+**And the component count itself was wrong.** This file said eleven. The fix
+touched twelve `text-transform` declarations across ten component stylesheets
+— before-after, breadcrumbs, call-to-action, callout, footnote-preview,
+meta-list, narration, page-nav, playground, table-of-contents, with
+footnote-preview and playground carrying two each. Eleven came out of the
+commit message and was copied onward without being recounted, which is the
+failure mode of the claim it was describing.
 
 The fix: casing goes through `--blocks-label-transform`, default `none`. Two
 guards hold it — `check-distribution` refuses a raw `text-transform`
@@ -241,5 +265,15 @@ verified` — screen readers and browsers both ship faster than that, and a
 three-year-old pass is a claim about software nobody is running.
 
 Layer 1's result is **not** a matrix row. It is a repo-wide fact
-(`pnpm --filter @blocks-md/a11y audit`, green in CI), because the tree is the
-same tree for every pairing.
+(`pnpm --filter @blocks-md/a11y run audit`), because the tree is the same tree
+for every pairing.
+
+It is green in CI, which this document asserted for two days while the audit
+ran in no workflow at all. `.github/workflows/ci.yml` now installs Chrome for
+Testing, serves `apps/playground/dist` on :8123 and runs the audit as a
+blocking step in the same job that built it — so the bytes audited are the
+bytes built, and a red tree fails the pull request. Sequence matters twice
+over in that file: `pnpm build` runs first because `dist/` is gitignored and
+the packages export into it, and the audit runs against a static server rather
+than a dev server because a dev server injects its own overlay markup and the
+harness would audit that.

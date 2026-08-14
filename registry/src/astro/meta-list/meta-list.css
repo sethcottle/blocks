@@ -1,11 +1,17 @@
 /*
   blocks — meta list. The facts strip above an article, as a definition list.
 
-  Terms above values, in columns that reflow. Every visual decision here is
-  presentation only: the pairing lives in the <dl>/<dt>/<dd> markup, so a
-  reader who never sees this stylesheet — plain HTML, forced colours, print,
-  a screen reader — still receives "Role" as the term for "Product Design
-  Lead" rather than as a string that happens to sit above it.
+  Terms above values, in columns that reflow. The pairing lives in the
+  <dl>/<dt>/<dd> markup rather than in any rule here, so a reader who never
+  sees this stylesheet — plain HTML, forced colours, print, a screen reader —
+  still receives "Role" as the term for "Product Design Lead" rather than as a
+  string that happens to sit above it.
+
+  ONE DECLARATION IN THIS FILE IS NOT PRESENTATION ONLY, and this header used
+  to open by claiming they all were. `text-transform` changes the text Chrome
+  computes accessible names and StaticText runs from, so the term reached the
+  platform in capitals for as long as this file uppercased it. It is a token
+  now, defaulting to none — the term rule below carries the argument.
 
   Layer contract: blocks.css declares `@layer blocks.tokens, blocks.base,
   blocks.components;` once, first; this file only fills its slot.
@@ -70,18 +76,28 @@
     /* --blocks-fs-meta (12px), NOT --blocks-fs-micro (11px), and that is a
        deliberate change from the source. The audit's one contrast-adjacent
        note on this component was that the term sat at the floor of
-       comfortable: 11px uppercase tracked type is a size that reads as
-       texture rather than as words to anyone who has to work for it, and
-       this label is the only thing saying what the value beneath it means.
-       The old step is one line away through the knob. */
+       comfortable: 11px tracked type is a size that reads as texture rather
+       than as words to anyone who has to work for it, and this label is the
+       only thing saying what the value beneath it means. The capitals that
+       compounded it have since gone (see the transform below); the size step
+       stays, because size was the finding. The old step is one line away
+       through the knob. */
     font-size: var(--blocks-meta-list-term-size, var(--blocks-fs-meta, 0.75rem));
     font-weight: var(--blocks-weight-medium, 500);
     letter-spacing: var(--blocks-tracking-micro, 0.075em);
-    /* Uppercasing is CSS only: the DOM text keeps its original case, so
-       assistive technology receives "Role" and not "R O L E", and machine
-       translation still has a word to work with. Set to `none` through the
-       knob for readers or languages where all-caps costs more than it
-       buys. */
+    /* THIS COMMENT USED TO SAY the uppercasing was CSS only — that the DOM
+       text kept its case, so assistive technology received "Role" and not
+       "R O L E". That was FALSE, and the accessibility-tree audit is what
+       caught it: Chrome computes accessible names AND StaticText runs from
+       RENDERED text, so this term reached the platform as "ROLE". No
+       attribute could have fixed it — aria-label cannot rename a text run.
+
+       So casing is a token, and it defaults to none. The component-local knob
+       stays in front of the kit-wide one, so a consumer can set this strip's
+       terms without touching every micro label in the kit; both default to
+       none, and either one buys the old presentation back at the cost set out
+       under --blocks-label-transform in tokens.css. What says "term" here
+       without them is the tracking, the weight and the dim ink. */
     text-transform: var(--blocks-meta-list-term-transform, var(--blocks-label-transform, none));
     /* --blocks-ink-dim on the content planes — AAA on all four now, where
        the old palette had it at AA on both raised planes:

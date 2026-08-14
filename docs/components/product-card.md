@@ -48,8 +48,9 @@ import ProductCard from '@/components/blocks/product-card/ProductCard.astro';
   layout="inline"
   heading="Anker 737 Power Bank"
   url="https://example.com/anker-737-power-bank"
-  reason="24,000 mAh with a 140W USB-C port, which is enough to charge a laptop at full speed on a train."
+  reason="Paid link: if you buy through it, we earn a commission. 24,000 mAh with a 140W USB-C port, which is enough to charge a laptop at full speed on a train."
   relationship="affiliate"
+  disclosedBy="description"
   price="£129"
   priceAsOf="4 August 2026"
   availability="In stock"
@@ -57,26 +58,37 @@ import ProductCard from '@/components/blocks/product-card/ProductCard.astro';
 />
 ```
 
-That card sets `relationship="affiliate"` and no `disclosure`, and renders
-"Paid link: if you buy through it, we earn a commission." at the top of the
-card. **That is the point of the API**: the honest thing is what happens when
-you type nothing, and there is no empty default that would pass a presence
-check while telling the reader nothing.
+**The card prints no disclosure of its own.** It did until DECISIONS 27 —
+first in the card, above the picture — and a row of them read as a stack of
+legal banners with products underneath rather than a shelf of recommendations.
+So the sentence now lives in one of two places, and `disclosedBy` says which:
+`"description"`, meaning you have written the connection into `reason`, as
+above; or `"shelf"`, meaning the enclosing row prints one sentence for all of
+it.
 
-**Your own wording**, when the kit's sentence is not yours:
+**What is refused is silence.** `relationship` without `disclosedBy` does not
+build. There is no default sentence to fall back on any more, which makes the
+rule stronger rather than weaker: an author has to make the statement rather
+than inherit wording they may never have read.
+
+**One sentence for a whole row**, which is what most shelves want:
 
 ```astro
-<ProductCard
-  heading="Roost Laptop Stand"
-  url="https://example.com/roost"
-  relationship="affiliate"
-  disclosure="We get a commission if you buy this. It did not affect whether it is on the list."
-/>
+<ProductShelf heading="Power" disclosure>
+  <ProductCard as="li" headingLevel={3} heading="Anker 737 Power Bank"
+    url="https://example.com/anker-737" relationship="affiliate" disclosedBy="shelf" />
+  <ProductCard as="li" headingLevel={3} heading="Nitecore NB10000 Gen 3"
+    url="https://example.com/nb10000" relationship="affiliate" disclosedBy="shelf" />
+</ProductShelf>
 ```
 
-**No relationship, no disclosure.** Omitting `relationship` is the only way to
-get a card without one, and it is a claim in itself — that nothing was paid,
-placed, or given:
+Cards on a shelf are list items (`as="li"`). Drop `disclosure` from the shelf
+while its cards still point at it and the build fails — see
+[Where the disclosure lives](#where-the-disclosure-lives).
+
+**No relationship, nothing to disclose.** Omitting `relationship` is the only
+way to get a card with no disclosure anywhere, and it is a claim in itself —
+that nothing was paid, placed, or given:
 
 ```astro
 <ProductCard heading="Uni-ball Signo DX 0.38" url="https://example.com/signo-dx" />
@@ -88,30 +100,36 @@ dead `href`, no empty tab stop:
 ```astro
 <ProductCard
   heading="Field Notes Steno Pad"
-  reason="Bought in person; there is no online seller worth pointing at."
+  reason="Gifted: the maker sent this one. Bought the first two in person; there is no online seller worth pointing at."
   relationship="gifted"
+  disclosedBy="description"
 />
 ```
 
-**On a shelf**, cards are list items:
-
-```astro
-<ProductShelf heading="Power">
-  <ProductCard as="li" headingLevel={3} heading="…" url="…" relationship="affiliate" />
-  <ProductCard as="li" headingLevel={3} heading="…" url="…" relationship="affiliate" />
-</ProductShelf>
-```
+`relationship="affiliate"` on a card with no `url` is a build error — an
+affiliate relationship is a fact about a link, and there is no link for it to
+be a fact about. `"sponsored"` and `"gifted"` are facts about the arrangement,
+so they are legitimate on a card that goes nowhere.
 
 ### Plain markdown
 
-Pipelines with no components available hand-write the identical markup and
-call `assertProductCardMarkup(entry.body, file)` from the content loader (see
-[Accessibility](#accessibility) for what it refuses):
+Pipelines with no components available hand-write the markup and call
+`assertProductCardMarkup(entry.body, file)` from the content loader.
+
+**The two paths diverge on exactly one point.** A `.md` file has no
+`disclosedBy` to set, no `<ProductShelf>` to check the claim against, and no
+props for anything to read — so on that path the pre-DECISIONS-27 contract
+still stands and the guard still enforces it: a card that declares a
+relationship prints its own sentence, first, reachable by everyone, and
+pointed at by the link. Everything else is the markup the component emits,
+element for element.
 
 ```html
 <article class="blocks-product-card" data-blocks-part="product-card"
-         data-blocks-layout="stacked" data-blocks-relationship="affiliate" data-blocks-linked>
+         data-blocks-layout="stacked" data-blocks-relationship="affiliate"
+         data-blocks-linked data-blocks-whole-card>
   <div class="blocks-product-card__body" data-blocks-part="product-card-body">
+    <p class="blocks-product-card__disclosure" data-blocks-part="product-card-disclosure" id="card-1-disclosure">Paid link: if you buy through it, we earn a commission.</p>
     <div class="blocks-product-card__plate" data-blocks-part="product-card-plate">
       <img class="blocks-product-card__image" data-blocks-part="product-card-image" src="/images/anker-737.jpg" alt="" loading="lazy" decoding="async">
     </div>
@@ -132,6 +150,21 @@ call `assertProductCardMarkup(entry.body, file)` from the content loader (see
 </article>
 ```
 
+A card with **no** relationship is that block minus the parts that exist
+because it is marked: the disclosure `<p>`, `data-blocks-relationship` on the
+root, and `rel="sponsored"` and `aria-describedby` on the link. Keep the id
+and the `aria-describedby` together — the guard refuses a link that does not
+point at the disclosure above it, because a reader who arrived by Tab or
+through a link rotor skipped everything before it.
+
+Two things to know before choosing this path. The stylesheet has no rule for
+`.blocks-product-card__disclosure`: it went with the element the component
+stopped rendering, so the sentence inherits your page's paragraph styles
+rather than the card's. And `data-blocks-whole-card` is what stretches the
+link's hit area over the card, so it belongs on the root of any card that
+carries a link — the component stamps it whenever `wholeCard` is on and there
+is a `url`.
+
 The single space between the title span and the host span is load bearing:
 they are separate boxes, so nothing moves, but without it the flat accessible
 name is "Anker 737 Power Bankexample.com". A box boundary is a line break to
@@ -141,8 +174,9 @@ of it.
 ## The disclosure
 
 **This is what the component is for.** A card marked `affiliate`, `sponsored`
-or `gifted` with no disclosure **does not build**. Everything below is either
-structural (the template cannot produce the other shape) or a build error.
+or `gifted` that names no home for its disclosure **does not build**. The
+sentence itself is prose only a person can write; what a build can refuse is
+the silence around it, and it does.
 
 ### What the disclosure has to do
 
@@ -152,37 +186,71 @@ Three things, and only the first is what most implementations ship:
    "collab", not "thanks Anker" — the FTC's own influencer guidance names
    abbreviations, one-word tags and thank-yous as the shapes ordinary readers
    do not understand, and a disclosure that is not understood is not a
-   disclosure. The guard refuses a disclosure that reduces to a bare label.
-2. **Come before the link, and close to it.** The 2023 revision of the FTC's
-   Endorsement Guides defines "clear and conspicuous" as *difficult to miss
-   and easily understandable by ordinary consumers*, and for interactive
+   disclosure. Those shapes are refused on the hand-written markdown path,
+   which is the only path where a sentence passes through a guard at all; on
+   the component path the sentence is your prose, in a shelf's `disclosure` or
+   a card's `reason`, and nothing can read prose and tell what it discloses.
+2. **Be unavoidable, and beside what it covers.** The 2023 revision of the
+   FTC's Endorsement Guides defines "clear and conspicuous" as *difficult to
+   miss and easily understandable by ordinary consumers*, and for interactive
    electronic media it says the disclosure should be **unavoidable**. The
    agency's own worked example for affiliate links is about simultaneity: the
-   reader can see the disclosure and the link at the same time. So the
-   disclosure is the first element in the card, above the picture and above
-   the name — not in a footer, not on a separate disclosure page, not behind
-   a "more" toggle. A disclosure a reader meets only after they have followed
-   the link has already failed at its only job.
-3. **Reach every reader.** It is real document text in the flow: never
+   reader can see the disclosure and the link at the same time. One line
+   touching the row, or the opening words of the card's own description, are
+   both that — in reading order, at reading size, adjacent to the links they
+   cover. A footer, a separate disclosure page and anything behind a "more"
+   toggle are not.
+3. **Reach every reader.** Real document text in the flow: never
    `aria-label`, never `.blocks-visually-hidden`, never `aria-hidden`, never
    `[hidden]`, never a tooltip. A disclosure only screen reader users get is
    not a disclosure, and neither is one only sighted readers get — the same
    rule, in both directions, that [link-list](./link-list.md) applies to the
    destination host.
 
-And one thing reading order alone cannot do: a reader who arrives at the link
-by tabbing, or through a link rotor, skipped everything above it. So the link
-carries `aria-describedby` pointing at the disclosure, and meets the sentence
-before it can be followed. Both readers, one sentence.
+### Where the disclosure lives
+
+`disclosedBy` is required whenever `relationship` is set, and there are two
+values because there are two honest places for the sentence to be.
+
+**`"shelf"`** — the enclosing `<ProductShelf>` prints one sentence for the
+whole row, once, touching it:
+
+```mdx
+<ProductShelf heading="Bags" disclosure>
+  <ProductCard … relationship="affiliate" disclosedBy="shelf" />
+  <ProductCard … relationship="affiliate" disclosedBy="shelf" />
+</ProductShelf>
+```
+
+Six cards used to print that sentence six times, which is not six times the
+diligence: it is the noise that stops a disclosure being read, and it dropped
+every disclosed card's picture three lines below its neighbours' besides
+(DECISIONS 25 and 27).
+
+**`"description"`** — you have written the connection into `reason`, in your
+own words, where it is the first thing a reader meets under the product's
+name. Right for a single card in the middle of an article, and for the one
+card in a row whose arrangement differs from the rest: a gift among affiliate
+links needs its own sentence, and the shelf's does not cover it.
+
+**Both values are typed claims**, in the sense `<Video>`'s `silent` is
+(DECISIONS 12): deliberate, unverifiable from the component, and a real defect
+when false. One half of `"shelf"` is checkable and is checked — the shelf
+scans its own rendered members and refuses to build when one points at a
+disclosure the row does not print, so dropping `disclosure` from the shelf
+fails rather than quietly un-discloses two links. The halves nothing can see
+are a lone card claiming shelf coverage with no shelf anywhere (Astro has no
+context API, and the card's guard runs before any shelf has seen it), and
+whether the sentence in a `reason` discloses anything at all.
 
 **This component gives you the shape, not legal advice.** The build can see
-that a sentence exists, that it precedes the link, and that assistive
-technology can reach it. It cannot see whether the sentence is true, whether
-it is the right sentence for your jurisdiction, or whether an arrangement you
-never typed into a prop needs one. Nothing here is a compliance guarantee.
-Rules also differ by country — the UK CAP Code and the EU's UCPD both cover
-the same ground with different wording — so the sentences are strings you
-override, not text the kit insists on.
+that a marked card names a home for its disclosure, and that the home it names
+prints something. It cannot see whether the sentence is true, whether it is
+the right sentence for your jurisdiction, or whether an arrangement you never
+typed into a prop needs one. Nothing here is a compliance guarantee. Rules
+also differ by country — the UK CAP Code and the EU's UCPD both cover the same
+ground with different wording — so the wording is yours, not text the kit
+insists on.
 
 The reasoning above is drawn from:
 
@@ -196,9 +264,10 @@ The reasoning above is drawn from:
 ### The machine-readable half
 
 `relationship="affiliate"` and `relationship="sponsored"` also emit
-`rel="sponsored"` on the link, derived from the same prop as the visible
-sentence, so the two cannot disagree. `gifted` does not: the product was free,
-the link was not paid for.
+`rel="sponsored"` on the link — the declaration the HTML link types make to
+search engines, derived from the same prop as the obligation to disclose at
+all, so a crawler and a reader are told the same thing. `gifted` does not: the
+product was free, the link was not paid for.
 
 ### What the kit will not do
 
@@ -215,9 +284,8 @@ card prints the moment.
 | `heading` | `string` | — | **Required.** The product's name: the card's heading, and the link's accessible name. |
 | `url` | `string` | — | Where the card goes. Omit entirely for a product you cannot link to — the card renders identically with no anchor. |
 | `reason` | `string` | — | One sentence on why it is here. Rendered in full; there is no clamp. |
-| `relationship` | `"affiliate" \| "sponsored" \| "gifted"` | — | The material connection. Setting it requires a disclosure (there is a default for each). `affiliate` on a card with no `url` is a build error. |
-| `disclosure` | `string` | the relationship's default | Your wording for the disclosure. Cannot be empty; cannot be a bare label. Requires `relationship`. |
-| `disclosedBy` | `"shelf" \| "description"` | — | **Required whenever `relationship` is set**, and a build error to omit. `"shelf"` says the enclosing `<ProductShelf disclosure>` prints one sentence for the row; `"description"` says you have written the connection into `reason` yourself. The card prints no sentence of its own — see Accessibility. |
+| `relationship` | `"affiliate" \| "sponsored" \| "gifted"` | — | The material connection. Setting it requires `disclosedBy`. `affiliate` on a card with no `url` is a build error: it is a fact about a link, and there is no link. |
+| `disclosedBy` | `"shelf" \| "description"` | — | **Required whenever `relationship` is set**, and a build error to omit. `"shelf"` says the enclosing `<ProductShelf disclosure>` prints one sentence for the row; `"description"` says you have written the connection into `reason` yourself. The card prints no sentence of its own — see [Where the disclosure lives](#where-the-disclosure-lives). |
 | `wholeCard` | `boolean` | `true` | Stretches the link's hit area over the whole card. The accessible name is unaffected: the anchor still wraps the title alone and only its `::after` grows. Set `false` where the card's text should be selectable with a mouse — an overlay intercepts pointer events, which is the honest cost. |
 | `host` | `"show" \| "off"` | `"show"` | `"show"` renders the destination host inside the link, where it joins the accessible name. `"off"` renders it for nobody. There is no third mode. |
 | `newTab` | `boolean` | `false` | Opens the link in a new tab (WCAG G200: off by default). When on, the link announces it and carries `rel="noopener noreferrer"`. |
@@ -242,11 +310,20 @@ clobber a default.
 
 | key | default |
 |---|---|
-| `disclosureAffiliate` | `"Paid link: if you buy through it, we earn a commission."` |
-| `disclosureSponsored` | `"Sponsored: the maker paid for this placement."` |
-| `disclosureGifted` | `"Gifted: the maker provided this product free of charge."` |
 | `newTab` | `" (opens in a new tab)"` (leading space included — it joins a flat accessible name) |
 | `priceAsOf` | `"Price checked {date}."` — the `{date}` placeholder is required |
+
+Those two are the only strings the card renders. The type also carries
+`disclosureAffiliate`, `disclosureSponsored` and `disclosureGifted` — "Paid
+link: if you buy through it, we earn a commission.", "Sponsored: the maker
+paid for this placement.", "Gifted: the maker provided this product free of
+charge." — which the card printed before DECISIONS 27 and no longer prints
+anywhere. They survive as wording to copy into a shelf's `disclosure` or a
+card's `reason`, and as the sentence the build error quotes at an author who
+declared a relationship and no `disclosedBy`. That error quotes the English
+constant rather than your overrides, so translating these three through
+`strings` changes nothing anyone sees; `<ProductShelf strings>` is where a
+translated group sentence goes.
 
 ## Anatomy
 
@@ -254,7 +331,9 @@ clobber a default.
 article.blocks-product-card                 [data-blocks-part="product-card"]
 │  data-blocks-layout="stacked|inline"
 │  data-blocks-relationship="affiliate|sponsored|gifted"   (when set)
+│  data-blocks-disclosed-by="shelf|description"            (when set)
 │  data-blocks-linked                                      (when there is a url)
+│  data-blocks-whole-card                                  (wholeCard, and a url)
 └─ div.blocks-product-card__body            [product-card-body]
    ├─ div.blocks-product-card__plate        [product-card-plate]
    │  └─ img.blocks-product-card__image     [product-card-image]
@@ -262,7 +341,7 @@ article.blocks-product-card                 [data-blocks-part="product-card"]
    │     span.blocks-product-card__monogram [product-card-monogram]  aria-hidden
    └─ div.blocks-product-card__text         [product-card-text]
       ├─ h3.blocks-product-card__name       [product-card-name]
-      │  └─ a.blocks-product-card__link     [product-card-link]   aria-describedby → disclosure
+      │  └─ a.blocks-product-card__link     [product-card-link]   ::after is the card's hit area
       │     ├─ span.…__title                [product-card-title]
       │     ├─ span.…__host                 [product-card-host]      (host="show")
       │     └─ span.…__new-tab              [product-card-new-tab]   (newTab, visually hidden)
@@ -276,7 +355,10 @@ article.blocks-product-card                 [data-blocks-part="product-card"]
 `data-blocks-linked` exists so the hover response can be scoped to cards that
 actually link without a `:has()` selector — an engine without `:has()` would
 invalidate the whole selector list and take the `:focus-within` rule down with
-it.
+it. `data-blocks-whole-card` is stamped only when there is a link for the
+overlay to belong to, and is what the hover plane and the `::after` hit area
+key on. `data-blocks-disclosed-by` is how `<ProductShelf>` finds the members
+that point at its sentence — the one half of that claim a build can check.
 
 ## Theming
 
@@ -284,7 +366,7 @@ it.
 |---|---|---|
 | `--blocks-product-card-margin-block` | `0` on a shelf item, `--blocks-space-8` standalone | Flow spacing. A kit cannot name your flow system, so this is the knob (the tabs precedent, DECISIONS #8). |
 | `--blocks-product-card-radius` | `--blocks-radius-3` | The card's corner rounding. |
-| `--blocks-product-card-pad` | `--blocks-space-3` | Padding inside the disclosure and the text block. |
+| `--blocks-product-card-pad` | `--blocks-space-3` | Padding inside the text block, and the inset around the picture plate in the `inline` layout. |
 | `--blocks-product-card-plate-ratio` | `4 / 3` | The picture plate's aspect ratio. Every card in a row must share one, or the rows go ragged; `1` gives the marketplace square. |
 | `--blocks-product-card-plate-size` | `6rem` | The plate's column width in the `inline` layout. |
 | `--blocks-product-card-plate-bg` | `--blocks-bg-row` | The plate's plane — decoration behind the photograph. |
@@ -305,11 +387,12 @@ Data-part styling:
 
 Contrast, computed with the WCAG 2.x relative-luminance formula (light · dark)
 against the kit's default palette and recorded in `product-card.css`:
-name/price 19.80:1 · 17.18:1; disclosure, reason, host and availability
-8.45:1 · 9.65:1; monogram 7.75:1 · 8.14:1; hover underline 17.93:1 · 14.23:1.
-The card hairline (1.26:1 · 1.26:1), the plate's hairline (1.16:1 · 1.04:1)
-and the plate against the card (1.09:1 · 1.18:1) carry no meaning and owe no
-text contrast — every fact on the card is words.
+name/price 19.80:1 · 17.18:1; reason, host and availability 8.45:1 · 9.65:1;
+monogram 7.75:1 · 8.14:1; the name's underline, where it is drawn at all,
+17.93:1 · 14.23:1. The card hairline (1.26:1 · 1.26:1), the plate's hairline
+(1.16:1 · 1.04:1), the plate against the card (1.09:1 · 1.18:1) and the
+whole-card hover fill against it (the same pair, the same plane) carry no
+meaning and owe no text contrast — every fact on the card is words.
 
 **The plate's hairline is nearly invisible in dark (1.04:1), and that is the
 design.** On screen the picture region is bounded by the plane change — the
@@ -319,50 +402,34 @@ that boundary: forced colours, where the fill is the system's, and print,
 where browsers discard backgrounds by default. Darkening it to be visible on
 screen would only draw a second boundary beside one that already reads.
 
-These ratios describe the **defaults the kit ships**. Every colour above
-bridges a shadcn variable (`--foreground`, `--muted-foreground`, `--primary`,
-`--card`, `--background`, `--border`), so a page that defines those paints its
-own palette and owns the ratios that result.
-
-### One disclosure for a shelf
-
-Six affiliate cards in a row printed the same sentence six times, which is
-noise — and noise is what stops a disclosure being read. A shelf can print it
-once instead:
-
-```mdx
-<ProductShelf heading="Bags" disclosure>
-  <ProductCard … relationship="affiliate" disclosedBy="shelf" />
-  <ProductCard … relationship="affiliate" disclosedBy="shelf" />
-</ProductShelf>
-```
-
-Every link the sentence covers comes after it in the DOM and on screen, which
-is the proximity the obligation is actually about.
-
-**`disclosedBy="shelf"` is a declaration of where the sentence lives, not a
-way to have none.** Drop `disclosure` from the shelf while its cards still
-point at it and the build fails, naming both ways out — that half of the claim
-the shelf can see, because it scans its own rendered members. The half nothing
-can see is a lone card claiming shelf coverage with no shelf at all; that makes
-this a typed claim of exactly the kind `<Video>`'s `silent` is — deliberate,
-unverifiable from the component, and a real defect when it is false. The guard
-says so at the point it accepts it.
+These ratios describe the **defaults the kit ships**. The card's ink
+(`--foreground`), accent (`--primary`), planes (`--card`, `--muted`) and
+hairlines (`--border`) all bridge shadcn variables, so a page that defines
+those paints its own palette and owns the ratios that result. The secondary
+ink is the kit's own value rather than a bridged one, so it moves only when
+you move it.
 
 ## Accessibility
 
 ### Semantics
 
-- The card is **not** a link. Its name is, as one `<a>` inside one heading, so
-  one card contributes exactly one link and one heading. The accessible name
-  is the product plus the destination host — "Anker 737 Power Bank
+- The card is **not** an anchor. Its name is, as one `<a>` inside one heading,
+  so one card contributes exactly one link and one heading. The accessible
+  name is the product plus the destination host — "Anker 737 Power Bank
   example.com" — and nothing else.
-- The disclosure is a `<p>` in the flow, first in the card, and the link's
-  `aria-describedby` target.
+- **The whole card is the hit area anyway**, and the two facts are
+  independent: `wholeCard` stretches the anchor's `::after` over the body
+  without touching what the anchor wraps. That is the difference between this
+  and the whole-card `<a>` it was extracted from, whose accessible name was
+  the product name, the reason, the host and the new-tab note run together.
+- The card prints **no disclosure**. A marked card names where its sentence
+  lives instead, and the sentence itself is the shelf's or the author's own
+  words in `reason` — see [Where the disclosure lives](#where-the-disclosure-lives).
 - The heading level is yours (`headingLevel`), so a card never dictates the
   page outline.
 - A card with no `url` renders no anchor at all: no `href=""`, no empty tab
-  stop, and no hover response that promises something the card cannot do.
+  stop, no hit-area overlay, and no hover response that promises something the
+  card cannot do.
 - The monogram is `aria-hidden`: the name is right beside it as real text, and
   two letters are not a product name.
 
@@ -378,11 +445,19 @@ behavior above is the browser's.
 
 ### Screen-reader behavior
 
-Reading linearly, a marked card is: the disclosure sentence, then the picture
-(silent — `alt=""` by default), then the heading and its link, then the
-reason, then the price and its date. Arriving at the link directly — Tab, a
-link rotor, a heading rotor — the name is the product and its host, and the
-description is the disclosure.
+Reading linearly, a card is: the picture (silent — `alt=""` by default), then
+the heading and its link, then the reason, then the price and its date. On a
+shelf, the row's one disclosure is read with the row — before the cards or
+after them, depending on `disclosurePlacement`. Arriving at the link directly
+— Tab, a link rotor, a heading rotor — the name is the product and its host,
+and nothing is announced as its description.
+
+**A card marked `disclosedBy="description"` has its disclosure inside the
+reason**, so a reader who arrives at the link by rotor meets the sentence only
+when they read on. That is the trade the two homes make against each other:
+the shelf's sentence is a separate element the reader passes once for a whole
+row, and the description's is the first thing under the name of the one card
+it is about.
 
 ### Target size
 
@@ -399,15 +474,13 @@ undisturbed-circle exception is satisfied several times over as well.
 Component path (`assertProductCard`, run in the skin's frontmatter):
 
 - `heading` is present and non-empty.
-- A declared `relationship` has a disclosure that is **not empty**, **not
-  letterless** (`*`, `—`, `💰`, `123` — a mark the reader has to decode says
-  less than a bare label, not more), and **not a bare label** (`ad`, `sp`,
-  `spon`, `collab`, `thanks`, `ambassador`, `partner`, `sponsored` alone, and
-  their kin). The letterless test reads the raw string for any Unicode letter,
-  so a disclosure written in Japanese, Arabic, or any other non-Latin script
-  passes untouched.
-- `disclosure` without `relationship` is refused; `relationship="affiliate"`
-  on a card with no `url` is refused.
+- A declared `relationship` names where its disclosure lives: `disclosedBy`
+  is required, and omitting it fails the build with the kit's wording for that
+  relationship quoted in the message, so the sentence is at hand for either
+  home. `relationship="affiliate"` on a card with no `url` is refused.
+- The shelf half of that claim is checked by `<ProductShelf>`, which refuses
+  to build when a member says `disclosedBy="shelf"` and the row prints no
+  sentence. The description half cannot be checked by anything.
 - `javascript:` and `data:` hrefs are refused, compared the way the URL parser
   compares them (tab, newline and carriage return are stripped before the
   scheme is read, so `java&#9;script:` is caught too).
@@ -420,7 +493,8 @@ Component path (`assertProductCard`, run in the skin's frontmatter):
   or `layout` are all refused.
 
 Markup path (`assertProductCardMarkup(body, file, format)`), for hand-written
-`.md`:
+`.md` — the path that still requires a printed sentence, because it has no
+`disclosedBy` and no shelf behind it:
 
 - A card carries a disclosure element whenever **either** channel declares a
   relationship: `data-blocks-relationship` on the card root, **or**
@@ -432,7 +506,11 @@ Markup path (`assertProductCardMarkup(body, file, format)`), for hand-written
 - The disclosure **precedes** the link in source order.
 - The disclosure is not `.blocks-visually-hidden`, not `[hidden]` (including
   `hidden="until-found"`), not `aria-hidden="true"`, and not empty, letterless
-  or a bare label.
+  (`*`, `—`, `💰`, `123` — a mark the reader has to decode says less than a
+  bare label, not more) or a bare label (`ad`, `sp`, `spon`, `collab`,
+  `thanks`, `ambassador`, `partner`, `sponsored` alone, and their kin). The
+  letterless test reads the raw string for any Unicode letter, so a disclosure
+  written in Japanese, Arabic or any other non-Latin script passes untouched.
 - The link points at the disclosure with `aria-describedby`.
 - A paid link carries `rel="sponsored"`.
 - A `target="_blank"` link carries its announcement span and `rel="noopener"`.
@@ -453,11 +531,13 @@ No cell leaves "not yet verified" without a named human test and a date
 
 ## Anti-patterns
 
-- **Do not make the whole card a link.** The component this was extracted
-  from did, and the accessible name became the product name, the reason, the
-  host and the new-tab note concatenated into one string — a paragraph where
-  a link rotor wants a phrase. If you restyle the card, keep the anchor on the
-  name.
+- **Do not make the whole card an `<a>`** in order to make the whole card
+  clickable. The component this was extracted from did, and the accessible
+  name became the product name, the reason, the host and the new-tab note
+  concatenated into one string — a paragraph where a link rotor wants a
+  phrase. `wholeCard` gives you the same target area by stretching the
+  anchor's `::after`, and costs nothing but a mouse-selectable reason. If you
+  restyle the card, keep the anchor on the name.
 - **Do not add a second link to the card** ("View", "Buy now") pointing at the
   same destination. Two rotor entries, one destination, and a speech-input
   user now has to guess which one they meant.
@@ -466,21 +546,31 @@ No cell leaves "not yet verified" without a named human test and a date
   eyes got four lines. If a reason regularly overruns, the reason is too long
   — a card is a recommendation, not a review. There is deliberately no clamp
   knob.
-- **Do not move the disclosure below the link** for visual balance, and do not
-  replace it with a badge, an icon, or an asterisk. A token is exactly the
-  shape the FTC's guidance names as insufficient, and a badge is a colour-only
-  signal besides (WCAG 1.4.1). The build refuses the asterisk, the dagger, the
-  emoji and the bare number outright — a disclosure with no letters in it is
-  the empty string wearing a mark — so this one is enforced rather than
-  advised.
+- **Do not replace the sentence with a badge, an icon, or an asterisk.** A
+  token is exactly the shape the FTC's guidance names as insufficient, and a
+  badge is a colour-only signal besides (WCAG 1.4.1). On the markdown path the
+  build refuses the asterisk, the dagger, the emoji and the bare number
+  outright — a disclosure with no letters in it is the empty string wearing a
+  mark. On the component path nothing can read your prose, so this one is
+  yours to keep.
 - **Do not hide the disclosure from anyone.** `aria-label`, a visually hidden
-  span, `aria-hidden`, a `title` attribute, and a tooltip are all refused or
-  structurally impossible here, and each of them is the same defect in a
-  different direction.
-- **Do not use one shelf-level or page-level disclosure instead of per-card
-  ones.** A reader who arrives at the fourth card — from a search result, a
-  deep link, or by scrolling past the top — never saw it. Put a page-level
-  statement above the shelf if you want one, and keep the per-card sentences.
+  span, `aria-hidden`, a `title` attribute and a tooltip are each the same
+  defect in a different direction: a sentence one class of reader gets and
+  another does not. The markdown guard refuses them; on the component path a
+  shelf's `disclosure` and a card's `reason` are both ordinary rendered text,
+  so the shapes are not available to reach for.
+- **Do not say `disclosedBy="description"` and then not write the
+  disclosure.** Nothing checks it — that is what makes it a claim rather than
+  a setting — and a card whose `reason` never mentions the connection is
+  exactly the failure the prop exists to prevent, now with a build that has
+  been told otherwise.
+- **Do not put the row's sentence somewhere the row is not.** A page-level
+  paragraph at the top of an article does not travel with a shelf a reader
+  reached from a search result or by scrolling past it. `<ProductShelf
+  disclosure>` prints one line touching the row; keep it there.
+- **Do not print the same sentence on every card.** Six copies of one
+  disclosure is not six times the diligence — it is the noise that stops it
+  being read (DECISIONS 25).
 - **Do not set `relationship` on a card that has no material connection** in
   order to look scrupulous. The prop is a claim; a false one is the same
   problem in reverse.

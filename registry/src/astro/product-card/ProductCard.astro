@@ -12,59 +12,60 @@
   the reason `price` owes a `priceAsOf`: a number the kit cannot refresh is a
   claim about a moment, so the card prints the moment.
 
-  ── THE DISCLOSURE IS THE COMPONENT ──────────────────────────────────────
+  ── THE CARD PRINTS NO DISCLOSURE; IT NAMES WHERE ONE LIVES ──────────────
 
-  A card marked `affiliate`, `sponsored` or `gifted` with no disclosure DOES
-  NOT BUILD (guards.ts). No component library ships that, and it is the same
-  personality the rest of the kit points at alt text and captions — an
-  invariant is a build error, not a paragraph in a doc nobody reads — turned
-  on the one failure in editorial UI that costs a reader money.
+  A card marked `affiliate`, `sponsored` or `gifted` that names no home for
+  its disclosure DOES NOT BUILD (guards.ts). No component library ships a
+  paid link that says nothing, and this is the same personality the rest of
+  the kit points at alt text and captions — an invariant is a build error,
+  not a paragraph in a doc nobody reads — turned on the one failure in
+  editorial UI that costs a reader money.
 
-  THREE THINGS ARE TRUE OF THE DISCLOSURE AND ALL THREE ARE STRUCTURAL:
+  THE SENTENCE USED TO BE RENDERED HERE, first, above the picture, wired to
+  the link with aria-describedby. It went in DECISIONS 27: a shelf of them
+  read as a stack of legal banners with products underneath rather than a
+  row of recommendations, and it made the row ragged, because a disclosed
+  card's plate started three lines below an undisclosed one's. What the
+  obligation asks for is proximity and unavoidability, and the two surviving
+  homes both give it — a line touching the row (`disclosedBy="shelf"`,
+  printed once by <ProductShelf>), or the author's own words inside the
+  card's description (`disclosedBy="description"`). Neither is fine print;
+  both are adjacent, in reading order, at reading size.
 
-  1. IT PRECEDES THE LINK IN READING ORDER. It is the first element in the
-     card, before the picture and before the name. A disclosure a reader
-     meets only after the link has already failed at its only job; the FTC's
-     clear-and-conspicuous standard is about being difficult to miss and
-     about the reader being able to take in the disclosure and the link
-     together, not about the sentence existing somewhere on the page. The
-     card cannot be arranged the other way round, because the template does
-     not offer the other order.
+  WHAT IS REFUSED IS SILENCE, and the rule is stronger than the old default
+  sentence was: an author now has to make an explicit statement rather than
+  accept wording they may never have read.
 
-  2. IT IS PROGRAMMATICALLY ASSOCIATED WITH THE LINK. Reading order serves
-     the reader going through the page; `aria-describedby` serves the one who
-     arrived at the link by tabbing or through a link rotor, having skipped
-     everything before it. Both readers meet the sentence before they can
-     act, which is the whole requirement.
+  NEITHER VALUE IS FULLY VERIFIABLE, and that is stated rather than implied.
+  The shelf checks the half a build can see — a member pointing at a
+  disclosure the row does not print fails ITS build — and nothing anywhere
+  can read a sentence and tell whether it discloses anything. Both are typed
+  claims of the kind <Video>'s `silent` is (DECISIONS 12): deliberate,
+  unverifiable, and a real defect when false.
 
-  3. IT IS DOCUMENT TEXT EVERY READER GETS. Not `aria-label`, not visually
-     hidden, not `aria-hidden`, not a tooltip — the markup guard refuses each
-     of those on the hand-written path and the template cannot produce them
-     on this one. A disclosure that only screen reader users get is not a
-     disclosure, and neither is one that only sighted readers get.
-
-  There is a default sentence for each relationship, overridable through the
-  strings surface, and there is NO empty default that would satisfy a
-  presence check while telling the reader nothing. The honest thing is what
-  happens when you type nothing.
-
-  It is a shape check, not legal advice: the kit can see that a sentence
-  exists, precedes the link and is reachable. It cannot see whether it is
-  true, or right for your jurisdiction.
+  It is a shape check, not legal advice: the kit can see that a card names a
+  home for its disclosure, and that a shelf named by a card prints one. It
+  cannot see whether the sentence there is true, or right for your
+  jurisdiction.
 
   ── THE THREE AUDITED DEFECTS, FIXED RATHER THAN CARRIED ─────────────────
 
-  1. NO WHOLE-CARD LINK. The source made the entire card an anchor, which
-     concatenated name + reason + host + the new-tab note into one accessible
-     name — a paragraph where a link rotor wants a phrase. Here the card is
-     not clickable; the NAME is, and it is a link inside its own heading, so
-     one card contributes exactly one link and one heading. The accessible
-     name is "Anker 737 Power Bank example.com (opens in a new tab)" — the
-     product and where it goes, and nothing else. The trade the source made
-     to justify the whole-card link (a focus ring on something visible, and a
-     selectable reason) is kept anyway: the ring is drawn on the name, the
-     card lifts and lights up with it through :focus-within, and the reason
-     was never inside the link to begin with.
+  1. NO WHOLE-CARD ANCHOR — WHICH IS NOT THE SAME AS NO WHOLE-CARD TARGET.
+     The source made the entire card an anchor, which concatenated name +
+     reason + host + the new-tab note into one accessible name — a paragraph
+     where a link rotor wants a phrase. Here the anchor wraps the NAME alone,
+     inside its own heading, so one card contributes exactly one link and one
+     heading and the accessible name is "Anker 737 Power Bank example.com
+     (opens in a new tab)" — the product and where it goes, and nothing else.
+     The card is still the hit area (`wholeCard`, on by default): only the
+     link's ::after is stretched over the body, which is what decouples the
+     target from the name. The focus ring stays on the name and the card
+     lifts and lights its border with it through :focus-within, so the
+     visible response is the card's on either path — the hover plane change
+     is pointer-only, because focus already has the ring. The one real cost
+     is the source's too: an overlay eats pointer events, so the
+     reason cannot be selected with a mouse drag — `wholeCard={false}` hands
+     the target back to the name for a card whose text is meant to be copied.
 
   2. THE REASON IS NOT TRUNCATED. The source line-clamped it to four lines
      with no affordance that anything had been cut, which is the same
@@ -92,23 +93,26 @@
   It is also why the shelf's viewport is itself focusable.
 
   THE PICTURE PLATE, AND THE STATE BEFORE THE PICTURE ARRIVES. Both states
-  occupy the same square, so a half-photographed shelf does not go ragged and
-  a late image moves nothing (the square is fixed by CSS, which is why
-  intrinsic dimensions are optional here rather than a build error as they are
-  on <Figure>). With no image, no <img> is emitted at all — no request, no
+  occupy the same plate — 4/3 by default since DECISIONS 21, not the square
+  it started as — so a half-photographed shelf does not go ragged and a late
+  image moves nothing (the ratio is fixed by CSS, which is why intrinsic
+  dimensions are optional here rather than a build error as they are on
+  <Figure>). With no image, no <img> is emitted at all — no request, no
   broken-image glyph — and the card draws its own monogram, which is different
   on every card and therefore still reads as a row of different things.
 
   SERVED-COMPLETE, ZERO JAVASCRIPT. Nothing here enhances, so there is no
   data-blocks-ready gate to earn (conventions §1): a reader with JavaScript
-  disabled gets the whole card — disclosure, name, link, reason, price, date
-  and all.
+  disabled gets the whole card — name, link, reason, price, date and all.
 
-  BOTH FORMATS. `.mdx` (or any component-capable pipeline) uses this
-  component. Plain-markdown pipelines have no components, so authors hand
-  write the identical markup and assertProductCardMarkup refuses one whose
-  disclosure has gone missing, gone last, or gone hidden. See
-  docs/components/product-card.md for the copy block.
+  BOTH FORMATS, AND THEY DIVERGE ON EXACTLY ONE POINT. `.mdx` (or any
+  component-capable pipeline) uses this component. Plain-markdown pipelines
+  have no components — so no `disclosedBy` to set, no <ProductShelf> guard to
+  lean on, and no props anything can read — which is why the OLD contract
+  still stands there: a hand-written card that declares a relationship prints
+  its own sentence, first, pointed at by the link, and assertProductCardMarkup
+  refuses one that has gone missing, gone last, or gone hidden. See
+  docs/components/product-card.md for the copy block and the divergence.
 */
 
 import {
@@ -154,9 +158,8 @@ interface Props {
   /**
    * The material connection, if there is one. `"affiliate"` = the link earns
    * a commission; `"sponsored"` = the placement was paid for; `"gifted"` =
-   * the product arrived free. Setting it requires a disclosure, and there is
-   * a default one for each — a marked card with an empty disclosure is a
-   * build error.
+   * the product arrived free. Setting it requires `disclosedBy`: a marked
+   * card that names no home for its disclosure is a build error.
    */
   relationship?: ProductRelationship;
   /**
@@ -218,8 +221,8 @@ interface Props {
       right default: the product's name is right beside it as real text, so
       the picture is decoration unless it says something the words do not. */
   imageAlt?: string;
-  /** Intrinsic size, both or neither. Optional — the plate is a fixed square,
-      so layout cannot shift either way. */
+  /** Intrinsic size, both or neither. Optional — the plate's ratio is fixed
+      by CSS, so layout cannot shift either way. */
   imageWidth?: number;
   imageHeight?: number;
   /** Overrides the monogram drawn when there is no image. */
@@ -263,8 +266,8 @@ const {
 }: Props = Astro.props;
 
 /* Merged one entry at a time, never spread: an explicit-undefined override
-   would otherwise clobber a default and render a marked card with no
-   disclosure at all (DECISIONS.md entry 11). */
+   would otherwise clobber a default and drop the new-tab announcement or the
+   date beside a price (DECISIONS.md entry 11). */
 const strings = mergeProductCardStrings(stringOverrides);
 
 /* Prop shapes fail here, at the file that set them (conventions §8). */
@@ -341,8 +344,8 @@ const monogram = mark?.trim() ?? productMonogram(heading);
           /*
             Lazy without exception: a shelf is a row of pictures below the
             fold of everything, and a page may hold several. `decoding="async"`
-            keeps a slow decode off the main thread. The square is fixed by
-            CSS, so width/height are an optimisation rather than a
+            keeps a slow decode off the main thread. The plate's ratio is
+            fixed by CSS, so width/height are an optimisation rather than a
             requirement — they are passed when present because an intrinsic
             size the browser knows early is strictly better than one it infers.
           */

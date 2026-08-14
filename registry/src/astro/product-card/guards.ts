@@ -5,29 +5,35 @@
 
   THE HEADLINE RULE, and the reason this component exists:
 
-  A CARD THAT DECLARES A MATERIAL CONNECTION AND HAS NO DISCLOSURE DOES NOT
-  BUILD. `relationship="affiliate"`, `"sponsored"` or `"gifted"` is a
-  statement that somebody paid, placed, or gave; the disclosure is the
-  sentence that says so to the reader. There is a sensible default for each
-  relationship, so the honest thing is the thing that happens when you type
-  nothing — and there is no empty default that would technically satisfy a
-  presence check. Emptying it, or reducing it to a bare label the reader has
-  to decode, is refused (rule 5 below).
+  A CARD THAT DECLARES A MATERIAL CONNECTION AND NAMES NO HOME FOR ITS
+  DISCLOSURE DOES NOT BUILD. `relationship="affiliate"`, `"sponsored"` or
+  `"gifted"` is a statement that somebody paid, placed, or gave; `disclosedBy`
+  is where the sentence that says so to the reader lives — on the enclosing
+  shelf, or in the card's own description. There is no default, deliberately:
+  the author has to make the statement rather than inherit wording they may
+  never have read (DECISIONS 27).
 
-  The placement half of the rule is structural rather than checked on the
-  component path: the disclosure is the FIRST thing in the card, before the
-  picture and before the link, and it is the link's `aria-describedby` target.
-  The reasoning is in ProductCard.astro's header and in
-  docs/components/product-card.md; the short version is that a disclosure a
-  reader meets after the link has already failed at its only job. On the
-  hand-written markup path nothing is structural, so
-  assertProductCardMarkup() reads the source and refuses a disclosure that
-  comes after the link, that is visually hidden, that is `hidden`, or that
-  nothing points at.
+  THE TWO PATHS DIVERGE HERE, and it is the one place they do.
 
-  This is a SHAPE check, not legal advice. The kit can see whether a sentence
-  exists, whether it precedes the link, and whether assistive technology can
-  reach it. It cannot see whether the sentence is true, whether it is the
+  On the COMPONENT path the card renders no sentence at all, so there is no
+  placement to check: what is checked is that a marked card names a home, and
+  ProductShelf checks the half of that claim a build can see by scanning its
+  own rendered slot.
+
+  On the HAND-WRITTEN MARKDOWN path there is no `disclosedBy` to set, no shelf
+  guard to lean on, and no props for anything to read — so the ORIGINAL
+  contract still holds there, and assertProductCardMarkup() enforces it over
+  the source: a card declaring a relationship prints its own sentence, that
+  sentence precedes the link, nothing hides it from either class of reader, it
+  is not a bare label, and the link points at it with `aria-describedby`. A
+  disclosure a reader meets only after the link has already failed at its only
+  job, and on that path the order is a fact about the file rather than about a
+  template.
+
+  This is a SHAPE check, not legal advice. The kit can see that a card names a
+  home for its disclosure and that the named home exists; on the markdown path
+  it can additionally see that a sentence is there, comes first, and is
+  reachable. It cannot see whether the sentence is true, whether it is the
   right sentence for a given jurisdiction, or whether the arrangement is
   compensated in a way nobody typed into a prop. Nothing here is a compliance
   guarantee and the doc says so in the same words.
@@ -55,12 +61,15 @@
      (WCAG 3.2.5, technique G201), and carries rel="noopener noreferrer".
      New tabs are off by default (WCAG G200).
 
-  5. A DISCLOSURE IS A SENTENCE, NOT A TOKEN. A bare "sp", "spon", "collab",
-     "thanks", "ambassador", "#ad" or "sponsored" is refused, because the
-     FTC's own guidance names exactly those as the shapes ordinary readers do
-     not understand — and so is a disclosure with no letters in it at all
-     ("*", "—", "💰", "123"), which says strictly less than a bare label
-     does. Write what the connection is.
+  5. A DISCLOSURE IS A SENTENCE, NOT A TOKEN — on the markdown path, which is
+     the only path where a sentence passes through this file at all. A bare
+     "sp", "spon", "collab", "thanks", "ambassador", "#ad" or "sponsored" is
+     refused, because the FTC's own guidance names exactly those as the shapes
+     ordinary readers do not understand — and so is a disclosure with no
+     letters in it at all ("*", "—", "💰", "123"), which says strictly less
+     than a bare label does. Write what the connection is. On the component
+     path the sentence is the shelf's or the author's own prose, and no build
+     anywhere can read prose and tell whether it discloses anything.
 
   6. A PRICE CARRIES THE DATE IT WAS TRUE. The kit never fetches a price —
      there is no network call anywhere in this component — so a price on a
@@ -90,11 +99,21 @@ export type ProductCardHeadingLevel = 2 | 3 | 4 | 5 | 6 | "none";
     Zero-JS component, so the surface lives here beside the guards rather
     than in a core behavior (DECISIONS.md entry 16). */
 export interface ProductCardStrings {
-  /** Shown when `relationship="affiliate"`: the link earns a commission. */
+  /*
+    THE THREE DISCLOSURE SENTENCES ARE NO LONGER RENDERED BY ANYTHING. The
+    card printed one before DECISIONS 27; now the sentence lives on the shelf
+    or in the author's own description, so these survive as wording rather
+    than as output — quoted back at the author in the build error that refuses
+    a marked card with no `disclosedBy`, and there to be copied into a shelf's
+    `disclosure` or a card's `reason`. That error quotes the ENGLISH constant
+    below rather than the merged object, so overriding one of these three
+    through `strings` changes nothing anybody sees.
+  */
+  /** For `relationship="affiliate"`: the link earns a commission. */
   disclosureAffiliate: string;
-  /** Shown when `relationship="sponsored"`: the placement was paid for. */
+  /** For `relationship="sponsored"`: the placement was paid for. */
   disclosureSponsored: string;
-  /** Shown when `relationship="gifted"`: the product arrived free. */
+  /** For `relationship="gifted"`: the product arrived free. */
   disclosureGifted: string;
   /**
    * Appended, as visually hidden document text, inside a link that opens a
@@ -121,8 +140,10 @@ export const PRODUCT_CARD_STRINGS: ProductCardStrings = {
  *
  * A plain spread would let an explicit-undefined entry — legal under
  * `Partial<ProductCardStrings>`, and what a template writes when it forwards
- * an optional prop — clobber a default and render a disclosed card with no
- * disclosure at all (DECISIONS.md entry 11, learned in narration).
+ * an optional prop — clobber a default. On this component that would now cost
+ * the new-tab announcement or the price's date rather than a disclosure, the
+ * defect the rule was written for (DECISIONS.md entry 11, learned in
+ * narration); the rule is kit-wide and does not need re-earning per string.
  */
 export function mergeProductCardStrings(
   overrides?: Partial<ProductCardStrings>,
@@ -138,7 +159,9 @@ export function mergeProductCardStrings(
   return merged;
 }
 
-/** Which default sentence a relationship reaches for. */
+/** Which sentence a relationship reaches for. Read by the build error that
+    refuses a marked card with no `disclosedBy`, and by productDisclosure
+    below; nothing renders from it (see ProductCardStrings). */
 const DISCLOSURE_KEY: Record<ProductRelationship, keyof ProductCardStrings> = {
   affiliate: "disclosureAffiliate",
   sponsored: "disclosureSponsored",
@@ -146,12 +169,15 @@ const DISCLOSURE_KEY: Record<ProductRelationship, keyof ProductCardStrings> = {
 };
 
 /**
- * The disclosure this card will render: the author's words when they wrote
- * any, the relationship's default otherwise.
+ * The sentence a relationship reaches for: the author's words when they wrote
+ * any, the kit's wording for that relationship otherwise.
  *
- * Exported because the skin and the guard must agree on the answer — a guard
- * that validated one string while the template rendered another would pass a
- * card that ships blank.
+ * NOTHING IN THE KIT CALLS THIS SINCE DECISIONS 27. The card renders no
+ * sentence, so there is no longer a rendered string for a guard to agree
+ * with — the reason it was exported. It is kept because it is still the
+ * derivation a template needs the moment it does print one, which is the
+ * state every hand-written `.md` card is in, and because it is part of a
+ * copied file's public surface: removing it edits consumers' code.
  */
 export function productDisclosure(
   relationship: ProductRelationship | undefined,
@@ -238,16 +264,27 @@ const REFUSED_SCHEMES: { scheme: string; why: string[] }[] = [
 /** Everything the card was asked to render, as the skin resolved it. */
 export interface ProductCardInput {
   /**
-   * Where this card's disclosure lives. `"shelf"` says the sentence above
-   * the row covers this link. It is a TYPED CLAIM of the same kind as
-   * <Video>'s `silent` — see the note at its use below for what checks it
-   * and what cannot.
+   * Where this card's disclosure lives — the sentence above the row
+   * (`"shelf"`), or the author's own words in `reason` (`"description"`).
+   * Either is a TYPED CLAIM of the same kind as <Video>'s `silent`: see the
+   * note at its use below for what checks it and what cannot.
+   *
+   * THE UNION ON THE NEXT LINE IS STALE, and it is the one thing in this file
+   * the skin disagrees with. ProductCard.astro passes `"shelf" |
+   * "description"`; `"self"` stopped being a value when the card stopped
+   * printing a sentence of its own (DECISIONS 27). Nothing fails in this
+   * repository because the check below reads the field for presence only and
+   * the playground's typecheck does not reach this directory — but a consumer
+   * who typechecks the copy they installed gets an error on `"description"`,
+   * so the union is what needs correcting, not this note.
    */
-  disclosedBy?: "self" | "shelf";
+  disclosedBy?: "shelf" | "description";
   heading: unknown;
   url?: unknown;
   reason?: unknown;
   relationship?: unknown;
+  /** Accepted and never read: the card has taken no `disclosure` prop since
+      DECISIONS 27, and the skin does not pass one. */
   disclosure?: unknown;
   host: unknown;
   newTab: unknown;
@@ -405,7 +442,7 @@ export function assertProductCard(input: ProductCardInput): void {
   if (hasWidth !== hasHeight) {
     fail(subject, [
       "imageWidth and imageHeight must be set together.",
-      "One without the other tells the browser nothing it can use: an aspect ratio needs both numbers. (Neither is required — the card's picture plate is a fixed square by CSS, so layout cannot shift whether or not the intrinsic size is known — but a size the browser learns early is strictly better than one it infers.)",
+      "One without the other tells the browser nothing it can use: an aspect ratio needs both numbers. (Neither is required — the card's picture plate is a fixed shape by CSS, so layout cannot shift whether or not the intrinsic size is known — but a size the browser learns early is strictly better than one it infers.)",
     ]);
   }
 
@@ -553,9 +590,15 @@ export function productMonogram(name: string): string {
 /* --------------------------------------------------------------------------
    DETERMINISTIC IDS
 
-   One counter per build, so the disclosure's id and the link's
-   aria-describedby agree and built HTML stays byte-stable between builds (the
-   figure component's nextFigureId device).
+   One counter per build (the figure component's nextFigureId device), which
+   kept built HTML byte-stable when the card minted an id for its disclosure
+   and pointed the link's aria-describedby at it.
+
+   THE CARD MINTS NOTHING NOW (DECISIONS 27): it has no id-bearing element
+   left, and the skin's import of this function is a leftover. It stays for
+   the same reason productDisclosure does — it is exported from a file
+   consumers copy, and a hand-written card still has to give its disclosure an
+   id for the link to point at.
    -------------------------------------------------------------------------- */
 
 let sequence = 0;
@@ -575,11 +618,18 @@ export function nextProductCardId(): string {
    the first violation and is a no-op on a body with no product card, so it is
    safe to run over everything.
 
+   THE PRE-DECISIONS-27 CONTRACT LIVES ON HERE, and only here: a hand-written
+   card that declares a relationship carries its own sentence, first,
+   reachable, and pointed at by the link. There is no `disclosedBy` to write
+   in a `.md` file and no enclosing component to check one against, so the
+   alternative to this shape is a paid link with nothing on the page to say
+   so. The doc says which form it is documenting at every copy block.
+
    WHAT THIS DELIBERATELY DOES NOT DO is parse HTML. The checks are counts,
    per-tag attribute reads, and source-ORDER comparisons over a string. Order
-   is the one thing a counting guard can see perfectly, and it happens to be
-   the half of the disclosure contract that the component path gets for free —
-   which is why this file exists at all.
+   is the one thing a counting guard can see perfectly, and here it is the
+   whole of the placement contract — on the component path there is no
+   placement left to get wrong.
 
    Class attributes are matched double-quoted — the shape every documented
    copy block uses — so a hand-rolled single-quoted attribute is simply not

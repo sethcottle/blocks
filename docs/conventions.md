@@ -49,7 +49,7 @@ covers your app chrome; blocks covers your words.
   there is bridged** (DECISIONS 20). The shape is exactly:
   `--blocks-<name>: var(<their variable>, light-dark(<light>, <dark>))` — the
   consumer's variable when the page defines it, the kit's measured default
-  when it does not. Two rules follow and both are normative:
+  when it does not. The rules that follow it are all normative:
   - **The bridge hands over the color AND its measurement.** A recorded ratio
     describes the *fallback*, which is the value the kit ships and the only
     one it can measure. A consumer who redefines `--foreground` owns the ratio
@@ -64,6 +64,14 @@ covers your app chrome; blocks covers your words.
     `--blocks-rule-strong`, the leaders, selection, the two small radii) is
     **not** bridged to the nearest-looking one; it is derived by an arithmetic
     written down beside it and then measured.
+  - **`--blocks-bg-row` is the kit's only adjacent plane, so it is the answer
+    for any surface that must step away from the card without owing a contrast
+    floor** — a picture mat, a hovered card body (DECISIONS 21, 27), as well as
+    the hovered row it is named for. Not `--blocks-bg-ground`: under the
+    shadcn palette that is *identical* to `--blocks-bg-raised` in light
+    (`#ffffff` on `#ffffff`) and sits *below* it in dark (`#0a0a0a` behind
+    `#171717`), so a plate painted on it reads as a hole punched through the
+    card in one theme and as nothing at all in the other.
   - **A `.dark` class cannot move `color-scheme`.** With the bridge live,
     bridged tokens follow the consumer's class while every unbridged
     `--blocks-*` token and every UA control follow `color-scheme`. The kit does
@@ -98,13 +106,28 @@ covers your app chrome; blocks covers your words.
   - Lines: `--blocks-rule`, `--blocks-rule-strong`, `--blocks-hairline` (1px)
   - Interaction: `--blocks-focus`
   - Type: `--blocks-font-display|text|mono` falling through
-    `--blocks-font-*-face` hooks; sizes `--blocks-fs-micro|meta|small|body|prose|lede|title`
+    `--blocks-font-*-face` hooks; sizes
+    `--blocks-fs-micro|meta|small|body|prose|lede|title|display|hero`
     (fluid sizes use `clamp()` with a rem term for zoom safety);
-    `--blocks-lh-*`, `--blocks-weight-*`, `--blocks-tracking-*`
-  - Space: `--blocks-space-1` … `--blocks-space-24` on a 4px grid, in rem
-  - Radii: `--blocks-radius-1|2|3|pill`
-  - Motion: `--blocks-dur-instant|fast|base|slow`, `--blocks-ease-out|in-out|snap`,
-    composites `--blocks-transition-quick|base`, and `--blocks-motion-scale`
+    `--blocks-lh-*`, `--blocks-weight-*`, `--blocks-tracking-*`, and
+    `--blocks-label-transform` — casing is a semantic choice, see §5
+  - Space: `--blocks-space-0` … `--blocks-space-32` on a 4px grid, in rem —
+    the number IS the grid step, so the scale is sparse above 6 (…8, 10, 12,
+    16, 20, 24, 32) and a missing step means nothing in the kit needed it
+  - Radii: `--blocks-radius-0|1|2|3|pill`
+  - Motion: `--blocks-dur-instant|fast|base|slow|slower`,
+    `--blocks-ease-linear|out|in-out|snap|snap-hard`, composites
+    `--blocks-transition-quick|base|snap`, and `--blocks-motion-scale`
+  - Layout: `--blocks-measure`, `--blocks-measure-caption`,
+    `--blocks-width-column`, `--blocks-width-wide`, `--blocks-gutter`
+  - Leaders, selection, scrollbars: `--blocks-leader`,
+    `--blocks-leader-active`, `--blocks-selection-bg|fg`,
+    `--blocks-scrollbar-thumb|track`
+  - Consumer accent correction: a brand hex is never painted raw. It goes in
+    as `--blocks-project-accent` and comes out of `.blocks-accent-scope` as
+    `--blocks-project-accent-safe`, with oklch lightness pinned into a legible
+    band and hue and chroma untouched. Raw is not safe by inspection: `#4B00FA`
+    measures 2.53:1 on the kit's dark ground.
 - Component-local knobs (`--blocks-tabs-*`, `--blocks-callout-edge`, …) are the
   per-instance API; document them in the component's doc page.
 - Load-bearing tokens get an inline fallback at the consumption site for
@@ -129,7 +152,11 @@ covers your app chrome; blocks covers your words.
 - **No hex, no raw duration, no font stack in component CSS. Ever.** Components
   ask for what a thing *is* (`--blocks-fs-prose`), never how big it is.
 - Breakpoints cannot be custom properties; use these rem literals and mark each
-  use with `/* bp */`: 34rem, 46rem, 64rem, 76rem.
+  use with `/* bp */`: 34rem, 46rem, 64rem, 76rem (and `33.999rem` where a
+  `max-width` companion is unavoidable). A **container** query is not a
+  breakpoint and is not held to the set — its threshold is a measurement of
+  the component's own content, so it may be any value, provided the arithmetic
+  that produced it is written beside it.
 
 ## 3. Reduced motion — by composition, not duplication
 
@@ -147,9 +174,15 @@ boolean, never the CSS token.
 
 `base.css` (`@layer blocks.base`) ships exactly the primitives components rely
 on, all selectors wrapped in `:where()`: border-box, the button/img/list
-resets, `font: inherit` on form controls, the focus ring
-(`:focus-visible { outline: 2px solid var(--blocks-focus); outline-offset: 2px }`),
-and utilities `.blocks-visually-hidden`, `.blocks-tabular`. Never ship a
+resets, `font: inherit` on form controls, the focus ring, and utilities
+`.blocks-visually-hidden`, `.blocks-tabular`. The ring is
+`outline: 2px solid var(--blocks-focus, CanvasText)` at `outline-offset: 2px`
+on `--blocks-radius-1`, plus a `0 0 0 4px var(--blocks-bg-ground, Canvas)`
+box-shadow that fills the gap the offset opens. Outlines paint over
+box-shadows, so what the shadow adds is a ground-coloured moat, and that is
+what keeps the ring readable when the focused element sits on the hover plane
+or on a per-instance accent. It is also why a component may adjust
+`outline-offset` and nothing else. Never ship a
 universal `* { animation-duration: 0.01ms !important }` catch-all — that is an
 app-level policy, published separately as opt-in.
 
@@ -158,6 +191,24 @@ app-level policy, published separately as opt-in.
 - Meaning is document text, never ARIA-only: prefer visually-hidden spans over
   `aria-label` (text survives machine translation and composes into accessible
   names). Two-channel cues always (WCAG 1.4.1): never color alone.
+- **Casing is a semantic choice, so component CSS never declares
+  `text-transform`.** Chrome computes accessible names *and* `StaticText` runs
+  from RENDERED text, so `text-transform: uppercase` on a label whose source
+  says `Note` hands the platform `NOTE`, and no attribute can take it back —
+  `aria-label` cannot rename a text run. Micro labels therefore route casing
+  through the token — `text-transform: var(--blocks-label-transform, none)`,
+  or through a component knob that chains to it, as `meta-list` and
+  `table-of-contents` do — and `check-distribution` refuses a RAW declaration
+  in registry CSS. The point is that no casing is applied without a consumer
+  being able to switch it off in one line, not that the declaration takes one
+  exact shape. The kit's
+  default is `none` because both sides point one way: some screen readers
+  spell a short run of capitals out, and all-caps flattens the word shape
+  low-vision and dyslexic readers depend on most. What actually says "label"
+  is `--blocks-tracking-micro`, the weight and the dim ink, all of which stay.
+  This shipped wrong in twelve declarations across ten components while four
+  places in the repo asserted it was cosmetic (DECISIONS 24) — a claim about
+  the tree is only ever settled by reading the tree back.
 - Target sizes: 44×44px ideal, 36×36px floor, with the 24px-spacing exception
   computed, not assumed. Show the arithmetic in a comment.
 - Custom elements are named `blocks-<component>` — the component's **full**
@@ -224,6 +275,37 @@ DECISIONS. This is DECISIONS 18's "a pipeline refusal is as strict as the
 skin's guard", applied to the copy-paste path. (Two components — carousel and
 narration — do not satisfy this yet; DECISIONS 19.6.)
 
+**Guards run at three levels, and all three are build errors.** Beside the
+component, as above. At the end of a package's own build:
+`packages/core/scripts/check-dist.mjs` expands core's wildcard
+`./behaviors/*` export against what `tsc` just emitted, and re-derives the
+`sideEffects` list by finding `customElements.define` in each source. Both of
+those fail *silently* — a dropped side-effect entry lets a bundler conclude
+the module is pure and ships a component with no script and no error. And
+across the whole distribution surface: `scripts/check-distribution.mjs`, whose
+seven sections are the registry index against its item documents (1), the
+component docs against §9 (2), the package docs (3), llms.txt against the
+docs' own frontmatter (4), raw `text-transform` in registry CSS (5), every
+`exports` target against what is on disk and what `files[]` packs — including
+every relative specifier inside the emitted `dist/`, which is the only check
+here that opens a file rather than asking whether one exists (6), and the
+manifest fields a publish needs at all (7).
+
+**`pnpm build` runs before the last two**, because they read emitted files and
+`dist/` is gitignored. A check that infers what a build *would* emit rather
+than opening what it did is how 66 unresolvable `.ts` specifiers reached four
+publishable packages with every other check green (DECISIONS 29).
+
+**A guard is not landed until it has been proved by breaking something.**
+Write it, then break a real file on purpose and watch it fail. A guard that
+has only been read has only been believed — and four in one session were
+written wrong and passed a deliberately broken tree: the casing sweep sat
+after check-distribution's success exit; the shelf's singular-disclosure guard
+keyed on an attribute the card never stamps; the framework-suffix guard was
+written below the `continue` that a malformed item trips first; and
+`check-dist.mjs` confirmed that promised files existed without ever opening
+one.
+
 ## 9. The canonical component doc (write once, serve four ways)
 
 Every component has exactly one `docs/components/<name>.md`. It feeds the docs
@@ -249,6 +331,15 @@ a11y_summary: <one line: the accessibility story>
 ## Anti-patterns  — explicit do-nots with the failure each causes
 ```
 
+`a11y_summary` carries more weight than its one line suggests: the
+accessibility-tree audit's checks for a component are written from it, not
+from the component's source (DECISIONS 23). A check written from the source
+can only agree with whatever the source already does, and the one time an
+expectation was invented from what a control *looks like* it contradicted a
+component that had chosen its semantics deliberately. So write a claim
+something can be pointed at — "the marker is a link, navigation and never a
+toggle" — rather than a statement of general good intentions.
+
 ## 10. Definition of done for a component extraction
 
 1. Served-HTML-complete; ready-attribute gating; `[hidden]` restated; print
@@ -258,9 +349,17 @@ a11y_summary: <one line: the accessibility story>
 3. Strings object; no English baked into behavior code.
 4. `data-blocks-part` on every themeable element.
 5. Canonical doc written; registry item JSON written; build guards ported.
-6. `pnpm check` green (astro check + tsc across the workspace), and
-   `pnpm check:distribution` green (registry, docs and llms.txt agree).
-7. §11 satisfied: anything the behavior writes outside its own subtree, binds
+6. `pnpm build`, then `pnpm check` (astro check + tsc across the workspace)
+   and `pnpm check:distribution` (registry, docs, llms.txt, exports, publish
+   metadata) green — in that order, per §8.
+7. At least one claim in `packages/a11y/src/checks.ts`, written from the doc's
+   `a11y_summary` and read back out of Chrome's computed tree. The audit
+   asserts its own coverage against `docs/components/*.md`, so this is not
+   optional: a component without a check fails the run rather than shipping
+   unaudited with everything green. A claim about a *transition* drives the
+   transition — the rest state of a state machine is the half that already
+   works.
+8. §11 satisfied: anything the behavior writes outside its own subtree, binds
    on `document`/`window`, or puts in the top layer is declared in its doc's
    Composes-with line and in the §11.4 table.
 

@@ -748,9 +748,10 @@ from the values and asserted in a test, not written in prose.
 **What remains after this wave:** publishing (npm org + trusted publishing with
 Sigstore provenance, per DECISIONS #5 — configured before the first release),
 and the docs site on blocks.md, whose token pages this wave's specimens exist
-to power. Neither is component work; both are release plumbing. The AT-testing
-program, React skins, theme packs and `@blocks-md/mcp` continue as
-cross-cutting tracks below.
+to power. Neither is component work; both are release plumbing. Most of the
+publishing half has since landed and none of it has been used — see Release
+engineering below. The AT-testing program, React skins, theme packs and
+`@blocks-md/mcp` continue as cross-cutting tracks below.
 
 **Rationale:** the research's sharpest structural finding — "every surveyed kit
 assumes you author JSX/Svelte templates by hand; none address the actual
@@ -920,6 +921,28 @@ per-component statements, and the practitioner community actively debunks
 unverified claims). AGENTS.md already forbids claiming support before a human
 tests the named combination.
 
+**Layer 1 — shipped 2026-08-12 (DECISIONS 22, 23).** `packages/a11y` is a
+private workspace package that drives headless Chrome over the built
+playground, pushes the interactive components through the state transitions
+their docs make claims about, and reads back Chrome's computed accessibility
+tree through CDP. **48 claims across 26 of 26 components** as of 2026-08-14,
+plus a whole-repo sweep for an accessible name that differs from its source
+text by case alone — the count moves with the components. Coverage is
+asserted against `docs/components/*.md`, so a component added without a check
+fails the run — and conventions §10.7 makes a check part of the definition of
+done, so the two hold each other up. It runs in CI on every push and pull
+request, in the same job as the playground build so it audits those bytes and
+not a second copy. `docs/at-testing.md` is the programme; DECISIONS 24 is the
+first defect it found, which was a claim the repo had asserted the opposite of
+in four places.
+
+**Layer 2 — not started, and layer 1 does not move it.** Every support-matrix
+cell in `docs/components/` still reads "not yet verified", because a correct
+tree is necessary and not sufficient: nothing in layer 1 observes speech,
+order, verbosity, interruption, browse-versus-focus mode or a rotor, and it
+only ever asks Chrome. What the harness buys the first human tester is a
+session spent on announcement flow instead of on rediscovering a broken name.
+
 - **Matrix combos, in priority order:** 1) NVDA + Firefox (Windows),
   2) VoiceOver + Safari (macOS), 3) JAWS + Chrome (Windows),
   4) VoiceOver + Safari (iOS), 5) TalkBack + Chrome (Android).
@@ -979,12 +1002,67 @@ makes the a11y knowledge machine-addressable:
   drift (the specimen principle).
 - Per-component AT matrices rendered from structured data, with dates.
 
+### Release engineering
+
+**Nothing has been published.** All four publishable packages sit at 0.0.0,
+the `@blocks-md` npm org is not registered, and `release.yml` is deliberately
+manual-only (`workflow_dispatch`, no push trigger) so nothing can go out by
+accident. What landed on 2026-08-14 is the set of things that have to be true
+first, each of which was false until that day:
+
+- **All four packages build.** core and specimens had none; core's exports map
+  pointed at `src/`, so the published package would have handed every consumer
+  raw TypeScript and asked their toolchain to compile a dependency — which
+  Vite does and webpack's ts-loader and Next.js do not, and which leaves
+  everything that reads types *without* compiling with nothing it can read.
+  The three stylesheet subpaths still resolve to `src/styles/*.css` on
+  purpose: `tsc` copies nothing, so moving them means a bespoke copy step for
+  no gain (DECISIONS 28).
+- **Declarations a consumer can resolve.** Every package emitted `.d.ts` files
+  importing `./name.ts` — 66 specifiers, every one of which would have failed
+  a consumer's typecheck, and none of which tsc, biome, `pnpm check` or the
+  playground could see. `scripts/fix-dts-specifiers.mjs` runs in every build
+  and check-distribution reads the emitted specifiers back (DECISIONS 29).
+- **LICENSE files, and a guard that keeps them.** Four manifests declared
+  `"license": "MIT"` for months with no LICENSE anywhere in the repo, and npm
+  does not hoist a root LICENSE into a member tarball. check-distribution's
+  publish-metadata section now refuses a public package missing description,
+  license, repository, homepage, bugs, author or keywords, refuses a licence
+  claim with no file, and refuses a file that `files[]` does not pack —
+  which publishes the same nothing. `repository` is load-bearing: npm needs it
+  to generate provenance, so a manifest without it fails the publish rather
+  than going out unsigned (DECISIONS 30).
+- **Changesets wired, and validated in CI.** `changeset status` catches a
+  changeset naming a package that does not exist or is private, which the file
+  format accepts and which would otherwise only detonate in `release.yml`
+  after a merge. It is conditional on purpose — run unconditionally it also
+  enforces "every PR touching a package declares a release", which is a real
+  policy with real friction and the author's to choose. One `if` to delete.
+- **CI enforces all of it.** `pnpm build` runs first in both workflows, which
+  it did not before: `pnpm check` is `noEmit`, so nothing proved the artefact
+  a consumer installs compiles, and both `pnpm check` and the playground build
+  were latently broken on a clean checkout because `dist/` is gitignored.
+
+Still open before a first publish, in order: register the `@blocks-md` org,
+configure npm trusted publishing for the scope (Sigstore provenance from the
+first release, DECISIONS 5 — it is harder to retrofit than to start with), and
+swap `release.yml`'s `on:` block to push-on-main. The checklist lives in that
+file.
+
 ### Release milestones
 
-- **0.1 — "The wedge"** (current): callout, disclosure, tabs,
-  footnote-preview shipped; narration lands after its audit; registry +
-  llms.txt live; npm trusted publishing with Sigstore provenance from the
-  first release (DECISIONS #5 — configured before first publish).
+**Where this actually stands.** The component work these milestones stage is
+done — 26 components and four packages, built and green — and none of it is
+released. What is left in every line below is the half no amount of component
+code produces: the docs site, the theme packs, React skins, the MCP server,
+and the AT matrices. Whether that collapses into one first version or keeps
+the staging below is a decision for the first publish, not for this file.
+
+- **0.1 — "The wedge"** (built, not published): callout, disclosure, tabs,
+  footnote-preview and narration shipped; registry + llms.txt live; npm
+  trusted publishing with Sigstore provenance configured *before* the first
+  release rather than retrofitted (DECISIONS #5) — see Release engineering
+  above for what is still open.
 - **0.2 — "Zero incumbents"**: Wave 1 complete (annotated-image,
   before-after, outcome, playground); docs site beta on blocks.md with
   dual-serving and llms-full.txt; first published AT matrices

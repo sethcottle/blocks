@@ -53,12 +53,12 @@ import ProductShelf from '@/components/blocks/product-shelf/ProductShelf.astro';
 import ProductCard from '@/components/blocks/product-card/ProductCard.astro';
 ---
 
-<ProductShelf heading="Power">
+<ProductShelf heading="Power" disclosure>
   <ProductCard as="li" headingLevel={3} heading="Anker 737 Power Bank"
-    url="https://example.com/anker-737" relationship="affiliate"
+    url="https://example.com/anker-737" relationship="affiliate" disclosedBy="shelf"
     reason="24,000 mAh with a 140W USB-C port." />
   <ProductCard as="li" headingLevel={3} heading="Nitecore NB10000 Gen 3"
-    url="https://example.com/nb10000" relationship="affiliate"
+    url="https://example.com/nb10000" relationship="affiliate" disclosedBy="shelf"
     reason="Carbon fibre, 150g." />
 </ProductShelf>
 ```
@@ -66,6 +66,14 @@ import ProductCard from '@/components/blocks/product-card/ProductCard.astro';
 Cards must be `as="li"`: the track is a `<ul role="list">`, which is what
 tells a reader how many products are on the shelf before they start through
 them.
+
+**The shelf discloses for the row, once.** Bare `disclosure` takes the kit's
+group wording; a string is your own. Each card that the sentence covers says
+`disclosedBy="shelf"`, and a shelf carrying such a card while declaring
+nothing fails the build — the cards cannot print a sentence of their own to
+fall back on (DECISIONS 27). A card whose arrangement the row's sentence does
+*not* cover — a gift among affiliate links — takes
+`disclosedBy="description"` and writes its own words into its `reason`.
 
 **A shelf the prose already names.** `label` renders the identical heading
 element, visually hidden — the outline still has it, the scroll region is
@@ -80,6 +88,16 @@ introduces this part of the article:
 
 ```astro
 <ProductShelf heading="Power" headingLevel={3}>…</ProductShelf>
+```
+
+**Card heights.** Every card in the row is as tall as the tallest by default,
+because a row of equal cards is what reads as a set. The height a stretched
+card gains is trailing space below its last fact, not a hole in its middle —
+that distinction is the whole of DECISIONS 26. `hug` turns the stretch off for
+a row of deliberately uneven entries:
+
+```astro
+<ProductShelf heading="Odds and ends" hug>…</ProductShelf>
 ```
 
 **Anything, not only cards.** The layout arithmetic and the focus reveal both
@@ -124,6 +142,19 @@ them from the component if you want them — `<button type="button"
 tabindex="-1" disabled data-blocks-shelf-step="-1">` inside an
 `aria-hidden="true"` wrapper.
 
+**One sentence for a row of marked cards has no hand-written form.**
+`assertProductCardMarkup` reads one card at a time and knows nothing about
+what encloses it, so a hand-written card that declares a relationship — by
+`data-blocks-relationship`, or by `rel="sponsored"` on its link — carries its
+own sentence, and the row-level line beside it would be a second disclosure
+around the same links (see
+[product-card → Plain markdown](./product-card.md#plain-markdown)). The
+shelf's `<p>` above is therefore for a row whose cards do not each declare
+one, and that shape costs the machine-readable half: no `rel="sponsored"`, so
+the crawler is told nothing the reader was told. A row that really is one
+relationship is the case for using the components, where `disclosedBy` and the
+coverage check make one sentence and marked links the same arrangement.
+
 ## The served state, and what enhancement changes
 
 **With JavaScript blocked, failed, or still in flight** this is a heading, a
@@ -157,7 +188,7 @@ true. The text comes from the document, so a translator owns it.
 | `heading` | `string` | — | The shelf's name, rendered visibly as a real heading. Required unless `label` is passed. |
 | `label` | `string` | — | The same heading element, visually hidden, for a shelf the prose above already names. Cannot be combined with `heading`. |
 | `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | The heading element to render. There is deliberately no `"none"`. |
-| `disclosure` | `string \| boolean` | — | One disclosure for the whole row, printed once — beneath it by default, see `disclosurePlacement`. `true` takes the kit's group wording; a string is your own; empty is a build error. Member cards then set `disclosedBy="shelf"` — see [product-card](./product-card.md#one-disclosure-for-a-shelf). A shelf carrying such cards while declaring nothing fails the build, and so does a shelf that declares one while its cards also print their own. |
+| `disclosure` | `string \| boolean` | — | One disclosure for the whole row, printed once — beneath it by default, see `disclosurePlacement`. `true` takes the kit's group wording; a string is your own; empty is a build error. Member cards then set `disclosedBy="shelf"` — see [product-card](./product-card.md#where-the-disclosure-lives). A shelf carrying such a card while declaring nothing fails the build, because the card prints no sentence of its own to fall back on. |
 | `disclosurePlacement` | `"below" \| "above"` | `"below"` | Which side of the row the shelf's disclosure sits on. `"above"` is the stricter reading of "clear and conspicuous" — every link the sentence covers comes after it in the DOM and on screen. `"below"` keeps it adjacent but puts the heading and the products first, which is the shape most editorial shelves take. Both are one line, touching the row, in reading order, at reading size; neither is fine print. |
 | `hug` | `boolean` | `false` | Let each card be only as tall as its own content. Off by default: a row of equal cards is what reads as a set, and ragged bottoms look like a mistake before they look like a choice. The height a stretched card gains is *trailing* space below its last fact, not a hole in its middle — see `--blocks-product-card-facts-push`. Turn `hug` on for a row of deliberately uneven entries. |
 | `strings` | `Partial<ProductShelfStrings>` | English defaults | See below. |
@@ -195,10 +226,11 @@ blocks-product-shelf.blocks-product-shelf        [data-blocks-part="product-shel
 │        aria-labelledby → heading  aria-describedby → hint
 │     └─ ul.blocks-product-shelf__track          [product-shelf-track]
 │           role="list" data-blocks-shelf-track
+│        └─ <slot />                             the cards, as list items
 ├─ p.blocks-product-shelf__disclosure            [product-shelf-disclosure]
-│     the disclosure set — AFTER the scroller by default, before the head's
-│     sibling scroller when disclosurePlacement="above"
-│        └─ <slot />  — the cards
+│     when `disclosure` is set: after the scroller by default, between the
+│     head and the scroller when disclosurePlacement="above" — one element
+│     either way, so the two placements cannot drift apart
 └─ span.blocks-product-shelf__hint               [product-shelf-hint]
       data-blocks-scroll-hint  data-blocks-scroll-keys="…"
 ```
@@ -235,26 +267,29 @@ by construction.
 Contrast, computed against the kit's default palette for both themes
 (light · dark) and recorded in `product-shelf.css`: heading `--blocks-ink` on
 ground 19.80:1 · 18.97:1; step glyph `--blocks-ink-dim` on ground 8.45:1 ·
-10.65:1, lifting to `--blocks-ink` on the raised plane 19.80:1 · 17.18:1 on
-hover; the step's hairline border `--blocks-rule` on ground is 1.26:1 in both
-themes — non-informational furniture, no floor; the disabled step composited at
-0.35 opacity measures 1.80:1 · 2.20:1 (inactive controls are exempt from the
+10.65:1, lifting to `--blocks-ink` on the hover plate 18.16:1 · 14.50:1; the
+hover plate itself, `--blocks-bg-row` on ground, 1.09:1 · 1.31:1; the step's
+hairline border `--blocks-rule` on ground is 1.26:1 in both themes —
+non-informational furniture, no floor; the disabled step composited at 0.35
+opacity measures 1.80:1 · 2.20:1 (inactive controls are exempt from the
 contrast minima, and forced colours carries the state as `GrayText` instead,
 where opacity would not survive).
 
-**The hover's plane channel does nothing in light mode.** On the kit's default
-palette `--blocks-bg-raised` and `--blocks-bg-ground` are both pure white
-(1.00:1) — that is shadcn's light theme, where a card is separated from the page
-by `--border` rather than by a tint — so what a light-mode reader sees on hover
-is the glyph stepping `--blocks-ink-dim` → `--blocks-ink` and the border
-`--blocks-rule` → `--blocks-rule-strong`, not a change of surface. Dark keeps
-the plane at 1.10:1 as well. The state is never one channel, but it is one
-channel shorter in light than the stylesheet's structure suggests.
+**The hover plate is `--blocks-bg-row`, and that is a re-theme correction
+rather than a preference.** It used to be `--blocks-bg-raised`, which was a
+tint above the ground until shadcn's light theme made `--card` and
+`--background` the same white: at 1.00:1 the plate simply did not paint, and
+one of the hover's three channels was gone in one theme. `--blocks-bg-row` is
+the token whose documented role *is* the hover surface, and it paints in both.
+The plate was never the strongest channel anyway — the glyph stepping
+`--blocks-ink-dim` → `--blocks-ink` is — and a pointer-only affordance owes
+nothing under WCAG 1.4.11, since the shelf's own tab stop reaches every card
+these buttons can.
 
-These are the ratios of the defaults the kit ships. `--blocks-ink`,
-`--blocks-ink-faint`, the planes and `--blocks-rule` all bridge shadcn
-variables, so a page that defines `--foreground`, `--background`, `--card` or
-`--border` paints its own palette and owns the ratios that result.
+These are the ratios of the defaults the kit ships. `--blocks-ink`, the planes
+and `--blocks-rule` all bridge shadcn variables, so a page that defines
+`--foreground`, `--background`, `--muted` or `--border` paints its own palette
+and owns the ratios that result.
 
 ## Accessibility
 
@@ -350,14 +385,31 @@ it. Home and End jump to its ends." Continuing into it: a list of *n* items,
 each card in the order it appears in the document. On a shelf whose cards fit,
 none of that is announced, because none of it is there.
 
+The disclosure, when there is one, is read with the row rather than inside it:
+one paragraph before the group or after it, depending on
+`disclosurePlacement`, never repeated per card. It is outside the scroll
+container deliberately — a sentence inside a horizontally scrolling region can
+be scrolled out of sight.
+
 ### What the build guards enforce
 
-Component path (`assertProductShelf`):
+Component path (`assertProductShelf`, plus two disclosure guards):
 
 - `heading` **XOR** `label`, one required, blanks refused. Two names for one
   region can disagree.
 - `headingLevel` is 2–6.
 - `strings.scrollHint` and `strings.scrollKeys` are non-empty.
+- `disclosure=""` is refused (`assertShelfDisclosure`). This is the only
+  sentence any component in the kit prints, so a blank one leaves every paid
+  link in the row disclosed by nothing. Its *shape* is not checked: the
+  bare-label and letterless rules live on product-card's markdown path, so
+  `disclosure="#ad"` builds — a gap, recorded rather than papered over.
+- A member card carrying `disclosedBy="shelf"` inside a shelf that declares no
+  `disclosure` is refused (`assertShelfCoverage`). The slot is rendered once
+  before it is printed — which it has to be anyway, or every card would mint
+  its ids twice — and scanned for `data-blocks-disclosed-by="shelf"`. It is
+  the one half of that claim a build can see; a lone card claiming shelf
+  coverage with no shelf at all is unverifiable from anywhere.
 
 Markup path (`assertProductShelfMarkup(body, file, format)`), for hand-written
 `.md`:
@@ -383,22 +435,23 @@ No cell leaves "not yet verified" without a named human test and a date
 
 ## Anti-patterns
 
-- **Do not disclose twice around one row.** A shelf that prints its own
-  `disclosure` while its cards also print theirs leaves a reader unable to
-  tell which sentence covers which link, and repeating one sentence per card
-  is the noise that stops it being read at all — it also drops every disclosed
-  card's picture below its neighbours', because three lines of disclosure push
-  the plate down. The build refuses it. Set `disclosedBy="shelf"` on the cards
-  the shelf's sentence covers; if one card needs a *different* sentence — a
-  gift among affiliate links — then the shelf does not cover the row, so drop
-  its `disclosure` and let every card carry its own.
+- **Do not disclose twice around one row.** Two sentences around one set of
+  links leaves a reader unable to tell which covers which, and repeating one
+  sentence per card is the noise that stops it being read at all — it also
+  used to drop every disclosed card's picture three lines below its
+  neighbours'. Cards cannot print a sentence any more, so the shape to avoid
+  now is the shelf's `disclosure` plus a copy of the same words in every
+  card's `reason`. Set `disclosedBy="shelf"` on the cards the row's sentence
+  covers, and `disclosedBy="description"` only on a card the row's sentence
+  does *not* cover — a gift among affiliate links.
 - **Do not put non-`<li>` children in the track.** The track is a
   `<ul role="list">`, and a `<div>` or an `<article>` inside it is content
   that happens to be in a list rather than an item of it — the count a reader
   relies on to know how many products there are goes with it. `<ProductCard>`
-  needs `as="li"` here. The shelf cannot check this at build: Astro renders
-  slot content after the component's frontmatter has run, and reading it back
-  would mean putting your own markup through a `set:html` round trip.
+  needs `as="li"` here. The shelf does not check it: the rendered slot it
+  scans for the disclosure claim is a string of your markup, and a counting
+  guard over that would have to decide what "a card" is before it could say
+  whether one is an item — the trust a `<ul>` places in its `<li>`s.
 - **Do not hide the scrollbar.** It is the only affordance that says how much
   more there is and how far in the reader already is, and it is a drag target.
 - **Do not add a wheel listener**, in any variant, for any reason.

@@ -98,7 +98,7 @@
        has already been through the transform, so a label whose source says
        "Note" reaches the platform as "NOTE". Measured, not assumed:
        packages/a11y/src/casing.ts reports every name that differs from its
-       source by case alone, and it found the leak in eleven components —
+       source by case alone, and it found the leak in ten components —
        "On this page" as "ON THIS PAGE", a breadcrumb reading "Instrument
        landing systems" as "INSTRUMENT LANDING SYSTEMS".
 

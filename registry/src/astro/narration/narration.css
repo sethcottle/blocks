@@ -130,7 +130,11 @@
   }
 
   /* Ink-dim on the raised plane: light 8.45:1 · dark 9.65:1 (AAA at any
-     size; this is 11px uppercase, the kit's micro tier). */
+     size; this is 11px, the kit's micro tier). The badge is the author's own
+     words, set in the case the author wrote them: uppercasing them here is how
+     a badge reading "Synthesized narration" reached the accessibility tree as
+     "SYNTHESIZED NARRATION" (DECISIONS 24), so casing is a token now,
+     defaulting to none. */
   .blocks-narration__badge {
     color: var(--blocks-ink-dim, CanvasText);
     font-size: var(--blocks-fs-micro, 0.6875rem);

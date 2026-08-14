@@ -160,16 +160,32 @@ getTokenSource({
 
 ## What ships
 
+The TypeScript is compiled; `src/` ships alongside `dist/` so the declaration
+and source maps resolve to real source in an editor.
+
 ```
-src/colour.ts        WCAG luminance, oklch, CSS Color 4 §13 gamut mapping. Zero dependencies.
-src/token-source.ts  the CSS custom-property scanner, light-dark() and theme scopes
-src/render.ts        the one place a specimen's HTML is written
-src/guards.ts        prop guards + the drift guard
-src/strings.ts       every English string, overridable
-src/styles/specimen.css
+dist/index.js        the emitter, the parser, the colour math, the guards, the strings
+dist/node.js         read a token file from disk (the only Node-touching module)
 src/astro/*.astro    the three components
-src/node.ts          read a token file from disk (the only Node-touching module)
+src/styles/specimen.css
 ```
+
+Both `dist` entries carry a `.d.ts`. Behind `dist/index.js`: `colour.ts` (WCAG
+luminance, oklch, CSS Color 4 §13 gamut mapping — zero dependencies),
+`token-source.ts` (the custom-property scanner, `light-dark()` and theme
+scopes), `render.ts` (the one place a specimen's HTML is written),
+`guards.ts` (prop guards plus the drift guard) and `strings.ts`.
+
+**The two halves resolve from different places, deliberately.** A `.astro`
+file is source by nature — only Astro's compiler reads one — so the three
+components and the stylesheet ship verbatim out of `src/` and are compiled by
+whatever compiles them. `@blocks-md/specimens/node` cannot do that: it is a
+Node-shaped API (`readFileSync`, `import.meta.resolve`) loaded by Node
+itself, from an eleventy config or an `astro.config.mjs`, and Node refuses to
+strip types from anything under `node_modules` — shipped as `.ts` it was
+unloadable the moment the package was installed rather than symlinked. The
+workspace never showed it, because in-workspace this package is a pnpm
+symlink read through Vite.
 
 ## Licence
 

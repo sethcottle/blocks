@@ -88,13 +88,22 @@
   consumer who wants the landmark writes the <section> themselves; a consumer
   who does not cannot be given one by accident.
 
-  THE SHELF DOES NOT DISCLOSE FOR ITS CARDS. Every disclosure lives on the
-  card it is about, before that card's link, associated with it — because the
-  reader has to be able to take in the disclosure and the link together, and a
-  single line at the top of a shelf is not where somebody arriving at the
-  fourth card is looking. There is deliberately no shelf-level `disclosure`
-  prop that could be mistaken for a substitute. See
-  docs/components/product-card.md.
+  THE SHELF DISCLOSES FOR ITS ROW, ONCE. It did not, and the argument for
+  that was that somebody arriving at the fourth card never saw a line at the
+  top. What it produced was six copies of one sentence, which is not six times
+  the diligence — it is the noise that stops a disclosure being read, and it
+  made the row ragged besides, because three lines of disclosure pushed a
+  card's picture down while an undisclosed card's started at the top
+  (DECISIONS 25, 27). One line touching the row is what the obligation asks
+  for: proximity and unavoidability, in reading order, at reading size.
+  `disclosurePlacement` decides which side of the row it sits on.
+
+  The cards cannot print one at all any more, so this is not a substitute for
+  anything — it is the only place a shelf's disclosure can be. A member card
+  says `disclosedBy="shelf"` to name this sentence as its own, and that claim
+  is CHECKED here rather than trusted: the slot is rendered before it is
+  printed, and a shelf carrying such a card while declaring no sentence fails
+  the build. See docs/components/product-card.md.
 
   SERVED-COMPLETE (conventions §1). With JavaScript blocked, failed, or still
   in flight, this is a heading, a named and described focusable horizontal
@@ -128,21 +137,21 @@ interface Props {
       outline, so this is yours. Default 2. */
   headingLevel?: ProductShelfHeadingLevel;
   /**
-   * ONE DISCLOSURE FOR THE WHOLE SHELF, printed once above the row.
+   * ONE DISCLOSURE FOR THE WHOLE SHELF, printed once, touching the row —
+   * beneath it unless `disclosurePlacement` says otherwise.
    *
    * A shelf of six affiliate cards was six copies of the same sentence, which
    * is noise rather than diligence — and noise is the thing that stops a
    * disclosure being read. FTC-style "clear and conspicuous" asks for a
-   * disclosure a reader cannot miss BEFORE the links it covers; one line
-   * immediately above the row satisfies that for every card in it, and reads
-   * as a statement about the shelf, which is what it is.
+   * disclosure a reader cannot miss, unavoidable in the medium; one line
+   * against the row satisfies that for every card in it, and reads as a
+   * statement about the shelf, which is what it is.
    *
    * Pass the sentence, or `true` for the kit's default wording. Member cards
-   * then set `disclosedBy="shelf"` to suppress their own copy — which is a
-   * DECLARATION, not a mute switch: the card's guard still refuses a
-   * relationship with no disclosure anywhere, it just accepts this one as
-   * the place it lives. A card that claims the shelf covers it while sitting
-   * in a shelf that declares nothing is a build error.
+   * then set `disclosedBy="shelf"` to name this sentence as theirs — a
+   * DECLARATION, not a mute switch: the card's own guard still refuses a
+   * relationship that names no home at all, and this shelf refuses a card
+   * that points at a sentence it does not print.
    */
   disclosure?: string | boolean;
   /**
@@ -219,9 +228,9 @@ const hintId = `${uid}-hint`;
 const name = heading ?? label ?? "";
 
 /* `true` takes the kit's group wording; a string is the author's own. An
-   empty string is the one shape that is refused rather than rendered — a
-   blank disclosure is the failure this whole feature exists to prevent, and
-   it must not be reachable through the shelf either. */
+   empty string is the one shape that is refused rather than rendered: this is
+   the only sentence any component in the kit prints, so a blank one leaves a
+   whole row of paid links disclosed by nothing. */
 /*
   THE SLOT IS RENDERED ONCE, HERE, so it can be scanned before it is printed.
   A card that points at this shelf's disclosure stamps

@@ -158,8 +158,8 @@ Style by part, not by class, and your rules survive kit refactors:
 
 ```css
 [data-blocks-part="tabs-tab"] {
-  text-transform: uppercase;
   font-size: var(--blocks-fs-small);
+  letter-spacing: var(--blocks-tracking-micro);
 }
 
 [data-blocks-part="tabs-list"] {

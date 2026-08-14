@@ -16,7 +16,8 @@
 #      below — no NPM_TOKEN secret exists or should ever be added.
 #   3. DONE — @changesets/cli is in the root devDependencies and
 #      `.changeset/config.json` is committed (baseBranch "main", access
-#      "public", the three private packages ignored).
+#      "public"). The three private packages are excluded by
+#      `"privatePackages": false`, not by the `ignore` list, which is empty.
 #   4. Replace the `on:` block with:
 #        on:
 #          push:

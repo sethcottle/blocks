@@ -124,9 +124,15 @@ at reading size rather than as a tracked micro label:
 [data-blocks-part='breadcrumbs-list'] {
   font-size: var(--blocks-fs-small);
   letter-spacing: var(--blocks-tracking-normal);
-  text-transform: none;
 }
 ```
+
+Crumbs are set in the case you wrote them in. The trail was uppercased by CSS
+until the accessibility-tree audit read "Instrument landing systems" back as
+"INSTRUMENT LANDING SYSTEMS": a crumb's link text is its accessible name, and
+`text-transform` changes the text Chrome computes that name from. Casing is
+`--blocks-label-transform` (default `none`) across the kit — set it, and every
+link in the trail is renamed, which is a decision worth making deliberately.
 
 The type and colour ramps are the kit's: crumbs ask for `--blocks-ink-dim`
 and lift to `--blocks-ink` on hover/focus, the current page sits at

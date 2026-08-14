@@ -280,8 +280,8 @@ Two documented caveats:
 
 1. **The mechanism is CSS-dependent.** With stylesheets off, or in a reader
    mode that strips `display: none`, both values are announced back to back.
-2. **CSS cannot select a computed `color-scheme`.** The kit's theming API is
-   `color-scheme` (DECISIONS #3), and `light-dark()` follows it — so the
+2. **CSS cannot select a computed `color-scheme`.** The kit's own theme switch
+   is `color-scheme` (DECISIONS #3), and `light-dark()` follows it — so the
    *swatches* always paint correctly. The *printed* half follows the OS
    preference, which is the kit default (`color-scheme: light dark`). A site
    that pins a theme against the OS marks the pinned scope with

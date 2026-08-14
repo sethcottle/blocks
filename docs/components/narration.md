@@ -216,7 +216,7 @@ blocks-narration[data-blocks-ready][role=region][aria-labelledby=id]
 │   ├── ✚ div.blocks-narration__inner           data-blocks-part="narration-inner"
 │   │   ├── ✚ .blocks-narration__lead           data-blocks-part="narration-lead"
 │   │   │   ├── ✚ button.blocks-narration__play data-blocks-part="narration-play"   (name: hidden span)
-│   │   │   │   └── ✚ .blocks-narration__transport (aria-hidden morphing glyph)
+│   │   │   │   └── ✚ .blocks-narration__transport  data-blocks-part="narration-transport"  (aria-hidden morphing glyph)
 │   │   │   └── ✚ .blocks-narration__meter      data-blocks-part="narration-meter"  (aria-hidden, 5 bars)
 │   │   ├── ✚ .blocks-narration__track          data-blocks-part="narration-track"
 │   │   │   ├── ✚ .blocks-narration__track-head data-blocks-part="narration-track-head"

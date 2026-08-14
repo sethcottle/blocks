@@ -1,6 +1,6 @@
 /*
-  blocks — product card: one recommendation, its disclosure, and nothing that
-  moves on its own.
+  blocks — product card: one recommendation, and nothing that moves on its
+  own.
 
   NOTHING IN THIS FILE HIDES OR REARRANGES ANYTHING, so there is no
   [data-blocks-ready] gate to write (conventions §1.2). The card is a static
@@ -19,18 +19,18 @@
   CONTRAST, computed with packages/specimens/src/colour.ts — the WCAG 2.x
   relative-luminance formula, never an estimate (conventions §2) — against the
   kit palette, for both themes, light first. The card's plane is
-  --blocks-bg-raised. The picture plate is the adjacent plane, --blocks-bg-row;
-  the disclosure has no plane of its own and sits on the card.
+  --blocks-bg-raised. The picture plate is the adjacent plane, --blocks-bg-row,
+  and so is the whole-card hover fill.
 
     name / price      --blocks-ink on raised        19.80:1 · 17.18:1   AAA
-    disclosure /
     reason / host /
     availability      --blocks-ink-dim on raised     8.45:1 ·  9.65:1   AAA
     monogram          --blocks-ink-dim on row        7.75:1 ·  8.14:1   AAA†
-    hover underline   --blocks-accent on raised     17.93:1 · 14.23:1   AAA
+    hover underline   --blocks-accent on raised     17.93:1 · 14.23:1   AAA§
     card hairline     --blocks-rule on ground        1.26:1 ·  1.26:1   furniture
     plate hairline    --blocks-rule on row           1.16:1 ·  1.04:1   furniture‡
     plate vs card     row on raised                  1.09:1 ·  1.18:1   furniture
+    hover vs card     row on raised                  1.09:1 ·  1.18:1   furniture
 
   WHAT A RATIO HERE DESCRIBES. The kit's colour tokens bridge the consumer's
   shadcn variables with the kit's measured defaults as var() fallbacks
@@ -62,17 +62,22 @@
     longer decoration, since the host is part of the link's accessible name, so
     it moved up to --blocks-ink-dim and stayed there.
 
-  THE PLANES STOPPED SEPARATING IN LIGHT, and that is the one thing the
-  neutral palette changed here. shadcn's light theme makes --background and
-  --card the same white, so the recess under the disclosure and under the
-  picture plate is 1.00:1 there — not a shade, nothing at all. Both bands are
-  therefore carried entirely by their hairlines in light mode, which is why
-  the disclosure's is --blocks-rule-strong rather than --blocks-rule (see its
-  block below) while the plate's, which is decoration, is not. The three
+  § The hover underline is drawn only when the NAME is the target. On a
+    whole-card target it points at the heading while the hit area is the card,
+    so the plane fill in the row above carries the state there instead
+    (DECISIONS 27). The ratio is recorded either way because a consumer who
+    sets --blocks-product-card-link-decoration brings the underline back.
+
+  THE GROUND PLANE DOES NOT SEPARATE IN LIGHT, which is why nothing here uses
+  it. shadcn's light theme makes --background and --card the same white, so a
+  region recessed to --blocks-bg-ground measures 1.00:1 against the card there
+  — not a shade, nothing at all — while in dark it is darker than the card and
+  reads as a hole punched through it. The plate and the whole-card hover fill
+  therefore both sit on --blocks-bg-row, the palette's own ADJACENT plane,
+  which steps away from the card in both themes (DECISIONS 21). The four
   "furniture" pairs carry no meaning and owe no contrast minimum of any kind
-  (conventions §2: decorative hairlines have no floor); every fact on the card
-  is words, and the disclosure is a sentence (conventions §5 — never a line
-  alone).
+  (conventions §2: decorative hairlines and decorative planes have no floor);
+  every fact on the card is words.
 */
 
 @layer blocks.components {
@@ -136,14 +141,17 @@
     path. A card with no url never lights up, because it would be promising
     something it cannot do — the source's rule, kept.
 
-    Two channels, never colour alone (WCAG 1.4.1): the border strengthens AND
-    the name gains an underline. Measured, and the order of those two is not
-    arbitrary: the border step is --blocks-rule → --blocks-rule-strong, which
-    against the card's plane is 1.26:1 → 1.48:1 light and 1.14:1 → 1.34:1 dark
-    — a real change but a quiet one at hairline weight, and quieter still in
-    the dark theme. The UNDERLINE is the channel a reader actually catches,
-    and it is a shape rather than a hue, so it survives greyscale, forced
-    colours and a consumer's retint. The 2px lift is decorative and multiplied by
+    Two channels, never colour alone (WCAG 1.4.1), and WHICH two depends on
+    what the target is. The border strengthens in both cases: --blocks-rule →
+    --blocks-rule-strong is 1.26:1 → 1.48:1 light and 1.14:1 → 1.34:1 dark, a
+    real change but a quiet one at hairline weight and quieter still in dark.
+
+    On a WHOLE-CARD target the second channel is the card's own plane moving
+    to --blocks-bg-row, because an underline under the heading points at the
+    heading while the hit area is the card (DECISIONS 27). On a card where
+    only the NAME is the target — wholeCard={false} — the second channel is
+    that underline, which is a shape rather than a hue and so survives
+    greyscale, forced colours and a consumer's retint. The 2px lift is decorative and multiplied by
     --blocks-motion-scale, so reduced motion removes the travel and leaves
     both signals intact. Inline fallback 0, not 1: with tokens.css absent no
     reduced-motion signal reaches the CSS at all, so identity is the only
@@ -189,17 +197,15 @@
   /* ==========================================================================
      THE PICTURE PLATE
 
-     Both states occupy the same square, so a half-photographed shelf stays a
-     shelf and an image landing later moves nothing. Recessed to
-     --blocks-bg-ground against the card's --blocks-bg-raised, so it reads as
-     a plate the product sits on rather than as part of the card — in the dark
-     theme, at 1.10:1. In light that pair is 1.00:1 and the recess does not
-     paint at all, leaving the plate's --blocks-rule hairline (1.26:1) to draw
-     it. Unlike the disclosure's band this one is pure decoration behind a
-     photograph, so it is left on the same rule as the card's own edge and
-     owes no floor.
+     Both states occupy the same box, so a half-photographed shelf stays a
+     shelf and an image landing later moves nothing. It is --blocks-bg-row
+     against the card's --blocks-bg-raised — the adjacent plane, 1.09:1 light
+     · 1.18:1 dark — so it reads as a mat the product sits on rather than as
+     part of the card. Pure decoration behind a photograph, so its hairline is
+     left on the same rule as the card's own edge and it owes no floor; the
+     reasoning for both, and for the 4/3, is in the block below.
 
-     The square is fixed HERE rather than by the file's intrinsic size, which
+     The RATIO is fixed HERE rather than by the file's intrinsic size, which
      is what makes the image optional in the props and makes layout shift
      structurally impossible whether or not the dimensions are known.
      ========================================================================== */
@@ -213,7 +219,7 @@
 
     --blocks-bg-row is the palette's own adjacent plane and behaves the same
     way in both themes: a step AWAY from the card rather than through it
-    (#262626 on #171717 dark, #f5f5f5 on #ffffff light — 1.31:1 and 1.09:1).
+    (#f5f5f5 on #ffffff light, #262626 on #171717 dark — 1.09:1 and 1.18:1).
     Pure decoration behind a photograph, so it owes no floor; what it owes is
     to look like a surface, which the ground plane did not.
 
@@ -273,9 +279,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--blocks-space-1, 0.25rem);
-    /* Fills the rest of the card so the facts can be pushed to the bottom
-       edge and line up across a shelf whose reasons run to different
-       lengths. */
+    /* Fills the rest of the card, so the spare height a stretched shelf card
+       gains lands below the last fact rather than inside the text — and so
+       --blocks-product-card-facts-push has something to push against when a
+       uniform row does want its prices aligned. */
     flex: 1 1 auto;
     padding: var(--blocks-product-card-pad, var(--blocks-space-3, 0.75rem));
   }
@@ -322,9 +329,10 @@
     OF TEXT, where colour alone is what separates it from the words around it.
     This link is not in a block of text: it is the card's heading, alone in
     its own box, inside a bordered card whose only interactive element it is.
-    Hover and focus still add the underline — shape first, ink second — and a
-    consumer who wants it at rest sets one token rather than editing this
-    file.
+    Hover and focus add the underline only when the NAME is the target
+    (wholeCard={false}); a whole-card target gets the plane change instead,
+    for the reason recorded above the hover rules. A consumer who wants an
+    underline at rest sets one token rather than editing this file.
   */
   .blocks-product-card__link {
     display: flex;
@@ -435,19 +443,21 @@
   }
 
   /*
-    Pushed to the bottom edge so prices line up across a shelf whose reasons
-    run to different lengths — and ONLY there. On a lone inline card the
-    text column is as tall as the picture beside it, so the same push turned
-    every unused pixel into a gap between the sentence and the price: the
-    card read as three things adrift rather than one block of facts. The
-    inline layout below cancels it.
-  */
-  /*
-    NOT `auto` ANY MORE. Pushing the facts to the card's bottom edge is only
-    right when something else has made the card taller than its content —
-    i.e. a shelf running `cardHeight="equal"`, which sets the push itself. On
-    a content-height card the auto margin did nothing; on a stretched one it
-    was what turned a missing price into a visible hole.
+    NOT `auto` ANY MORE, and the default of 0 is the fix rather than an
+    omission (DECISIONS 26). Pushing the facts to the card's bottom edge only
+    does anything when something else has made the card taller than its
+    content — which on a shelf is every card but the tallest, since the track
+    stretches by default. Paired with the stretch, `auto` put a third of a
+    card's worth of empty plane between the name and the price of any card
+    with no reason: a hole in the MIDDLE of the card, which is worse than the
+    ragged bottoms it was avoiding. Left at 0, the spare height goes below the
+    last fact, where it reads as ordinary card padding.
+
+    Aligned prices are still one line away — set
+    --blocks-product-card-facts-push: auto on a shelf whose cards ALL have a
+    price. The inline layout below cancels it either way: a lone card's text
+    column is as tall as the picture beside it, so a push there turns every
+    unused pixel into a gap between the sentence and the price.
   */
   .blocks-product-card__facts {
     margin-block-start: var(--blocks-product-card-facts-push, 0);
@@ -491,18 +501,19 @@
      THE INLINE LAYOUT
 
      Picture beside the words rather than above them: the shape a single card
-     in the middle of an article usually wants, where a full-width square
+     in the middle of an article usually wants, where a full-width
      photograph would out-shout the paragraph it is illustrating. DOM order is
-     identical — the disclosure is still first, and nothing here reorders
-     anything, so what a screen reader hears and what a sighted reader sees
-     stay in step (no `order`, no `row-reverse`, anywhere in this file).
+     identical — nothing here reorders anything, so what a screen reader hears
+     and what a sighted reader sees stay in step (no `order`, no
+     `row-reverse`, anywhere in this file).
      ========================================================================== */
 
   .blocks-product-card[data-blocks-layout="inline"] .blocks-product-card__body {
-    /* A grid rather than a flex row, because the disclosure has to span both
-        columns while the plate and the text share the row below it — which is
-        exactly what a two-column grid with one full-width row does, without a
-        wrapper element the DOM does not need. */
+    /* A grid rather than a flex row. It was a grid originally so a
+        full-width disclosure row could sit above the plate and the text; the
+        disclosure is gone (DECISIONS 27) and this stays, because two tracks
+        with a fixed first column is what the shape is, and a flex row would
+        need a basis and a shrink rule to say the same thing. */
     display: grid;
     grid-template-columns: var(--blocks-product-card-plate-size, 6rem) 1fr;
   }
@@ -574,15 +585,14 @@
      FORCED COLORS (conventions §1.5)
 
      What survives on its own: every word (repainted to CanvasText), the focus
-     ring (the system's), the link's underline on hover and focus (a shape),
-     and the heading and link semantics (never painted). What does not: both
-     planes. Forced colours flatten author backgrounds to Canvas, so the
-     disclosure's recessed band and the picture plate's recess both disappear
-     — and the disclosure losing its band is the one that matters, because the
-     band is what stops the sentence reading as the first line of the card's
-     copy. Its hairline and the plate's are therefore restated in system
-     colour, which cannot be switched off by a consumer's token because no
-     token is consulted.
+     ring (the system's), the link's underline on hover and focus where it is
+     drawn at all (a shape), and the heading and link semantics (never
+     painted). What does not: the planes. Forced colours flatten author
+     backgrounds to Canvas, so the picture plate's mat and the whole-card
+     hover fill both disappear. The plate's hairline is therefore restated in
+     system colour, which cannot be switched off by a consumer's token because
+     no token is consulted; the hover fill has nothing to restate, which is
+     why the card's border does the work below.
 
      The card's own border is left to the UA's forcing rather than restated:
      it is already a real border with a real width, so forcing gives it a
@@ -595,8 +605,7 @@
 
   @media (forced-colors: active) {
     /* The plate's fill is the system's here, so its hairline is the only
-       thing left saying "a picture belongs in this region". The disclosure
-       needs nothing: it is words, in system text, first in the card. */
+       thing left saying "a picture belongs in this region". */
     .blocks-product-card__plate {
       border-color: CanvasText;
     }
@@ -612,11 +621,10 @@
 
      The card prints as the card. Backgrounds are the one thing browsers drop
      on paper by default, which is why nothing in this component depends on
-     one for meaning: the disclosure is words in the card's own ink, the plate
-     keeps its edge, and every fact is words. `break-inside: avoid` stops a
-     recommendation being split across two sheets — and, specifically, stops a
-     disclosure printing at the foot of one page with the link it belongs to
-     on the next, which is the paper version of putting it after the link.
+     one for meaning: the plate keeps its edge and every fact is words.
+     `break-inside: avoid` keeps one recommendation on one sheet, so a card's
+     name never prints at the foot of a page with the price it belongs to on
+     the next.
 
      The lift is removed so a printed card sits on its own baseline. Same
      (0,1,0) specificity as the screen rules, later in source, so they win —

@@ -263,9 +263,11 @@ invisible.)
   the gap, and entering the panel cancels the close; persistent — the panel
   stays until hover/focus leaves, Escape, scroll, or an outside click.
 - **The generated "Footnotes" heading is made visible**, styled down to a
-  micro label. A reader scrolling past the last paragraph needs to know why
-  the numbering restarted; a heading only assistive technology can reach
-  tells half the audience. It stays an `<h2>` so the outline is honest.
+  micro label — but not into capitals, which is what the kit used to do here
+  and what put "FOOTNOTES" in the heading rotor. A reader scrolling past the
+  last paragraph needs to know why the numbering restarted; a heading only
+  assistive technology can reach tells half the audience. It stays an `<h2>`
+  so the outline is honest.
 - Touch never opens the panel — a tap goes straight to the note, as a link
   should. Without the Popover API, the panel is not offered at all (no
   fallback positioning that could be clipped); the naming pass still runs.

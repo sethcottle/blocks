@@ -1655,7 +1655,7 @@ single-element assertion can see it.
 *2026-08-12 — resolves the open finding in #22; adds a guard.*
 
 `text-transform: uppercase` moves to `--blocks-label-transform`, default
-`none`, across the eleven components that used it. Two guards hold it:
+`none`, across the ten component stylesheets that used it (eleven declarations — footnote-preview carried two). Two guards hold it:
 `check-distribution` refuses a raw `text-transform` declaration in registry
 CSS, and the audit sweeps every demo page for a name that differs from its
 source by case alone.
@@ -1930,7 +1930,7 @@ the exports map. It surfaced only when a guard started reading emitted
 specifiers back — which is the general lesson: every check in this repo asked
 whether a promised file EXISTS, and none of them opened one.
 
-Section 5 of `check-distribution.mjs` now reads them, for every package.
+Section 6 of `check-distribution.mjs` now reads them, for every package.
 
 ### The adversarial pass earned its cost
 
@@ -2025,3 +2025,57 @@ written, which is the policy "every PR touching a package must declare a
 release". That is a real policy with real friction and it is the author's to
 choose, not a side effect of wanting malformed changesets caught. The `if` is
 one line to delete.
+
+## 31. The docs were brought back into agreement with the code, and the pass that did it was wrong 45 times
+
+*2026-08-14 — the last thing before a first publish.*
+
+Five lanes rewrote every documentation surface against the code. **All five
+came back inaccurate from their verifiers**, with 45 findings between them.
+That ratio is the entry: a documentation pass is the single easiest place to
+produce confident, plausible, false text, because nothing executes it.
+
+**The instructive failure is fabrication, not staleness.** The before/after
+lane wrote — in a stylesheet comment and again in a component doc — that the
+badges were uppercased "until the accessibility-tree audit read the badge back
+as BEFORE". The badges are `aria-hidden`. They were never in the accessibility
+tree; the audit could not have seen them, and the leak that motivated
+DECISIONS 24 does not reach them. The change was still right, for the other
+half of that argument (all-caps flattens word shape at 11px), but the reason
+given was invented to fit. Both places now say what is true.
+
+Nearly as bad, `docs/components/tabs.md` gained a theming sample recommending
+`text-transform: uppercase` on `[data-blocks-part="tabs-tab"]`. A tab's
+accessible name IS its text content, so that sample reintroduces the exact
+defect 24 removed, in the doc that teaches people to theme.
+
+**My own errors, propagated.** "Eleven components" appeared in DECISIONS 24,
+tokens.css and check-distribution — it is eleven DECLARATIONS across ten
+component stylesheets (footnote-preview had two). DECISIONS 29 and
+fix-dts-specifiers.mjs both cited "section 5" for the emitted-specifier check,
+which is section 6. And section 6's own header still described the
+source-inference logic I had deleted from its body one commit earlier — the
+description outlived the code, in a file whose whole purpose is catching that.
+
+Worth recording that a verifier was wrong too: it reported twelve declarations
+across ten stylesheets. `git show 445aa49` has eleven. Adversarial review is
+not an oracle; it is another draft to check.
+
+**Defects the pass surfaced in code, now fixed.** `ProductCardInput.disclosedBy`
+was still typed `"self" | "shelf"` while the skin passes `"shelf" |
+"description"` — dormant here because `astro check` does not typecheck
+`registry/`, and TS2322 for any consumer typechecking their installed copy.
+`assertShelfCoverage` printed advice that cannot be followed ("drop
+disclosedBy from the card so it prints its own" — cards print nothing now, and
+dropping it is itself a build error). The registry `docs` strings for both
+product components — the payload the shadcn MCP server hands an agent at
+install time — still described the removed per-card disclosure, one of them
+instructing the reader to do the exact opposite of DECISIONS 25.
+
+**Still open, deliberately.** `assertProductCardMarkup` enforces the pre-27
+contract on the hand-written markdown path — a marked card must print its own
+sentence, `aria-describedby`-associated — while the component prints none and
+`product-card.css` no longer styles that element. The two paths genuinely
+disagree and the fix is a decision, not an edit: either the guard moves to a
+`data-blocks-disclosed-by` check, or the CSS comes back. Recorded here rather
+than settled quietly at the end of a long day.

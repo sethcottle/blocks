@@ -169,9 +169,13 @@ caller knows which set these are the ends of; "navigation" repeated three
 times in a landmark list is the failure it prevents.
 
 **The direction word is real text inside the link.** The accessible name is
-"Previous, LittleLink", computed from content. No arrow glyphs appear
-anywhere: some screen readers announce "‹", some say nothing, and none of
-them say "previous". Because it is text and not a glyph, it is also
+"Previous, LittleLink", computed from content — *rendered* content, which is
+why the word is no longer uppercased by CSS: `text-transform` runs before that
+computation, so the name arrived as "PREVIOUS, LittleLink". Casing is
+`--blocks-label-transform` (default `none`) if you want the old look and its
+cost. No arrow glyphs appear anywhere: some screen readers announce "‹", some
+say nothing, and none of them say "previous". Because it is text and not a
+glyph, it is also
 translatable — through `strings`, which is the one gap the audit found on the
 source (the landmark label was configurable while the direction words were
 baked-in English).

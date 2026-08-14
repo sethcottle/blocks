@@ -163,19 +163,53 @@ zero-specificity (`:where()`). The consequence is the whole theming story:
 - **Tokens** are namespaced `--blocks-*` and declared on
   `:where(:root, .blocks)`. The `.blocks` scope exists for pages that mount
   the kit inside a root they do not own (a CMS shell, a doc frame).
-- **Colours are defined once with `light-dark()`**, and the kit default is
+- **Colours are declared once with `light-dark()`**, and the kit default is
   `color-scheme: light dark` — respect the OS. Pin a theme by setting
-  `color-scheme: light` / `dark` on any ancestor; that is the entire dark-mode
-  API, and it works identically for a `[data-theme]` attribute, Tailwind's
-  `.dark`, or a user toggle. There are no `:root[data-theme]` triple-selector
-  patterns anywhere in the kit, and none may be added.
+  `color-scheme: light` / `dark` on any ancestor; that is the kit's own theme
+  switch, and it takes a `[data-theme]` attribute or a user toggle directly.
+  There are no `:root[data-theme]` triple-selector patterns anywhere in the
+  kit, and none may be added.
+- **The colour defaults are shadcn/ui's, and every colour with a counterpart
+  there is bridged to the consumer's variable** (DECISIONS #20):
+  `--blocks-bg-ground: var(--background, light-dark(#ffffff, #0a0a0a))`. On a
+  page that defines the shadcn variables the kit paints the consumer's
+  palette; on a page that does not it paints the measured default out of the
+  fallback. Opting one token out is a single declaration — redeclare the
+  `--blocks-*` token with a plain `light-dark()`, because a token the consumer
+  sets is not a `var()` lookup at all.
+- **`--blocks-focus` is the one colour that does not bridge its counterpart.**
+  shadcn's light `--ring` measures 2.58:1 on their own `--background` (2.37:1
+  on the hover plane), under the 3:1 WCAG 1.4.11 asks of a focus indicator, so
+  inheriting it would inherit a failure. The kit's default is measured and
+  compliant in both themes; a consumer who has checked their own ring opts in
+  with `--blocks-focus: var(--ring)`.
+- **A Tailwind v4 setup needs two more lines, and needs them anyway.**
+  Tailwind toggles a `.dark` *class*, and a class cannot move `color-scheme`,
+  so with the bridge live the bridged tokens follow the class while everything
+  that follows `color-scheme` does not: the unbridged `--blocks-*` tokens
+  (`--blocks-ink-2`, `--blocks-ink-dim`, `--blocks-rule-strong`, the leaders,
+  the selection pair, the focus ring) and every UA control — form controls,
+  scrollbars, spellcheck underlines, the caret.
+
+  ```css
+  :root { color-scheme: light }
+  .dark  { color-scheme: dark }
+  ```
+
+  Without them, on a light OS switched to dark: `--blocks-bg-ground` computes
+  `rgb(10, 10, 10)` and `--blocks-focus` computes `rgb(10, 10, 10)` — a focus
+  ring at 1:1 on its own background, invisible. That is measured in the built
+  playground, not predicted, and it is why the reconciliation is required of
+  any doc showing a Tailwind setup (conventions §2).
 - **Every colour pair carries a measured WCAG contrast ratio in a comment**,
   computed with the relative-luminance formula for both themes, never
-  estimated. Override a pair and you own re-measuring it; the comment format
-  in `tokens.css` shows what to record, including the two-gamut rule for
-  oklch-derived values (the lower of the spec chroma-reduction map and the
-  per-channel clamp). `@blocks-md/specimens` recomputes every ratio in this
-  file as a test suite.
+  estimated. **A recorded ratio describes the fallback** — the value the kit
+  ships and the only one it can measure; a consumer who redefines
+  `--foreground` owns the ratio that results. Override a pair and you own
+  re-measuring it; the comment format in `tokens.css` shows what to record,
+  including the two-gamut rule for oklch-derived values (the lower of the spec
+  chroma-reduction map and the per-channel clamp). `@blocks-md/specimens`
+  recomputes every ratio in this file as a test suite.
 - **Reduced motion collapses centrally.** Under
   `prefers-reduced-motion: reduce`, `tokens.css` zeroes every `--blocks-dur-*`,
   turns every easing into `steps(1, end)`, and sets `--blocks-motion-scale: 0`.
@@ -269,7 +303,9 @@ consumed by bare import for its registration side effect MUST be named in the
 package's `sideEffects` array; a module consumed by calling its export must
 NOT be, so unused code still tree-shakes. The array names exactly the 13
 element-registering behaviors and omits exactly the three that register
-nothing. Getting this wrong fails **silently**: a bundler told the module is
+nothing — and it names them as `./dist/behaviors/<name>.js`, the file the
+bundler actually resolves, not the source it was compiled from (DECISIONS
+#28). Getting this wrong fails **silently**: a bundler told the module is
 pure drops the bare import, the component script is eliminated, and every
 instance ships served-only — no error anywhere, and because the served
 document is complete by design, the page even looks intentional. That is a
@@ -424,9 +460,11 @@ reduced-motion collapse):
 - **The `@blocks` registry namespace is not hosted yet** — see *Installing
   components from the registry* above. Until it is, components are installed
   by copying source.
-- **Nothing is published yet.** The build exists and the exports map resolves
-  to emitted `.js` and `.d.ts` (DECISIONS #26), but no version has been cut —
-  the release workflow is still manual-only pending its activation checklist.
+- **Nothing is published yet.** The build exists and the behaviors subpath
+  resolves to emitted `.js` and `.d.ts` (DECISIONS #28 — the three stylesheet
+  subpaths still resolve into `src/`, which is why `files` ships both), but no
+  version has been cut: the release workflow is manual-only until the
+  `@blocks-md` npm org is registered and a trusted publisher configured.
 - **There is no root import.** `@blocks-md/core` on its own resolves
   nothing — use the four documented paths.
 - **Behaviors assume the served markup the kit's skins (or

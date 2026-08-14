@@ -362,7 +362,6 @@ Style by part:
 
 ```css
 [data-blocks-part="table-of-contents-label"] {
-  text-transform: none;
   font-size: var(--blocks-fs-small);
 }
 
@@ -370,6 +369,13 @@ Style by part:
   font-weight: var(--blocks-weight-medium);
 }
 ```
+
+The label is set in your own case. It was uppercased by CSS until the
+accessibility-tree audit read it back as "ON THIS PAGE" — the transform
+changes the text Chrome computes names from, and this element is the
+landmark's `aria-labelledby` target, so it was renaming the landmark too.
+Casing is `--blocks-label-transform` (default `none`) across the kit; setting
+it here restores the presentation and the cost with it.
 
 Global tokens consumed, with the ratios they were measured at (WCAG 2.x
 relative luminance, computed for both themes, restated at each

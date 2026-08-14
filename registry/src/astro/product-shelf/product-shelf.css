@@ -548,14 +548,17 @@
   }
 
   /*
-    THE GROUP'S DISCLOSURE — one line above the row, in the same quiet meta
-    tier the card's own disclosure now uses, because it is the same sentence
-    doing the same job for more links. --blocks-ink-dim on the ground plane,
-    8.45:1 light · 10.65:1 dark — AAA at a size that owes 4.5:1.
+    THE ROW'S DISCLOSURE — one line, printed once, and since DECISIONS 27 the
+    only disclosure any component in the kit prints. The meta tier is the
+    kit's quiet one and this is deliberately not louder: it is a statement
+    about the row, at reading size, not a banner. --blocks-ink-dim on the
+    ground plane, 8.45:1 light · 10.65:1 dark — AAA at a size that owes 4.5:1.
 
-    Above the scroller and outside it, deliberately: a disclosure inside a
-    horizontally scrolling region could be scrolled out of sight, and a
-    sentence a reader has to go looking for is not conspicuous.
+    OUTSIDE THE SCROLLER, on whichever side `disclosurePlacement` names: a
+    sentence inside a horizontally scrolling region can be scrolled out of
+    sight, and one a reader has to go looking for is not conspicuous. The two
+    placements share this element, so the size and the ink cannot drift apart
+    between them — only the margin below differs.
   */
   .blocks-product-shelf__disclosure {
     /*

@@ -180,10 +180,10 @@ Component-local tokens (the per-instance API):
 | `--blocks-meta-list-column`          | `8rem`                 | The narrowest a column may be before `auto-fit` drops one. Raise it for longer terms. |
 | `--blocks-meta-list-row-gap`         | `--blocks-space-5`     | Gap between wrapped rows of pairs.                                       |
 | `--blocks-meta-list-column-gap`      | `--blocks-space-6`     | Gap between columns.                                                     |
-| `--blocks-meta-list-term-size`       | `--blocks-fs-meta`     | Term type size. The source system used `--blocks-fs-micro` (11px); the kit steps up one because 11px tracked uppercase is at the floor of comfortable for the only text that says what the value means. Set it back with one line. |
-| `--blocks-meta-list-term-transform`  | `uppercase`            | Set to `none` for readers or languages where all-caps costs more than it buys. Purely visual either way — the DOM text keeps its case. |
+| `--blocks-meta-list-term-size`       | `--blocks-fs-meta`     | Term type size. The source system used `--blocks-fs-micro` (11px); the kit steps up one because 11px tracked type is at the floor of comfortable for the only text that says what the value means. Set it back with one line. |
+| `--blocks-meta-list-term-transform`  | `--blocks-label-transform` (`none`) | The term's casing, for this strip alone; it falls through to the kit-wide label casing, which is `none`. **Not a visual-only knob:** Chrome computes accessible names and StaticText runs from rendered text, so `uppercase` here is heard as well as seen — "Role" reaches the platform as "ROLE", and no attribute can rename a text run. The whole argument is on `--blocks-label-transform` in `@blocks-md/core`'s `tokens.css`. |
 | `--blocks-meta-list-value-size`      | `--blocks-fs-small`    | Value type size.                                                         |
-| `--blocks-meta-list-icon-size`       | `1.3em`                | Glyph box, in em so it tracks the term. Larger than 1em on purpose: a mark drawn at cap height beside small caps reads as a smudge. |
+| `--blocks-meta-list-icon-size`       | `1.3em`                | Glyph box, in em so it tracks the term. Larger than 1em on purpose: a mark drawn at cap height beside words with stems and counters to hold them up reads as a smudge. |
 | `--blocks-meta-list-icon-gap`        | `--blocks-space-2`     | Space between glyph and label — visible only when `iconLabel: 'visible'` or in print. |
 
 Every element carries a `data-blocks-part` hook (`meta-list`,
@@ -193,7 +193,7 @@ Every element carries a `data-blocks-part` hook (`meta-list`,
 ```css
 .project-rail [data-blocks-part='meta-list'] {
   --blocks-meta-list-column: 6rem;
-  --blocks-meta-list-term-transform: none;
+  --blocks-meta-list-term-size: var(--blocks-fs-micro);
 }
 
 .project-rail [data-blocks-part='meta-list-value'] {
@@ -240,8 +240,11 @@ is announced as a definition-list term and each value as its description;
 most screen readers also announce the list and its length on entry ("list
 with 4 items"), which is the count a reader uses to decide whether to step
 through the strip or skip it. `tabular: true` is `font-variant-numeric` —
-purely visual, the underlying text is the value as written. Icon terms are
-indistinguishable from text terms in this reading, which is the point.
+purely visual, the underlying text is the value as written. The term's casing
+is not in that category and the kit stopped treating it as though it were: it
+is announced in the case you authored, because `text-transform` reaches the
+accessibility tree (see `--blocks-meta-list-term-transform` above). Icon terms
+are indistinguishable from text terms in this reading, which is the point.
 
 **Print.** Nothing is hidden and nothing rearranges, so there is nothing to
 restore — but two print rules exist for paper's own failure modes: a pair

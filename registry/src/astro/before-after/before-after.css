@@ -195,6 +195,17 @@
     color: var(--blocks-ink-2, CanvasText);
     font-size: var(--blocks-fs-micro, 0.6875rem);
     letter-spacing: var(--blocks-tracking-micro, 0.075em);
+    /* Uppercased here until DECISIONS 24 made casing a token, defaulting to
+       none. NOT because the audit caught this badge — it never could: the
+       badges are aria-hidden (BeforeAfter.astro), so they are not in the
+       accessibility tree and the leak that motivated 24 does not reach them.
+       They changed for the other half of that argument, the one that applies
+       to every reader with eyes: all-caps flattens word shape at 11px. And
+       a consumer who sets it should know this badge is the one place in the
+       kit where the transform splits the two channels rather than corrupting
+       one: the runtime reads the state names out of this element with
+       textContent, which is untransformed, so the slider would announce
+       "Before" while the picture says "BEFORE". */
     text-transform: var(--blocks-label-transform, none);
   }
 

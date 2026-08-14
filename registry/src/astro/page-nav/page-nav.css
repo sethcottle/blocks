@@ -131,8 +131,13 @@
     }
   }
 
-  /* The direction word. Smallest meta tier, uppercase and tracked so it
-     reads as a signpost rather than as part of the title.
+  /* The direction word. Smallest meta tier, tracked and a step quieter than
+     the title beneath it, so it reads as a signpost rather than as part of
+     the title. It used to be uppercased as well, which is how "Previous"
+     reached the accessibility tree as "PREVIOUS" — inside the link's own
+     accessible name, where the direction word is the first half. Casing is a
+     token now (--blocks-label-transform, default none); the tracking, the
+     weight and the ink are what carry "signpost", and they stay.
      --blocks-ink-faint on the content planes:
        light #707070 — ground #ffffff 4.95:1 AA  · raised #ffffff 4.95:1 AA
        dark  #a1a1a1 — ground #0a0a0a 7.66:1 AAA · raised #171717 6.94:1 AA

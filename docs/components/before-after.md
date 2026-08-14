@@ -221,7 +221,6 @@ Anatomy). Style by part, not by class:
 
 ```css
 [data-blocks-part="before-after-badge"] {
-  text-transform: none;
   font-size: var(--blocks-fs-meta);
 }
 
@@ -229,6 +228,17 @@ Anatomy). Style by part, not by class:
   --blocks-ba-radius: 0;
 }
 ```
+
+The badges are drawn in the case you wrote them in. They were uppercased by
+CSS until DECISIONS 24 made casing a token — not because the audit caught
+these badges, which it could not: they are `aria-hidden`, so they never
+reached the accessibility tree at all. They changed for the half of that
+argument that applies to every reader with eyes, which is that all-caps
+flattens word shape at 11px. Casing is `--blocks-label-transform` (default `none`)
+across the kit, and this component gives you one extra reason to leave it
+alone: the runtime reads the state names out of the badges with `textContent`,
+which is untransformed, so an uppercase setting has the slider announcing
+"Before" while the picture says "BEFORE".
 
 Global tokens consumed: `--blocks-ink` (the divider line; over a photograph
 its 1px `--blocks-bg-ground` halo guarantees one of the two tones separates

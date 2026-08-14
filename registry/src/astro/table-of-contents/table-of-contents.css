@@ -142,8 +142,14 @@
     font-weight: var(--blocks-weight-medium, 500);
     letter-spacing: var(--blocks-tracking-micro, 0.075em);
     line-height: var(--blocks-lh-normal, 1.5);
-    /* Uppercased in CSS, sentence case in the markup, so a screen reader reads
-       "On this page" as words rather than spelling an all-caps string. */
+    /* THIS COMMENT USED TO SAY the label was uppercased in CSS and sentence
+       case in the markup, so a screen reader read "On this page" as words.
+       False: Chrome computes accessible names and StaticText runs from
+       RENDERED text, so it reached the platform as "ON THIS PAGE" — and this
+       element is the <nav>'s aria-labelledby target, so the transform was
+       renaming the landmark a reader picks out of the landmark list. Casing
+       is a token now, defaulting to none; see --blocks-label-transform in
+       tokens.css for the whole argument. */
     text-transform: var(--blocks-label-transform, none);
   }
 

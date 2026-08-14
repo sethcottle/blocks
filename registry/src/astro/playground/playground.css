@@ -432,7 +432,7 @@
 
   /* --blocks-ink-faint at micro size, measured: light #707070 — ground
      4.95:1 · dark #a1a1a1 — ground 7.66:1 (AA; the tokens file scopes this
-     ink to smallest-meta use, which this uppercase micro label is). */
+     ink to smallest-meta use, which this micro label is). */
   .blocks-playground__pane-name {
     display: flex;
     align-items: center;
@@ -445,12 +445,16 @@
   }
 
   /*
-    The uppercase above is a CSS transform, and Chrome applies it when it
-    computes an accessible name. Correct for the pane label, which is an
-    acronym anyway; wrong for the playground's title, which is a sentence —
-    it was arriving as "CSS, A COUNTER" in the source system. The visible
-    half keeps the house treatment for a micro label; the half only
-    assistive technology reads keeps the author's capitalisation.
+    THE HIDDEN QUALIFIER KEEPS THE AUTHOR'S CAPITALISATION, and that has to be
+    a rule because the transform above is a knob a consumer can turn back on.
+    Chrome computes an accessible name from RENDERED text, so an uppercase
+    setting would rename this pane from "CSS, a counter" to "CSS, A COUNTER" —
+    which is what the source system was doing. The visible half is the only
+    part a casing rule has any business reaching, and it survives one intact:
+    these labels are authored HTML, CSS, JavaScript, initialisms already.
+
+    (The tracking goes with the transform. It is a treatment for text on
+    screen, and this run is never on screen.)
   */
   .blocks-playground__pane-name .blocks-visually-hidden {
     text-transform: none;

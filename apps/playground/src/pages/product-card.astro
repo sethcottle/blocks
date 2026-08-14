@@ -85,10 +85,12 @@ const cameras = [
   <section class="demo-section" aria-labelledby="default-heading">
     <h2 id="default-heading">The honest default</h2>
     <p class="demo-note">
-      This card sets <code>relationship="affiliate"</code> and nothing else. There is no
-      <code>disclosure</code> prop on it, and the sentence at the top of the card is what you get
-      for typing nothing — there is no empty default that would satisfy a presence check while
-      telling the reader nothing.
+      This card sets <code>relationship="affiliate"</code>, and therefore must say where its
+      disclosure lives. It says <code>disclosedBy="description"</code>, and the sentence is the
+      first thing in <code>reason</code>. The card prints nothing of its own: a stack of per-card
+      banners is the noise that stops a disclosure being read, and it dropped every disclosed
+      card's picture three lines below its neighbours' (DECISIONS 27). What the build refuses is
+      silence — a relationship with no <code>disclosedBy</code> at all.
     </p>
 
     <ProductCard
@@ -105,11 +107,9 @@ const cameras = [
     />
 
     <p class="demo-note">
-      <strong>The three things to check here.</strong> First, reading order: the disclosure is the
-      first element inside the card, before the picture and before the link. Second, the
-      association: focus the product name and the disclosure is read as its description — that is
-      for the reader who arrived by Tab or through a link rotor and skipped everything above it.
-      Third, the accessible name of the link. It is “Anker 737 Power Bank example.com” — the
+      <strong>The two things to check here.</strong> First, the disclosure reaches the reader as
+      ordinary document text at the head of the description — no attribute, no badge, nothing a
+      stylesheet could hide. Second, the accessible name of the link. It is “Anker 737 Power Bank example.com” — the
       product and where it goes. The component this was extracted from made the whole card a link,
       which concatenated the name, the reason, the host and the new-tab note into one unusable
       string.

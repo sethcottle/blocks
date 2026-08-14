@@ -123,14 +123,19 @@
       var(--blocks-call-to-action-badge-edge, var(--blocks-ink-faint, CanvasText));
     border-radius: var(--blocks-radius-pill, 999px);
     color: var(--blocks-ink-2, CanvasText);
-    /* The kit renders inside prose it does not own, and an uppercase tracked
-       micro label set in a consumer's display serif stops reading as chrome —
-       so it asks for the kit's text role explicitly (the callout's argument). */
+    /* The kit renders inside prose it does not own, and a tracked micro label
+       set in a consumer's display serif stops reading as chrome — so it asks
+       for the kit's text role explicitly (the callout's argument). */
     font-family: var(--blocks-font-text);
-    /* --blocks-fs-micro is documented in tokens.css as "uppercase tracked
-       labels only, never prose" — this is that use. The transform is
-       cosmetic: the document text underneath is whatever the author wrote, so
-       assistive technology announces a word rather than initials. */
+    /* --blocks-fs-micro is documented in tokens.css as "tracked labels only,
+       never prose" — this is that use.
+
+       THIS COMMENT USED TO CALL THE TRANSFORM COSMETIC, on the grounds that
+       the document text underneath was whatever the author wrote, so a screen
+       reader announced a word rather than initials. That was FALSE: Chrome
+       computes accessible names and StaticText runs from RENDERED text, so a
+       badge reading "Free" reached the platform as "FREE". Casing is a token
+       now, defaulting to none — see --blocks-label-transform in tokens.css. */
     font-size: var(--blocks-fs-micro, 0.6875rem);
     font-weight: var(--blocks-weight-semibold, 600);
     letter-spacing: var(--blocks-tracking-micro, 0.075em);

@@ -85,6 +85,12 @@
     font-weight: var(--blocks-weight-medium);
     letter-spacing: var(--blocks-tracking-micro);
     line-height: var(--blocks-lh-normal);
+    /* Casing is a token, defaulting to none, and this is the component where
+       the old uppercase leaked widest: a crumb's link text IS its accessible
+       name, and a trail is whole page titles rather than one-word chrome, so
+       "Instrument landing systems" reached the platform as "INSTRUMENT
+       LANDING SYSTEMS" (DECISIONS 24). The transform renames every link in
+       the trail, and no attribute can rename one back. */
     text-transform: var(--blocks-label-transform, none);
   }
 

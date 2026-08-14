@@ -333,6 +333,77 @@ for (const item of registry.items) {
   }
 }
 
+/*
+  Every data-blocks-part the kit emits anywhere: the 26 skins plus the core
+  behaviors that stamp parts at runtime. Collected once — the docs check reads
+  it to tell "this doc names another component's part" (fine) from "this part
+  does not exist" (a stale doc entry).
+*/
+const KIT_PARTS = new Set();
+
+/*
+  Three spellings, because the kit emits parts three ways and a regex that
+  knows one of them under-reports silently:
+
+    data-blocks-part="x"                     an attribute in a skin
+    "data-blocks-part": "x"                  a key in a spread attributes
+                                             object (ProsePre.astro does this)
+    setAttribute("data-blocks-part", "x")    a behavior stamping at runtime
+    setProperty(node, "data-blocks-part", "x")  a rehype plugin building hast
+
+  The last of those means packages/rehype is a source of parts too: the
+  markdown pipeline writes the same markup the skins do.
+*/
+const PART_FORMS =
+  /data-blocks-part\s*(?:=|:)\s*"([^"{}]+)"|(?:setAttribute|setProperty)\([^)]*?"data-blocks-part"\s*,\s*"([^"]+)"/g;
+
+const collectParts = (source) => {
+  for (const hit of source.matchAll(PART_FORMS)) KIT_PARTS.add(hit[1] ?? hit[2]);
+};
+
+/*
+  AND A FOURTH FORM THIS DELIBERATELY DOES NOT TRY TO PARSE.
+
+  narration.ts creates parts through a helper — `buildPill("blocks-narration__speed",
+  "narration-speed")` — so the name is an argument, not an attribute. There is
+  no end to that pattern: the next behavior can wrap the helper in another
+  helper, and a regex chasing each one is how a guard starts reporting
+  nonsense.
+
+  So inside behavior and plugin modules only, any string literal SHAPED like a
+  part name counts. That over-approximates — a same-shaped string used for
+  something else joins the vocabulary — and over-approximation here is the
+  safe direction: this set is only ever used to decide that a documented part
+  is real, so a spurious entry weakens detection and never fails a correct
+  doc. The forward rule, which is exact, is what keeps real parts documented.
+*/
+const collectPartish = (source) => {
+  for (const hit of source.matchAll(/"([a-z][a-z0-9]*(?:-[a-z0-9]+)+)"/g)) {
+    if (componentDocs.some((component) => hit[1].startsWith(`${component}-`))) {
+      KIT_PARTS.add(hit[1]);
+    }
+  }
+};
+
+for (const component of readdirSync(rel("registry/src/astro"))) {
+  const dir = rel("registry/src/astro", component);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".astro"))) {
+    collectParts(readFileSync(join(dir, file), "utf8"));
+  }
+}
+for (const file of readdirSync(rel("packages/core/src/behaviors")).filter((n) =>
+  n.endsWith(".ts"),
+)) {
+  const source = readFileSync(rel("packages/core/src/behaviors", file), "utf8");
+  collectParts(source);
+  collectPartish(source);
+}
+for (const file of readdirSync(rel("packages/rehype/src")).filter((n) => n.endsWith(".ts"))) {
+  const source = readFileSync(rel("packages/rehype/src", file), "utf8");
+  collectParts(source);
+  collectPartish(source);
+}
+
 /* ================================================================== 2. docs
    One canonical doc per component (conventions §9), feeding the docs site,
    llms.txt, the registry docs field and the future MCP server. */
@@ -475,10 +546,38 @@ for (const name of componentDocs) {
   const dir = rel("registry/src/astro", name);
   if (existsSync(dir)) {
     const parts = new Set();
+    /*
+      THE SKIN IS ONLY HALF THE MARKUP. Most of this kit's parts are stamped
+      at runtime by a behavior in @blocks-md/core, not written in the .astro —
+      tabs builds its whole tablist from panel headings, narration builds its
+      transport, the lightbox builds its dialog. Scanning only .astro files
+      sees 56 fewer parts than ship.
+
+      That was harmless for the rule below, which under-reports. It is not
+      harmless for the reverse rule further down, which would call every one
+      of those documented-but-unseen parts a stale doc entry — a guard firing
+      on 56 correct docs is a guard nobody runs twice.
+
+      Which behaviors to read is derived, not guessed: each skin declares its
+      own with `import "@blocks-md/core/behaviors/<name>"`.
+    */
+    const behaviors = new Set();
     for (const astro of readdirSync(dir).filter((file) => file.endsWith(".astro"))) {
       const source = readFileSync(join(dir, astro), "utf8");
       for (const hit of source.matchAll(/data-blocks-part\s*=\s*"([^"{}]+)"/g)) {
         parts.add(hit[1]);
+      }
+      for (const hit of source.matchAll(/@blocks-md\/core\/behaviors\/([a-z-]+)/g)) {
+        behaviors.add(hit[1]);
+      }
+    }
+    for (const behavior of behaviors) {
+      const module = rel("packages/core/src/behaviors", `${behavior}.ts`);
+      if (!existsSync(module)) continue;
+      for (const hit of readFileSync(module, "utf8").matchAll(
+        /data-blocks-part\s*=\s*"([^"{}]+)"|setAttribute\(\s*"data-blocks-part"\s*,\s*"([^"]+)"/g,
+      )) {
+        parts.add(hit[1] ?? hit[2]);
       }
     }
     for (const part of [...parts].sort()) {
@@ -488,6 +587,67 @@ for (const name of componentDocs) {
         `data-blocks-part="${part}" ships in the component and is never mentioned in the doc.`,
         "Print it in the Anatomy tree beside its element. A themer who cannot find the part name styles the internal class instead — exactly the coupling the attribute exists to prevent.",
       );
+    }
+
+    /*
+      AND THE OTHER DIRECTION, which this check was missing for its whole life.
+
+      The rule above catches a part that ships and is undocumented. Nothing
+      caught a part that is DOCUMENTED and no longer ships, so when
+      product-card stopped rendering its disclosure (DECISIONS 27) the anatomy
+      tree kept listing `product-card-disclosure`, the hand-written HTML
+      example kept printing the element, and this script stayed green. A
+      themer following that doc writes a selector that matches nothing, and an
+      agent copying the example emits markup the component does not.
+
+      One-way checks were the theme of the week: section 6 exists because
+      nothing read an emitted import back, and the casing claims in DECISIONS
+      24 survived for the same reason. A guard that only asks "is everything
+      real documented?" is half a guard.
+
+      Scoped to the Anatomy section, and within it to the two notations that
+      actually denote a part: a `[bracketed]` name, and an explicit
+      `data-blocks-part="…"` (video.md writes them that way). Part names also
+      appear in prose and in CSS examples, and treating those as claims would
+      fail a doc for DISCUSSING a part it correctly removed.
+
+      A bracketed token only counts when a component name is a prefix of it,
+      because the anatomy trees bracket HTML attributes in the same position —
+      `video.blocks-video__media [controls]`, `p.blocks-visually-hidden [id]`.
+      Both of those were flagged by the first version of this rule, which is
+      how a guard starts crying wolf and ends up switched off (this file's own
+      header says so).
+    */
+    const anatomy = /## Anatomy\n([\s\S]*?)(?=\n## |$)/.exec(text);
+    if (anatomy) {
+      const isPartName = (token) =>
+        componentDocs.some((component) => token.startsWith(`${component}-`));
+      const documented = new Set([
+        ...[...anatomy[1].matchAll(/\[([a-z][a-z0-9-]*)\]/g)]
+          .map((hit) => hit[1])
+          .filter(isPartName),
+        ...[...anatomy[1].matchAll(/data-blocks-part\s*=\s*"([^"{}]+)"/g)].map((hit) => hit[1]),
+      ]);
+      /*
+        Checked against the WHOLE KIT's part vocabulary, not this component's.
+        Docs legitimately name other components' parts — gallery's anatomy
+        shows the Figure it composes, prose.md documents three components —
+        and scoping this to one directory failed six correct docs for it.
+
+        That makes the rule weaker than it looks, and deliberately so: what it
+        catches is a part that exists NOWHERE, which is exactly the case that
+        went undetected (product-card-disclosure, documented for the length of
+        one commit after the element was deleted). A part that moved between
+        components is caught by the forward rule at the destination.
+      */
+      for (const part of [...documented].sort()) {
+        if (KIT_PARTS.has(part)) continue;
+        fail(
+          path,
+          `the Anatomy tree lists [${part}], and nothing in the kit emits it.`,
+          `Remove it, or restore the element. A documented part that does not ship is a selector a themer writes that matches nothing, and markup an agent copies that the component never renders.`,
+        );
+      }
     }
   }
 }
@@ -625,7 +785,7 @@ for (const [kind, names, dir] of [
    "Note" reaches the platform as "NOTE" and no attribute can rename a text
    run (packages/a11y/src/casing.ts measures it; DECISIONS 24).
 
-   The kit shipped that leak in eleven components while four places in the
+   The kit shipped that leak in ten components while four places in the
    repo asserted it was cosmetic, which is exactly the kind of claim a guard
    exists to stop from coming back. Casing goes through the token, so a
    consumer who wants the old presentation sets one line and owns the
@@ -669,15 +829,20 @@ for (const file of readdirSync(rel("registry/src/astro"))) {
       absent from the tarball. This is the nastier one: everything local
       works, every test passes, and the consumer gets ERR_MODULE_NOT_FOUND.
 
-   HOW EXISTENCE IS DECIDED, given two distribution strategies in one repo.
-   core and specimens ship raw `.ts`/`.astro`/`.css` and their targets must
-   be on disk right now. rehype and remark compile, and their targets live
-   under the `outDir` their own tsconfig.build.json declares — for those this
-   deliberately does NOT look in `dist/`, it looks for the SOURCE that the
-   build would emit from (`dist/index.js` ← `src/index.ts`). That keeps one
-   verdict for one tree: CI runs this step on a fresh clone with no `dist/`
-   at all, a laptop has `dist/` left over from last week, and a guard that
-   answers differently in those two places is a guard nobody trusts.
+   HOW EXISTENCE IS DECIDED: by opening the file the consumer will resolve.
+
+   This paragraph used to describe the opposite, and the description outlived
+   the code by one commit. All four packages compile now (DECISIONS 28), so
+   the guard once inferred a SOURCE behind each target — strip outDir, swap
+   the extension, prepend rootDir — and checked that instead, because this
+   step ran in a CI that never built. Two real defects came out of the
+   indirection: it ignored the build config's include/exclude, and its
+   extension mapping did the opposite of its own comment.
+
+   ci.yml runs `pnpm build` before this script, so the direct check is
+   available and is what runs. A tree with no `dist/` fails here with a
+   message naming `pnpm build`, which is the honest answer rather than a
+   guess at what a build would have produced.
 
    NOT CHECKED HERE: condition ORDER within a subpath (Node takes the first
    match, so a "default" above "types" is a real defect) — it needs a model of

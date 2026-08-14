@@ -27,15 +27,26 @@
      appends once Home and End actually work. Both are translatable and
      neither may be emptied.
 
-  WHAT THIS DELIBERATELY DOES NOT CHECK is the slot. Astro renders slot
-  content after the component's frontmatter has run, so a build-time read of
-  "what is on this shelf" is not available here without rendering the slot to
-  a string and re-emitting it — which would put the consumer's own markup
-  through a `set:html` round trip to buy a check the card already runs on
-  itself. Every disclosure rule lives in product-card's guards, where the
-  card's props are, and the shelf trusts its children exactly as a <ul>
-  trusts its <li>s. The doc says so under Anti-patterns rather than leaving
-  it to be discovered.
+  4. A CARD IS NOT LEFT POINTING AT A SENTENCE THAT IS NOT THERE.
+     assertShelfCoverage reads the shelf's own rendered slot for a member
+     stamped `data-blocks-disclosed-by="shelf"` and refuses a shelf that
+     declares no `disclosure` of its own, because every such link would then
+     be disclosed by nothing (DECISIONS 27). This is the one half of that
+     claim a build can see; the other — a lone card claiming shelf coverage
+     with no shelf anywhere — is unverifiable, and product-card's guard says
+     so where it accepts it.
+
+     READING THE SLOT AT ALL IS A DEPARTURE, and it is worth naming why it is
+     affordable here. Astro renders slot content after the frontmatter has
+     run, so this costs a `set:html` round trip of the consumer's own markup —
+     which ProductShelf.astro pays anyway, because it has to render the slot
+     once and reuse the string or every member card would mint its ids twice.
+     The scan is a substring test over a string that already exists.
+
+  WHAT THIS STILL DOES NOT CHECK is what the slot CONTAINS structurally: that
+  its children are <li>s, that they are cards, that there are any. The shelf
+  trusts its children there exactly as a <ul> trusts its <li>s, and the doc
+  says so under Anti-patterns rather than leaving it to be discovered.
 */
 
 /** The heading element the shelf's name is rendered as. */
@@ -411,10 +422,17 @@ export function assertProductShelfMarkup(
  * The shelf's own disclosure sentence, when the author writes one rather
  * than taking the default.
  *
- * Blank is the one shape refused rather than rendered, and it is refused
- * here for the same reason the card refuses it: an empty disclosure is
- * exactly the failure the feature exists to prevent, so the group-level
- * route must not become the way around the card-level rule.
+ * Blank is the one shape refused rather than rendered. This is the only
+ * disclosure any component in the kit prints — the card stopped printing one
+ * in DECISIONS 27 — so an empty string here is a row of paid links with
+ * nothing anywhere saying so, which is the exact failure the feature exists
+ * to prevent.
+ *
+ * What is NOT checked here is the SHAPE of the sentence. The bare-label and
+ * letterless rules — "#ad", "sp", "collab", "*" — live on product-card's
+ * markdown path and nowhere else, so `disclosure="#ad"` on a shelf builds
+ * clean today. That is a gap left by the card's own sentence going away
+ * (DECISIONS 27), recorded here rather than left to be discovered.
  */
 export function assertShelfDisclosure(value: string): string {
   if (value.trim() === "") {
@@ -433,9 +451,11 @@ export function assertShelfDisclosure(value: string): string {
  *
  * ProductCard stamps `data-blocks-disclosed-by="shelf"` when an author sets
  * `disclosedBy="shelf"` on it, which is that card saying "the sentence for
- * this link is the one above the row". If the row prints none, every such
- * link is disclosed by nothing — so the shelf refuses rather than shipping
- * it, and the message names the two ways out.
+ * this link is the one printed with the row". If the row prints none, every
+ * such link is disclosed by nothing — so the shelf refuses rather than
+ * shipping it. The two ways out are to give this shelf a `disclosure`, or to
+ * move that card to `disclosedBy="description"` and write the connection into
+ * its own words.
  *
  * This is the half of that claim a build can see. The other half — a lone
  * card claiming shelf coverage with no shelf at all — is unverifiable from
@@ -448,6 +468,6 @@ export function assertShelfCoverage(members: string, disclosure: string | null):
   fail("disclosure", [
     'a card in this shelf sets disclosedBy="shelf", but the shelf declares no disclosure.',
     "That card is pointing at a sentence this shelf does not print, which leaves a paid, placed, or gifted recommendation disclosed by nothing at all.",
-    "Add `disclosure` to the shelf (bare for the kit's wording, or with your own sentence), or drop disclosedBy from the card so it prints its own.",
+    "Add `disclosure` to the shelf (bare for the kit's wording, or with your own sentence), or set disclosedBy=\"description\" on the card and write the connection into its `reason`. Dropping disclosedBy is not a third option: a card with `relationship` and no disclosedBy is refused by the card's own guard.",
   ]);
 }

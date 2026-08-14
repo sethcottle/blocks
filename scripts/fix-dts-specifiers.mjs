@@ -23,7 +23,7 @@
   Nothing caught it: tsc is happy, biome is happy, `pnpm check` is happy, the
   playground resolves through source. It surfaced only when a guard started
   reading the emitted specifiers back (packages/core/scripts/check-dist.mjs,
-  then section 5 of check-distribution.mjs, which verifies the result of this
+  then section 6 of check-distribution.mjs, which verifies the result of this
   script for every package).
 
   Deliberately narrow: only `from "…"` / `import("…")` specifiers that are

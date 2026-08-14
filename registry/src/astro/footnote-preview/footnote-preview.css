@@ -162,7 +162,10 @@
 
     It stays an <h2>, so the document outline is honest, and it is styled
     down to a micro label so an apparatus heading does not read as another
-    section of the argument.
+    section of the argument. Down to a micro label but not into capitals:
+    this heading is in the rotor every screen reader offers, and while it was
+    uppercased here it was listed there as "FOOTNOTES" (DECISIONS 24). Casing
+    is --blocks-label-transform now, default none.
 
     --blocks-ink-dim on ground: light #4d4d4d 8.45:1 · dark #bebebe 10.65:1 —
     AAA (measured in tokens.css).
