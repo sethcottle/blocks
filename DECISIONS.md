@@ -889,6 +889,40 @@ must treat as chosen.
   render NO kit component — `/markdown/` and `/tokens/` — and the nav landmark
   was renamed from "Component demos" to "Demo pages" to stay true.
 
+  **Superseded for `@blocks-md/specimens` (2026-08-14): it publishes compiled
+  `dist` too.** The reasoning above had the Node exposure exactly backwards.
+  That `src/node.ts` is the *only* module touching Node is not what makes
+  shipping it as source safe — it is what makes it unsafe, because that module
+  is the one Node itself loads, and Node refuses to strip types from anything
+  under `node_modules`. Installing the package from a tarball and importing
+  `@blocks-md/specimens/node` failed outright:
+
+  ```
+  Error [ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING]: Stripping types is
+  currently unsupported for files under node_modules, for
+  "…/node_modules/@blocks-md/specimens/src/node.ts"
+  ```
+
+  The workspace could never have caught this: in-workspace the package is a
+  pnpm symlink read through Vite, so nothing ever asks Node to load the file.
+  It reproduces only against a packed tarball, which is now how it is checked.
+  `.` and `./node` therefore resolve to `dist`; the three `.astro` components
+  and `specimen.css` still resolve to `src`, because a `.astro` file is source
+  by nature and only Astro's compiler reads one. `src/astro` is excluded from
+  the build for that reason — `tsconfig.build.json` records the one visible
+  consequence, that a page using both surfaces parses the token file twice.
+
+  What was NOT changed, having been verified rather than assumed: the
+  `import.meta.resolve("@blocks-md/core/styles/tokens.css")` in `node.ts` was
+  already correct. It resolves a package NAME through core's exports map, so
+  it survives pnpm's isolated store (confirmed: it resolves into `.pnpm/…`,
+  where a relative walk to a sibling `node_modules` would not), and core's
+  `files` ships `src`, so the target is in core's published tarball —
+  confirmed against `npm pack` output, not the worktree. Core also stays an
+  OPTIONAL peer dependency: with core absent the call throws the message it
+  was written to throw, naming both ways out, which is the designed answer for
+  a consumer who brings their own token file.
+
 **Known gap, recorded rather than patched:** `remarkBlocks` writes
 `file.data.blocks.runtime` so a consumer can load a behaviour only on pages
 that need it, and its scope is what *remark* saw. A tab set produced by
@@ -1708,3 +1742,104 @@ deliberately broken page built clean. It keys on the printed
 `product-card-disclosure` element now, which is what the guard is actually
 about. Found the same way as the casing guard in #24: by breaking a file on
 purpose and expecting a failure. That is now twice, and it is the standard.
+
+## 26. core compiles too; the CSS still ships as authored (amends #9)
+
+*2026-08-14 — amends #9's sideEffects paths and #18's "core ships source".*
+
+`@blocks-md/core` had a `check` script and no `build`. Its exports map pointed
+at `src/`, which meant the published package would have handed every consumer
+raw TypeScript and asked their toolchain to compile a dependency. It now
+compiles to `dist/` on the rehype/remark pattern — `tsconfig.build.json`,
+`declaration`, `declarationMap`, `sourceMap`, `.ts` specifiers rewritten to
+`.js` on emit — and the behaviors subpath exports `{types, default}` pointing
+at `./dist/behaviors/*.d.ts` and `*.js`.
+
+**Why, given the consumers really are bundlers.** That was the argument for
+shipping source, and it confuses two different things: a bundler being present
+with a bundler being *configured to transpile a dependency*. Vite does;
+webpack's ts-loader and Next.js exclude `node_modules` by default. Worse, it
+left everything that reads types **without** compiling — an editor resolving
+the installed package, `tsc` over a consumer's own project, `astro check` —
+nothing to read but source it may not be set up for. Compiling costs one
+script and removes the whole class.
+
+**The CSS did not move, and that is deliberate.** `tsc` has no opinion about
+stylesheets, so copying them into `dist/` would have meant a bespoke copy step
+for zero gain. The three stylesheet subpaths still resolve to
+`./src/styles/*.css`, byte-identical to before, and `files` still ships `src/`
+— which is needed anyway, because that is where the declaration and source
+maps resolve to. Verified through Node's own resolver against the real exports
+map: the three CSS paths land in `src/`, the behaviors in `dist/`.
+
+**#9's list now names emitted files.** `sideEffects` has to name what the
+bundler resolves, so its thirteen entries moved from `./src/behaviors/x.ts` to
+`./dist/behaviors/x.js`. The rule #9 left behind is unchanged and so is its
+failure mode — silent, and it looks like a component that ships no script.
+
+**A guard, because the map is a wildcard.** `packages/core/scripts/check-dist.mjs`
+runs as the second half of the build. It expands `./behaviors/*` against the
+modules on disk and fails if any promised `.js` or `.d.ts` is missing; it
+re-derives the side-effect set by finding `customElements.define` in each
+source (block comments stripped first — every behavior discusses its own
+registration in prose) and fails in **both** directions, a registering module
+absent from the list and a listed module that registers nothing. Proved by
+breaking things on purpose and expecting failures — a deleted `dist/tabs.js`,
+a dropped `tabs` entry, an invented `footnote-preview` entry — as #24 and #25
+established. It is a build error, not a lint warning (conventions §8).
+
+**CI built nothing, and that was already broken.** Neither workflow ran
+`pnpm build`, so nothing proved the published artefact compiles — `pnpm check`
+is `noEmit`. It was also latently broken *before* core changed: `dist/` is
+gitignored, so on a clean checkout the playground could not resolve
+`@blocks-md/rehype` (Rolldown resolve error) and `pnpm check` reported
+ts(2307) for `@blocks-md/remark`; both steps passed locally only because an
+earlier `pnpm build` had left a `dist/` behind. `pnpm build` now runs first in
+`ci.yml`, and `release.yml`'s build moved ahead of its typecheck for the same
+reason.
+
+Must not quietly undo: pointing a behaviors subpath back at `src/`; copying
+the stylesheets into `dist/` (or repointing the CSS subpaths) without the copy
+step and the guard to match; dropping `src` from `files`, which orphans every
+`.d.ts.map` and takes the CSS with it; removing the `types` condition, which
+is the half that fixes editors; running `pnpm check` before `pnpm build` in
+either workflow.
+
+## 26. Equal-height shelf cards by default, `hug` to opt out
+
+*2026-08-14 — amends #25, which had this backwards.*
+
+#25 made shelf cards content-height by default, on the grounds that a card
+with no price should not reserve space for one. That fixed the wrong half of
+the problem. A row of equal cards is what reads as a SET; ragged bottoms look
+like a mistake before they look like a choice, and #25 shipped a shelf whose
+cards were 282, 307, 326 and 339 tall side by side.
+
+What actually made the original ugly was not the stretch — it was the stretch
+PAIRED with `margin-block-start: auto` on the card's facts, which pinned every
+price to its card's floor. A card with no reason and no price then showed a
+third of a card's worth of empty plane between its name and its price: a hole
+in the MIDDLE of the card. Separate the two and the stretch is fine, because
+the height a stretched card gains becomes trailing space BELOW its last fact,
+where it reads as ordinary card padding.
+
+So: stretch is the default, the facts push is a token
+(`--blocks-product-card-facts-push`) defaulting to nothing, and `hug` turns
+the stretch off for a row of deliberately uneven entries. Aligned prices are
+still available for a uniform row — they are just no longer the thing that
+draws holes in a row that is not.
+
+**A 4px stagger was hiding in the same measurement, and it was the fifth
+instance of a pattern this repo has now documented five times.** The
+playground's `main li + li { margin-block-start: 4px }` had no `blocks-`
+exclusion, unlike the `ul`/`ol` rule directly above it, so every card after
+the first in a shelf sat 4px lower than its neighbour. It surfaced only
+because a stretched card measured 4px shorter than its own track — small
+enough to read as a rendering artefact rather than a bug. Every kit component
+whose parts are list items was exposed: link-list, meta-list, the footnote
+list, the table of contents.
+
+That is unlayered app element CSS reaching inside a kit component for the
+fifth time (DECISIONS 3's cascade contract working as designed, and as
+documented). The consumer guidance is no longer sufficient as prose: the next
+component that uses list items will hit it again.

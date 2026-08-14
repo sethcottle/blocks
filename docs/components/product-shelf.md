@@ -98,7 +98,7 @@ Pipelines with no components hand-write the markup and call
 
 ```html
 <blocks-product-shelf class="blocks-product-shelf" data-blocks-part="product-shelf"
-                      data-blocks-card-height="content" data-blocks-disclosure-placement="below">
+                      data-blocks-disclosure-placement="below">
   <div class="blocks-product-shelf__head" data-blocks-part="product-shelf-head">
     <h2 id="shelf-power" class="blocks-product-shelf__heading" data-blocks-part="product-shelf-heading">Power</h2>
   </div>
@@ -159,7 +159,7 @@ true. The text comes from the document, so a translator owns it.
 | `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | The heading element to render. There is deliberately no `"none"`. |
 | `disclosure` | `string \| boolean` | — | One disclosure for the whole row, printed once — beneath it by default, see `disclosurePlacement`. `true` takes the kit's group wording; a string is your own; empty is a build error. Member cards then set `disclosedBy="shelf"` — see [product-card](./product-card.md#one-disclosure-for-a-shelf). A shelf carrying such cards while declaring nothing fails the build, and so does a shelf that declares one while its cards also print their own. |
 | `disclosurePlacement` | `"below" \| "above"` | `"below"` | Which side of the row the shelf's disclosure sits on. `"above"` is the stricter reading of "clear and conspicuous" — every link the sentence covers comes after it in the DOM and on screen. `"below"` keeps it adjacent but puts the heading and the products first, which is the shape most editorial shelves take. Both are one line, touching the row, in reading order, at reading size; neither is fine print. |
-| `cardHeight` | `"content" \| "equal"` | `"content"` | Whether cards stretch to the row's tallest. `"content"` sizes each card to what it holds, so a card with no price is shorter — nothing reserves space for a field nobody filled in. `"equal"` stretches every card and pushes its facts to the bottom edge so prices line up across the row. Worth it when every card *has* a price; when they do not, stretching only draws holes. |
+| `hug` | `boolean` | `false` | Let each card be only as tall as its own content. Off by default: a row of equal cards is what reads as a set, and ragged bottoms look like a mistake before they look like a choice. The height a stretched card gains is *trailing* space below its last fact, not a hole in its middle — see `--blocks-product-card-facts-push`. Turn `hug` on for a row of deliberately uneven entries. |
 | `strings` | `Partial<ProductShelfStrings>` | English defaults | See below. |
 | `class` | `string` | — | Added to the root element. |
 
@@ -182,7 +182,7 @@ blocks-product-shelf.blocks-product-shelf        [data-blocks-part="product-shel
 │  data-blocks-ready        (runtime attached)
 │  data-scrollable          (there is somewhere to go)
 │  data-overflow-start / data-overflow-end
-│  data-blocks-card-height          content | equal
+│  data-blocks-hug                  present when hug is set
 │  data-blocks-disclosure-placement below | above  (only when a disclosure is set)
 ├─ div.blocks-product-shelf__head                [product-shelf-head]
 │  ├─ h2.blocks-product-shelf__heading           [product-shelf-heading]   id → labelledby

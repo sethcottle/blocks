@@ -410,18 +410,21 @@
     it carries zero specificity and this rule wins without a child combinator.
   */
   /*
-    CARDS ARE AS TALL AS WHAT THEY HOLD. `align-items: stretch` — flex's
-    default, and what this was — makes every card as tall as the tallest, and
-    a card with no reason and no price then shows a third of a card's worth of
-    empty plane. Aligned prices are worth having when every card HAS one;
-    when they do not, stretching only draws holes. `cardHeight="equal"`
-    restores the old behaviour for a row where that trade is the right one,
-    and pushes the facts to the floor so the prices actually line up (the
-    stretch alone never did that on its own).
+    EQUAL BY DEFAULT, HUGGING ON REQUEST. A row of equal cards is what reads as
+    a set; ragged bottoms look like a mistake before they look like a choice.
+
+    What a stretched card gains is TRAILING space below its last fact, not a
+    hole in its middle. That distinction is the whole fix: this used to pair
+    the stretch with `margin-block-start: auto` on the card's facts, pinning
+    every price to the card's floor so prices lined up across the row — and a
+    card with no reason and no price then showed a third of a card's worth of
+    empty plane between its name and its price. Aligned prices are worth
+    having only when every card HAS one, so the push is now a token
+    (--blocks-product-card-facts-push) that defaults to nothing.
   */
   .blocks-product-shelf__track {
     display: flex;
-    align-items: start;
+    align-items: stretch;
     gap: var(--blocks-product-shelf-gap);
     margin: 0;
     /* Ring room at the two ends. On the CONTENT rather than on the scroll
@@ -432,25 +435,8 @@
     list-style: none;
   }
 
-  /*
-    Any direct child, not `.blocks-product-card`. A shelf sizes what it is
-    given — the card is the expected passenger, not a required one, and the
-    same rule that makes the behaviour's focus reveal card-agnostic makes the
-    layout so.
-
-    The basis is the arithmetic that makes the per-view fractional: the track
-    is `per-view` cards wide plus `per-view − 1` gaps, so one card is
-    `(100% − (per-view − 1) × gap) / per-view`.
-  */
-  .blocks-product-shelf[data-blocks-card-height="equal"] .blocks-product-shelf__track {
-    align-items: stretch;
-  }
-
-  /* Only under `equal`: with content-height cards there is no free space for
-     an auto margin to eat, so this would be inert — but stating it here keeps
-     the two halves of "equal" (the stretch and the floor) in one place. */
-  .blocks-product-shelf[data-blocks-card-height="equal"] .blocks-product-shelf__track > * {
-    --blocks-product-card-facts-push: auto;
+  .blocks-product-shelf[data-blocks-hug] .blocks-product-shelf__track {
+    align-items: start;
   }
 
   .blocks-product-shelf__track > * {
@@ -586,13 +572,13 @@
     text-wrap: pretty;
   }
 
-  .blocks-product-shelf[data-blocks-disclosure-placement="above"] .blocks-product-shelf__disclosure {
+  .blocks-product-shelf[data-blocks-disclosure-placement="above"]
+    .blocks-product-shelf__disclosure {
     margin-block-end: var(--blocks-product-shelf-disclosure-gap, var(--blocks-space-3, 0.75rem));
   }
 
-  .blocks-product-shelf[data-blocks-disclosure-placement="below"] .blocks-product-shelf__disclosure {
+  .blocks-product-shelf[data-blocks-disclosure-placement="below"]
+    .blocks-product-shelf__disclosure {
     margin-block-start: var(--blocks-product-shelf-disclosure-gap, var(--blocks-space-3, 0.75rem));
   }
-
 }
-

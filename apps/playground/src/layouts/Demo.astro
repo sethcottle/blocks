@@ -417,7 +417,19 @@ const current = normalize(Astro.url.pathname);
     padding-inline-start: var(--blocks-space-6);
   }
 
-  main li + li {
+  /*
+    SCOPED OFF THE KIT — the fifth instance, and the most instructive, because
+    the `ul`/`ol` rule directly above it was already scoped and this one was
+    missed sitting right beside it.
+
+    It put a 4px top margin on every product card after the first in a shelf,
+    so the row's cards were staggered 4px down from their neighbour — small
+    enough to read as a rendering artefact rather than a bug, and found only
+    by measuring the boxes when a stretched card came out 4px shorter than the
+    track. Any kit component whose parts are list items was exposed: link-list,
+    meta-list, the footnote list, the table of contents.
+  */
+  main li + li:not([class*="blocks-"], [class*="blocks-"] *) {
     margin-block-start: var(--blocks-space-1);
   }
 

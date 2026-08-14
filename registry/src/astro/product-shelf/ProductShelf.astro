@@ -106,8 +106,8 @@
 import {
   assertProductShelf,
   assertShelfCoverage,
-  assertShelfDisclosureIsSingular,
   assertShelfDisclosure,
+  assertShelfDisclosureIsSingular,
   mergeProductShelfStrings,
   nextProductShelfId,
   type ProductShelfHeadingLevel,
@@ -162,21 +162,25 @@ interface Props {
    */
   disclosurePlacement?: "below" | "above";
   /**
-   * WHETHER MEMBER CARDS ARE ALL AS TALL AS THE TALLEST. Default `"content"`.
+   * LET EACH CARD BE ONLY AS TALL AS ITS OWN CONTENT. Default `false`.
    *
-   * `"content"` lets each card be exactly as tall as what it holds, so a card
-   * with no price is shorter than one with a price and a two-line reason —
-   * nothing reserves space for a field nobody filled in. `"equal"` stretches
-   * every card to the row's tallest and pushes each card's facts to its
-   * bottom edge, so prices line up across the row.
+   * By default every card in the row is as tall as the tallest, because a row
+   * of equal cards is what reads as a set — ragged bottoms make a shelf look
+   * like a mistake before they look like a choice.
    *
-   * The default changed to `"content"` because `"equal"` was producing the
-   * defect it exists to prevent: one card with no reason and no price showed
-   * a third of a card's worth of empty plane above a price pinned to the
-   * floor. Aligned prices are worth having when every card HAS one; when they
-   * do not, stretching just draws holes.
+   * The height a stretched card gains is TRAILING space, below the last fact.
+   * That matters: the earlier version of this pushed each card's price to its
+   * bottom edge so prices lined up across the row, which meant a card with no
+   * reason and no price showed a hole in its middle. Aligned prices are worth
+   * having only when every card has one, so they are no longer the default —
+   * set `--blocks-product-card-facts-push: auto` on the shelf if your row is
+   * uniform enough to want them.
+   *
+   * `hug` turns the stretch off, so a card with fewer facts is genuinely
+   * shorter. Right for a row of deliberately uneven entries; wrong for most
+   * shelves, which is why it is opt-in.
    */
-  cardHeight?: "content" | "equal";
+  hug?: boolean;
   /** Overrides for the component's own text (conventions §6). */
   strings?: Partial<ProductShelfStrings>;
   class?: string;
@@ -188,7 +192,7 @@ const {
   headingLevel = 2,
   disclosure,
   disclosurePlacement = "below",
-  cardHeight = "content",
+  hug = false,
   strings: stringOverrides,
   class: className,
 }: Props = Astro.props;
@@ -250,7 +254,7 @@ const Heading = `h${headingLevel}` as "h2";
 <blocks-product-shelf
   class:list={["blocks-product-shelf", className]}
   data-blocks-part="product-shelf"
-  data-blocks-card-height={cardHeight}
+  data-blocks-hug={hug ? "" : undefined}
   data-blocks-disclosure-placement={shelfDisclosure !== null ? disclosurePlacement : undefined}
 >
   <div class="blocks-product-shelf__head" data-blocks-part="product-shelf-head">

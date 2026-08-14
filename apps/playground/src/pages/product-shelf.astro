@@ -97,13 +97,42 @@ const power = [
     </ProductShelf>
 
     <p class="demo-note">
-      Note the third card. It has no link, no price and a one-line reason, and it is <strong>shorter
-      than the others</strong> — nothing reserves space for a field nobody filled in. Cards used to
-      stretch to the row's tallest with their prices pinned to the floor, which turned that card
-      into a third of a card's worth of empty plane above nothing. Pass <code>cardHeight="equal"</code>
-      to get the old behaviour on a row where every card really does have a price and lining them
-      up is worth the holes.
+      Every card in the row is as tall as the tallest, because a row of equal cards is what
+      reads as a set. Note the third card: it has no link and a one-line reason, and what it
+      gains is <strong>trailing space below its price</strong>, not a hole above it. An earlier
+      version pinned every price to its card's floor so prices lined up across the row, which
+      put a third of a card's worth of empty plane in the middle of that card. Aligned prices
+      are worth having only when every card has one — <code>--blocks-product-card-facts-push:
+      auto</code> brings them back. Pass <code>hug</code> to let each card be only as tall as
+      its own content.
     </p>
+    <h3 id="hug-heading">…and the same row, hugging</h3>
+    <p class="demo-note">
+      The identical six cards under <code>hug</code>. Each is now only as tall as its own
+      content, so the third card — no link, one-line reason — is visibly shorter than its
+      neighbours and the row has a ragged bottom edge. That is right for a set of deliberately
+      uneven entries and wrong for most shelves, which is why the stretch is the default: ragged
+      bottoms read as a mistake before they read as a choice.
+    </p>
+
+    <ProductShelf heading="Power, hugging" headingLevel={3} disclosure hug>
+      {
+        power.map((item) => (
+          <ProductCard
+            as="li"
+            headingLevel={4}
+            heading={item.name}
+            url={item.url}
+            reason={item.reason}
+            relationship={item.url ? "affiliate" : undefined}
+            disclosedBy={item.url ? "shelf" : undefined}
+            price={item.price}
+            priceAsOf="4 August 2026"
+            image="/placeholder-600x400.svg"
+          />
+        ))
+      }
+    </ProductShelf>
 
     <p class="demo-note">
       <strong>Keyboard.</strong> Tab to the shelf itself — the viewport is the tab stop, because

@@ -291,7 +291,7 @@ it.
 | `--blocks-product-card-plate-size` | `6rem` | The plate's column width in the `inline` layout. |
 | `--blocks-product-card-plate-bg` | `--blocks-bg-row` | The plate's plane — decoration behind the photograph. |
 | `--blocks-product-card-plate-inset` | `--blocks-space-2` | Air between the photograph and the plate's edge. |
-| `--blocks-product-card-facts-push` | `0` | Set to `auto` to push the price and availability to the card's bottom edge. Only does anything when something else has made the card taller than its content — a shelf running `cardHeight="equal"` sets it for you. |
+| `--blocks-product-card-facts-push` | `0` | Set to `auto` to push the price and availability to the card's bottom edge, so prices line up across a shelf's row. Only does anything on a card something else has made taller than its content — a shelf that is not `hug`. Worth it when every card in the row *has* a price; when they do not, it puts a hole between the name and the price of the ones that do, which is why it is not the default. |
 | `--blocks-product-card-reason-gap` | `--blocks-space-2` | The step between the link block (name + host) and the sentence under it. |
 | `--blocks-product-card-link-decoration` | `none` | Set to `underline` to underline the name at rest as well as on hover/focus. |
 

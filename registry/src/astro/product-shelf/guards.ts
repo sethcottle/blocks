@@ -420,8 +420,8 @@ export function assertShelfDisclosure(value: string): string {
   if (value.trim() === "") {
     fail("disclosure", [
       "the shelf sets disclosure to an empty string.",
-      "A shelf-level disclosure is what its member cards point at when they set disclosedBy=\"shelf\", so an empty one leaves every affiliate link in the row disclosed by nothing.",
-      'Pass the sentence you want, or pass `disclosure` (bare, or ={true}) to take the kit\'s wording.',
+      'A shelf-level disclosure is what its member cards point at when they set disclosedBy="shelf", so an empty one leaves every affiliate link in the row disclosed by nothing.',
+      "Pass the sentence you want, or pass `disclosure` (bare, or ={true}) to take the kit's wording.",
     ]);
   }
 
@@ -487,6 +487,6 @@ export function assertShelfDisclosureIsSingular(members: string, disclosure: str
   fail("disclosure", [
     `this shelf prints its own disclosure, and ${own.length === 1 ? "a card in it prints" : `${String(own.length)} cards in it print`} another.`,
     "A reader meeting two disclosures around one row cannot tell which covers which link, and repeating one sentence per card is the noise that stops it being read — it also drops every disclosed card's picture below its neighbours'.",
-    'Set disclosedBy="shelf" on the cards this shelf\'s sentence covers. If a card needs a different sentence — a gift among affiliate links — then the shelf does not cover the row: drop the shelf\'s `disclosure` and let each card carry its own.',
+    "Set disclosedBy=\"shelf\" on the cards this shelf's sentence covers. If a card needs a different sentence — a gift among affiliate links — then the shelf does not cover the row: drop the shelf's `disclosure` and let each card carry its own.",
   ]);
 }
