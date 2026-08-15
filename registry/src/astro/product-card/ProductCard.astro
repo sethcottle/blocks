@@ -323,18 +323,29 @@ const priceNote =
 const monogram = mark?.trim() ?? productMonogram(heading);
 ---
 
+{/*
+  Two of the root's attributes, explained here rather than beside themselves:
+
+  `data-blocks-whole-card` is stamped only when there is a link for the
+  overlay to belong to. An unlinked card stretching a hit area over itself
+  would promise a destination it does not have.
+
+  `data-blocks-disclosed-by` is stamped so ProductShelf can scan its own slot
+  for members pointing at its disclosure — the one half of that claim a build
+  CAN check.
+
+  They sit above the element because a JSX comment written BETWEEN attributes
+  breaks the .astro → TSX conversion `astro check` runs on: the whole template
+  is swallowed and reported as an unterminated string literal, in the project
+  of every consumer who copies this file.
+*/}
 <Root
   class:list={["blocks-product-card", className]}
   data-blocks-part="product-card"
   data-blocks-layout={layout}
   data-blocks-relationship={relationship}
   data-blocks-linked={linked ? "" : undefined}
-  {/* Only when there is a link for the overlay to belong to: an unlinked
-      card stretching a hit area over itself would promise a destination it
-      does not have. */}
   data-blocks-whole-card={linked && wholeCard ? "" : undefined}
-  {/* Stamped so ProductShelf can scan its own slot for members pointing at
-      its disclosure — the one half of this claim a build CAN check. */}
   data-blocks-disclosed-by={disclosedBy}
 >
   <div class="blocks-product-card__body" data-blocks-part="product-card-body">

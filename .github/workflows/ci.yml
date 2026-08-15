@@ -3,7 +3,11 @@
 #
 # pnpm version comes from the root package.json "packageManager" field (single
 # source of truth — pnpm/action-setup reads it when no version input is given).
-# Node 24 matches the engines floor in package.json (engine-strict is on).
+# Node 24 matches the engines floor in package.json (engine-strict is on), and
+# every action here runs on the node24 runtime: @v4 of pnpm/action-setup is a
+# node20 action, which the runners now force onto node24 with a deprecation
+# warning, so it is pinned to @v6 — the release that declares `using: node24`
+# itself. It reads "packageManager" the same way @v4 did.
 name: CI
 
 on:
@@ -25,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v5
         with:

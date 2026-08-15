@@ -191,15 +191,21 @@ const rows = drawn.map(({ link, icon }) => ({
 
 {
   rows.length > 0 && (
+    /*
+      role="list" below is not redundant: the stylesheet removes the markers,
+      and Safari with VoiceOver drops list semantics from a list whose markers
+      are gone — taking the row count a reader uses to know how many
+      destinations there are with it.
+
+      The comment sits here rather than between the attributes because a
+      block comment inside an attribute list is not JSX: Astro's compiler
+      tolerates it, its TSX transform does not, and `astro check` in a
+      consumer's project read the comment's own text as markup ("Type
+      'boolean' is not assignable to type 'string'" on the word `is`).
+    */
     <ul
       class:list={["blocks-link-list", className]}
       data-blocks-part="link-list"
-      /*
-        role="list" is not redundant here: the stylesheet removes the
-        markers, and Safari with VoiceOver drops list semantics from a list
-        whose markers are gone — taking the row count a reader uses to know
-        how many destinations there are with it.
-      */
       role="list"
       aria-labelledby={labelledBy}
     >

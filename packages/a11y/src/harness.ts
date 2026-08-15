@@ -71,6 +71,14 @@ export interface Check {
    * nothing else, while `aria-pressed` on a button beside it comes back fine.
    * The tree channel is structurally blind to it.
    *
+   * `aria-valuetext` is the second, and it arrived by regression rather than
+   * by design: Chrome 152 moved it out of the one AXNodeData attribute the
+   * protocol serialises as `valuetext`, so a slider whose valuetext is
+   * perfect now reads back as a bare number (the full account is on the
+   * before/after checks in checks.ts). A protocol that once carried a
+   * property can stop carrying it, and when it does the claim moves here
+   * rather than being deleted.
+   *
    * Asserting the attribute is NOT the same claim as asserting the tree: it
    * says the markup is right, not that the engine exposed it. Every check
    * leaning on this says so in its `claim` text, because a reader of a green

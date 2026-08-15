@@ -22,7 +22,16 @@
    THE SCROLL HINT — shared by prose-table and prose-pre
    -------------------------------------------------------------------------- */
 
-export interface ProseScrollStrings {
+/*
+  TYPE ALIASES RATHER THAN INTERFACES, and the difference is not cosmetic:
+  `mergeProseStrings` is constrained to `Record<string, string>`, and TypeScript
+  gives an object type alias an implicit index signature while an interface
+  gets none. Declared as interfaces, every call site in the three .astro skins
+  failed to typecheck — invisibly here, because `tsc -p registry` checks the
+  .ts files and the generic is only ever instantiated from a component. A
+  consumer running `astro check` over the copied skin met all four errors.
+*/
+export type ProseScrollStrings = {
   /**
    * The operating hint for a scroll region, served as visually hidden
    * document text and referenced with `aria-describedby` while the region
@@ -35,7 +44,7 @@ export interface ProseScrollStrings {
    * fix, as the carousel filmstrip's hint.
    */
   scrollHint: string;
-}
+};
 
 export const defaultProseScrollStrings: ProseScrollStrings = {
   scrollHint: "Scrolls sideways. While it is focused, the arrow keys scroll it.",
@@ -55,7 +64,7 @@ export const defaultProseTableStrings: ProseTableStrings = { ...defaultProseScro
    PROSE PRE
    -------------------------------------------------------------------------- */
 
-export interface ProsePreStrings extends ProseScrollStrings {
+export type ProsePreStrings = ProseScrollStrings & {
   /**
    * The code block's accessible name when its language is known.
    * `{language}` is substituted with the display name from the language map
@@ -70,7 +79,7 @@ export interface ProsePreStrings extends ProseScrollStrings {
   /** The name for a code block with no language: a plain fenced block, or a
       hand-written `<pre>`. */
   code: string;
-}
+};
 
 export const defaultProsePreStrings: ProsePreStrings = {
   ...defaultProseScrollStrings,
@@ -82,7 +91,7 @@ export const defaultProsePreStrings: ProsePreStrings = {
    PROSE LINK
    -------------------------------------------------------------------------- */
 
-export interface ProseLinkStrings {
+export type ProseLinkStrings = {
   /**
    * The new-tab warning, rendered as visually hidden text INSIDE the anchor
    * so it joins the accessible name and is announced as one phrase
@@ -96,7 +105,7 @@ export interface ProseLinkStrings {
    * one word. A space costs nothing where it is already handled.
    */
   newTab: string;
-}
+};
 
 export const defaultProseLinkStrings: ProseLinkStrings = {
   newTab: " (opens in a new tab)",

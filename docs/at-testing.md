@@ -80,13 +80,14 @@ contents — because the rest state of a state machine is the half that already
 works. Every state was where its doc said it would be, including the ones easy
 to get half-right: tabs moving `aria-selected` OFF the old tab, the carousel
 re-enabling *Previous* after leaving the first slide, before/after's
-`valuetext` tracking the seam, and the TOC writing exactly one
+`aria-valuetext` tracking the seam, and the TOC writing exactly one
 `aria-current="location"` — never two — once a section is in view. The rest,
 the embed façade among them, make claims about their served state and are
 checked there.
 
-**Every check that failed was the check's fault, not a component's.** That is
-worth recording, because it is the failure mode of an audit like this:
+**Every check that failed was the check's fault, not a component's** — with
+one later exception, a browser's (`aria-valuetext`, below). That is worth
+recording, because it is the failure mode of an audit like this:
 
 - The annotated-image marker was asserted as a `button`. It is a `link`, on
   purpose — "navigation, never a toggle". An expectation invented from what a
@@ -137,6 +138,38 @@ marked current" exists to prevent TWO, and no assertion about a single element
 can see a second one. It is what the table of contents' current row, the
 call-to-action's one-control-per-card rule, and product-card's
 prints-no-disclosure claim are all checked with.
+
+### A blind spot that arrived mid-flight: `aria-valuetext` (Chrome 152)
+
+**2026-08-15.** Two before/after claims that had been green went red on CI
+without a line of the component changing, and the diff was the browser: CI
+installs `chrome@stable`, and stable had moved from 151 to 152.
+
+Chrome ≤151 folded `aria-valuetext` into `ui::AXNodeData`'s `kValue`, which is
+the single attribute DevTools serialises as the protocol's `valuetext`
+property (`inspector_type_builder_helper.cc`, `FillWidgetProperties`). Chrome
+152 gave the attribute its own `ax::mojom` string attribute, `kAriaValueText`.
+The protocol still reads `kValue`, so it now reports the control's raw value —
+and, for an element with no native value, nothing at all. Both binaries, same
+markup:
+
+| | `input[type=range]` | `div[role=slider]` |
+|---|---|---|
+| Chrome 150.0.7871.24 | `50% After, 50% Before` | `50% After, 50% Before` |
+| Chrome 152.0.7977.42 | `50` | *(empty)* |
+
+The platform mappings that feed JAWS, NVDA and VoiceOver read the new
+attribute, so the value itself is not lost — the protocol went stale, not the
+engine. But this harness has no channel but the protocol, so the two claims
+moved to the **markup** channel alongside `aria-current`, and say so in their
+own text. The component was not touched: it renders `aria-valuetext`
+server-side and repaints it, and the moved check still catches a repaint that
+never runs.
+
+**The floating Chrome is the point, not the bug.** Pinning to 151 would have
+kept the run green and left the kit believing something about the tree that
+the tree had stopped saying. What a version bump costs is a morning; what it
+buys is finding out on a PR rather than from a user.
 
 ### Closed: `text-transform` reached the accessible name
 

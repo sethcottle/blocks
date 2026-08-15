@@ -175,6 +175,15 @@ const Heading = HEADINGS[headingLevel];
 const newTab = action.newTab === true;
 const destinationText = host === null ? null : formatDestination(strings.destination, host);
 
+/* `rel` is spread onto the <form> rather than written as an attribute, and
+   that is a types workaround with nothing behind it in the HTML: the emitted
+   markup is identical either way. HTML defines rel on <form> — the link types
+   apply to the submission — but Astro's FormHTMLAttributes does not declare
+   it, so `rel={…}` written inline fails `astro check` in the project of every
+   consumer who copies this file, on a correct attribute. A spread is not
+   excess-property checked, so the attribute survives and the check passes. */
+const formRel = newTab ? { rel: "noopener noreferrer" } : {};
+
 /* Split by kind rather than branched inline, so each half of the template
    reads as the markup it emits. The three spans inside the control are
    written twice on purpose: Astro frontmatter is TypeScript, not TSX, so
@@ -262,7 +271,7 @@ const fields = submit ? Object.entries(submit.fields ?? {}) : [];
         action={submit.to}
         method={submit.method ?? "post"}
         target={newTab ? "_blank" : undefined}
-        rel={newTab ? "noopener noreferrer" : undefined}
+        {...formRel}
       >
         {fields.map(([name, value]) => (
           <input type="hidden" name={name} value={value} data-blocks-part="call-to-action-field" />

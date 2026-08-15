@@ -117,20 +117,54 @@ export const CHECKS: Check[] = [
   // ── before / after ────────────────────────────────────────────────────────
   {
     page: "/before-after/",
-    claim: "the seam is a native slider with a human-readable valuetext, not a bare percentage",
+    /*
+      THE ROLE AND THE NAME ARE TREE CLAIMS. THE VALUETEXT IS NOT — AND IT
+      WAS, until Chrome 152 (2026-08).
+
+      Chrome ≤151 folded aria-valuetext into ui::AXNodeData's kValue, and
+      kValue is the one attribute DevTools serialises as the protocol's
+      `valuetext` property (inspector_type_builder_helper.cc,
+      FillWidgetProperties). Chrome 152 gave aria-valuetext its own
+      ax::mojom StringAttribute, kAriaValueText; the protocol still reads
+      kValue, so CDP now reports the control's raw value — "50" for this
+      range input, and the empty string for a div[role=slider], which has no
+      value of its own to fall back to. Read back off both binaries on
+      identical markup, so it is the browser that changed and not this page:
+
+        Chrome 150.0.7871.24  input[type=range] → "50% After, 50% Before"
+                              div[role=slider]  → "50% After, 50% Before"
+        Chrome 152.0.7977.42  input[type=range] → "50"
+                              div[role=slider]  → ""
+
+      The platform mappings that feed JAWS, NVDA and VoiceOver read the new
+      attribute, so this is the protocol going stale rather than an engine
+      dropping the value — but this harness has no channel but the protocol,
+      so the grammar moves to the attribute channel, exactly as aria-current
+      did. That proves the component AUTHORS it (server-rendered, then
+      repainted); that Chrome exposes it is layer 2's to confirm. CI installs
+      chrome@stable deliberately (ci.yml), so pinning back to 151 would only
+      hide this until the next runner image.
+    */
+    claim:
+      "the seam is a native slider named for what it does, with a human-readable valuetext rather than a bare percentage (valuetext markup-only — CDP stopped serialising it in Chrome 152)",
     select: part("before-after-range"),
-    expect: { role: "slider", props: { valuetext: "50% After, 50% Before" } },
+    expect: { role: "slider", name: "Reveal the redesigned dashboard" },
+    attrs: { "aria-valuetext": "50% After, 50% Before" },
   },
   {
     page: "/before-after/",
-    claim: "moving the slider updates valuetext — a value that never changes is worse than none",
+    /* Markup, for the reason above — but the claim survives it intact: a
+       repaint that never runs leaves the served 50% in place, and this asserts
+       the value the runtime wrote after a real key press. */
+    claim:
+      "moving the slider updates valuetext — a value that never changes is worse than none (markup only)",
     select: part("before-after-range"),
     before: async (page) => {
       await page.focus(part("before-after-range"));
       await page.keyboard.press("ArrowRight");
       await settle();
     },
-    expect: { props: { valuetext: "51% After, 49% Before" } },
+    attrs: { "aria-valuetext": "51% After, 49% Before" },
   },
 
   // ── narration ─────────────────────────────────────────────────────────────

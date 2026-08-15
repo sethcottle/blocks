@@ -45,7 +45,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
+      # @v6, not @v4: the older release is a node20 action and the runners now
+      # force those onto node24 with a deprecation warning. Same inputs, same
+      # "packageManager" lookup (see ci.yml's header).
+      - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v5
         with:
