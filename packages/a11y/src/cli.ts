@@ -22,14 +22,14 @@ import { launch } from "puppeteer-core";
 import { findCasingLeaks } from "./casing-check.ts";
 import { CHECKS, COVERS } from "./checks.ts";
 import { runChecks } from "./harness.ts";
-import { findChrome } from "./tree.ts";
+import { launchOptions } from "./tree.ts";
 
 const BASE = process.env.BLOCKS_PLAYGROUND ?? "http://localhost:8123";
 
 /** Every page the casing sweep visits — the demo pages, deduped from CHECKS. */
 const PAGES = [...new Set(CHECKS.map((c) => c.page))].sort();
 
-const browser = await launch({ executablePath: findChrome(), headless: true });
+const browser = await launch(launchOptions());
 let failed = 0;
 try {
   const results = await runChecks(browser, BASE, CHECKS);

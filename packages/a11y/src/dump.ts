@@ -14,7 +14,7 @@
 
 import { launch } from "puppeteer-core";
 import { axFor, queryAll } from "./session.ts";
-import { findChrome } from "./tree.ts";
+import { launchOptions } from "./tree.ts";
 
 const BASE = process.env.BLOCKS_PLAYGROUND ?? "http://localhost:8123";
 
@@ -29,7 +29,7 @@ if (paths.length === 0) {
   process.exit(2);
 }
 
-const browser = await launch({ executablePath: findChrome(), headless: true });
+const browser = await launch(launchOptions());
 try {
   for (const path of paths) {
     const page = await browser.newPage();

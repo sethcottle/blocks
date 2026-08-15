@@ -61,3 +61,46 @@ export function findChrome(): string {
       `Fix: npx @puppeteer/browsers install chrome@stable`,
   );
 }
+
+/*
+  HOW THE BROWSER IS LAUNCHED, in one place because three entry points launch
+  it and three copies of a flag list drift.
+
+  `--no-sandbox` on CI, and only on CI. Chrome's zygote sandbox needs
+  unprivileged user namespaces; GitHub's Ubuntu runners restrict those through
+  AppArmor, so the browser aborts at startup with "No usable sandbox!" before
+  it opens a single page. That is what failed the first real CI run of this
+  audit.
+
+  It is a genuine reduction in isolation and it is worth being exact about the
+  trade rather than waving it through. The sandbox exists to contain hostile
+  page content. This harness loads one origin — a static server on localhost
+  serving `apps/playground/dist`, which this same job built from this
+  repository moments earlier. There is no navigation to anything else, no user
+  input, and no network beyond that origin. On a developer's machine, where
+  the sandbox works, it stays on: the flag is conditional so a local run is
+  never quietly weaker than the one in CI.
+
+  THE ALTERNATIVE, considered and not taken: GitHub's runners will re-enable
+  unprivileged user namespaces for a job with
+  `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`, which keeps
+  Chrome's sandbox on. It is the stronger option where it applies, and it
+  applies to exactly one environment — a GitHub-hosted Ubuntu runner with
+  passwordless sudo. A contributor's fork on a different runner, a container,
+  or a self-hosted box would fail again, and the failure ("No usable sandbox!"
+  inside a Chrome stack trace) reads nothing like its cause. A flag in the
+  harness works everywhere and is honest about what it gives up.
+
+  `--disable-dev-shm-usage` is the companion fix rather than a precaution:
+  containers give /dev/shm 64MB by default and Chrome writes its shared memory
+  there, so without it a tab dies mid-run with an error that looks nothing
+  like its cause.
+*/
+export function launchArgs(): string[] {
+  return process.env.CI ? ["--no-sandbox", "--disable-dev-shm-usage"] : [];
+}
+
+/** Every launch in this package, so the flags above cannot drift apart. */
+export function launchOptions(): { executablePath: string; headless: true; args: string[] } {
+  return { executablePath: findChrome(), headless: true, args: launchArgs() };
+}
