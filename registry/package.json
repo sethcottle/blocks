@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "shadcn-CLI-compatible source distribution of the blocks skins. Never published to npm — consumers receive these files as copied source. Inside this workspace the package exists so registry files resolve @blocks-md/core exactly the way they will in a consumer project that ran `pnpm add @blocks-md/core`, and so the guards are type-checked by `pnpm check` like everything else.",
+  "description": "shadcn-CLI-compatible source distribution of the blocks skins. Never published to npm \u2014 consumers receive these files as copied source. Inside this workspace the package exists so registry files resolve @blocks-md/core exactly the way they will in a consumer project that ran `pnpm add @blocks-md/core`, and so the guards are type-checked by `pnpm check` like everything else.",
   "scripts": {
-    "check": "tsc --noEmit -p ."
+    "check": "tsc --noEmit -p .",
+    "test": "node --test --experimental-strip-types test/*.test.ts"
   },
   "dependencies": {
     "@blocks-md/core": "workspace:*"

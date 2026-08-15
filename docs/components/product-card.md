@@ -243,6 +243,36 @@ are a lone card claiming shelf coverage with no shelf anywhere (Astro has no
 context API, and the card's guard runs before any shelf has seen it), and
 whether the sentence in a `reason` discloses anything at all.
 
+#### On the hand-written markdown path
+
+A card written by hand in a plain `.md` file has no props, no enclosing
+component and no context API, so `disclosedBy` is not a thing you can pass —
+and `assertProductCardMarkup` is the only thing between that path and a paid
+link that says nothing. It therefore keeps the stricter, pre-DECISIONS-27
+contract: a marked card carries its own `<p class="blocks-product-card__disclosure">`,
+before the link, reachable, and pointed at by `aria-describedby`. That element
+is styled by the kit even though `<ProductCard>` never emits it.
+
+**A hand-written shelf can carry the sentence once**, exactly as the component
+one does, by writing the same attribute the component stamps:
+
+```html
+<blocks-product-shelf class="blocks-product-shelf" data-blocks-part="product-shelf">
+  <article class="blocks-product-card" data-blocks-relationship="affiliate"
+           data-blocks-disclosed-by="shelf"> … </article>
+  <article class="blocks-product-card" data-blocks-relationship="affiliate"
+           data-blocks-disclosed-by="shelf"> … </article>
+  <p class="blocks-product-shelf__disclosure" data-blocks-part="product-shelf-disclosure">Paid links: if you buy through them, we earn a commission.</p>
+</blocks-product-shelf>
+```
+
+**Here the claim is verified rather than typed** — the one place in this
+component where that is true. The guard holds the whole document as a single
+string, so it checks that the shelf the card sits in really does print a
+sentence, and refuses the claim when it does not. The sentence may sit either
+side of the cards, since `disclosurePlacement` defaults to below. A card
+outside the shelf does not inherit its coverage.
+
 **This component gives you the shape, not legal advice.** The build can see
 that a marked card names a home for its disclosure, and that the home it names
 prints something. It cannot see whether the sentence is true, whether it is

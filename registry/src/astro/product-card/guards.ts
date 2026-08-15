@@ -756,6 +756,10 @@ function textOf(source: string, index: number, closeTag: string): string | null 
 const ROOT = "blocks-product-card";
 const DISCLOSURE = "blocks-product-card__disclosure";
 const LINK = "blocks-product-card__link";
+/* A hand-written shelf and the one sentence it prints for its row. Cards under
+   it may point at that sentence instead of carrying their own — see rule 1. */
+const SHELF = "blocks-product-shelf";
+const SHELF_DISCLOSURE = "blocks-product-shelf__disclosure";
 const NEW_TAB = "blocks-product-card__new-tab";
 const VISUALLY_HIDDEN = "blocks-visually-hidden";
 
@@ -864,6 +868,66 @@ export function assertProductCardMarkup(
     const relationship = declaredOnRoot ? declared : paidByRel ? "sponsored" : undefined;
 
     /* ---- 1. a declared relationship owes a disclosure --------------------- */
+
+    /*
+      ONE SENTENCE FOR A HAND-WRITTEN ROW, and unlike the component path this
+      claim is CHECKED rather than typed.
+
+      Six affiliate cards in a hand-written shelf owed six copies of the same
+      sentence, which is the noise DECISIONS 25 removed from the component
+      path and left behind here. A card may now point at its shelf's sentence
+      with data-blocks-disclosed-by="shelf" — the same attribute the component
+      stamps.
+
+      What makes this stronger here than there: the component's version is a
+      typed claim nothing can verify from inside the card, because Astro has
+      no context API and the card renders before any shelf sees it. This
+      function holds the WHOLE document as one string, so it can check that
+      the shelf the card sits in really does print a sentence, and refuse the
+      claim when it does not.
+
+      Shelf extent is bounded by the CLOSING tag, which is the one part of
+      this that cannot be done by counting alone. The first version bounded it
+      by the next shelf ROOT, and a standalone card sitting AFTER a disclosed
+      shelf then inherited that shelf's sentence: there was no next root, so
+      the span ran to the end of the document and swallowed it. Caught by
+      writing that exact case as a test and expecting a refusal.
+
+      The sentence may sit either side of the cards: `disclosurePlacement`
+      defaults to below, so an index test that assumed "before" would reject
+      the default shape.
+    */
+    const coveredByShelf = (): boolean => {
+      const shelfStart = tags
+        .filter((hit) => hit.classes.includes(SHELF) && hit.index < card.index)
+        .pop();
+      if (shelfStart === undefined) return false;
+
+      const closed = source.indexOf("</blocks-product-shelf", shelfStart.index);
+      /* No closing tag is malformed markup, not an open-ended shelf: refuse
+         rather than extend coverage over the rest of the document. */
+      if (closed === -1 || card.index > closed) return false;
+
+      return tags.some(
+        (hit) =>
+          hit.classes.includes(SHELF_DISCLOSURE) &&
+          hit.index > shelfStart.index &&
+          hit.index < closed,
+      );
+    };
+
+    const claimsShelf = /\sdata-blocks-disclosed-by\s*=\s*"shelf"/i.test(card.attrs);
+
+    if (relationship !== undefined && disclosure === undefined && claimsShelf) {
+      if (coveredByShelf()) continue;
+      throw new Error(
+        [
+          `A product card sets data-blocks-disclosed-by="shelf" and is not in a shelf that prints one (${file} line ${line}).`,
+          "The card is pointing at a sentence that is not on the page, which leaves a paid, placed, or gifted recommendation disclosed by nothing at all.",
+          `Add a <p class="${SHELF_DISCLOSURE}"> inside the enclosing <blocks-product-shelf>, or drop data-blocks-disclosed-by and give this card its own disclosure.`,
+        ].join(" "),
+      );
+    }
 
     if (relationship !== undefined && disclosure === undefined) {
       throw new Error(

@@ -2079,3 +2079,47 @@ sentence, `aria-describedby`-associated — while the component prints none and
 disagree and the fix is a decision, not an edit: either the guard moves to a
 `data-blocks-disclosed-by` check, or the CSS comes back. Recorded here rather
 than settled quietly at the end of a long day.
+
+## 32. The markdown path keeps the stricter disclosure contract, and gets the shelf
+
+*2026-08-14 — closes the divergence #31 left open.*
+
+`<ProductCard>` prints no disclosure; `assertProductCardMarkup` still requires
+a hand-written card to carry one. Those two are not aligned, and they are not
+going to be.
+
+**The paths differ in what can be CHECKED, and that is the whole argument.**
+The component path has a prop the author must consciously write, so omitting
+it is a build error, and the shelf independently scans its own rendered slot
+for members pointing at it. The markdown path has no props, no enclosing
+component, and no context API. Moving it to a `data-blocks-disclosed-by` check
+alone would mean verifying an attribute that asserts the author did the right
+thing — which verifies nothing, on the one path where a real sentence IS
+checkable: present, before the link, reachable, `aria-describedby`-associated.
+Aligning them would be consistency for its own sake, bought by deleting the
+only enforcement available there.
+
+**The missing CSS was a plain bug, not a position.** `.blocks-product-card__disclosure`
+went out with the renderer in #27 while a guard two files away still demanded
+the element, so the markdown path required markup the kit did not style. The
+rule is back, and its comment says why it matches nothing for component users.
+That costs a few hundred bytes of unused CSS in a consumer's bundle, which is
+the right side of the trade against an unenforceable disclosure.
+
+**A hand-written shelf can now carry the sentence once**, with the same
+attribute the component stamps — and here the claim is VERIFIED rather than
+typed, which makes this the stronger of the two paths. The guard holds the
+whole document as one string, so it checks that the shelf a card sits in
+really prints a sentence. Six hand-written cards previously owed six copies:
+the exact noise #25 removed from the component path and left behind here.
+
+**The first implementation leaked, in the way index arithmetic over a string
+always leaks.** It bounded a shelf by the next shelf ROOT rather than by its
+closing tag, so a standalone card sitting AFTER a disclosed shelf inherited
+that shelf's sentence — a paid link disclosed by a sentence belonging to a
+different component. There was no next root, so the span ran to the end of the
+document and swallowed it. Caught by writing that case and expecting a
+refusal, not by reading the code back.
+
+`registry/test/` exists now for this: eight cases, and the two that matter are
+the leaks. `registry` gained a `test` script, so `pnpm test` covers it.
